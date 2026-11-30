@@ -1,6 +1,13 @@
 version: 2
 
 updates:
+  # Dependências do app
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
   # Versões das actions usadas nos workflows
   - package-ecosystem: github-actions
     directory: /
