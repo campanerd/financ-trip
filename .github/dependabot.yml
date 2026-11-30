@@ -1,0 +1,9 @@
+version: 2
+
+updates:
+  # Versões das actions usadas nos workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

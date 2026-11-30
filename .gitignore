@@ -1,0 +1,27 @@
+# Instruções locais (ficam só na máquina, nunca vão para o repositório)
+CLAUDE.md
+.claude/settings.local.json
+
+# Dependências e build
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Testes
+coverage/
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editores e sistema operacional
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
