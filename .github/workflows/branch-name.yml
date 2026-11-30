@@ -1,0 +1,26 @@
+name: Branch name
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  branch-name:
+    name: Branch name
+    # O Dependabot usa os próprios nomes de branch
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch name
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          pattern='^(feat|fix|refact)/[0-9]+-[a-z0-9-]+$'
+          if [[ ! "$BRANCH" =~ $pattern ]]; then
+            echo "Nome de branch inválido: $BRANCH"
+            echo "Use prefixo/numero-da-issue-nome-da-task, por exemplo feat/1-currency-toggle"
+            exit 1
+          fi
