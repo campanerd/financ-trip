@@ -922,6 +922,253 @@ textarea {
   gap: 10px;
 }
 
+/* Viagem: cartão principal em degradê com o anel da meta */
+.trip-hero {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(255 138 92 / 0.28), transparent 60%),
+    linear-gradient(150deg, #2a5fc7, #0b2257);
+  border: 0;
+  box-shadow: var(--shadow-strong);
+}
+
+.trip-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.trip-hero-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trip-hero-label {
+  font-size: 14px;
+  font-weight: 650;
+  opacity: 0.8;
+}
+
+.trip-hero-value {
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.trip-hero-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.ring {
+  position: relative;
+  flex: none;
+}
+
+.ring-track {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.16);
+}
+
+.ring-value {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 900ms var(--ease);
+}
+
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.ring-label {
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.ring-caption {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.button-light {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #0e2a66;
+  background: #fff;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+}
+
+/* Plano: meses, ida e reserva */
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setting-title {
+  font-weight: 650;
+}
+
+.setting-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.setting-block {
+  margin-top: 16px;
+}
+
+.stepper {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.stepper button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 11px;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.stepper button:disabled {
+  opacity: 0.4;
+}
+
+.stepper-value {
+  min-width: 76px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.inline-suffix {
+  align-self: center;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.version-list {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.version-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 15px;
+}
+
+/* Mês a mês em barras */
+.bars {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.bar-label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.bar-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--header-from), var(--accent));
+  transition: width 600ms var(--ease);
+}
+
+.bar-value {
+  min-width: 86px;
+  font-weight: 650;
+  text-align: right;
+}
+
+/* Como a meta é calculada */
+.breakdown {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.breakdown div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.breakdown dt {
+  color: var(--text-muted);
+}
+
+.breakdown dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.breakdown-total {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.breakdown-total dt,
+.breakdown-total dd {
+  font-size: 17px;
+  font-weight: 750;
+  color: var(--text);
+}
+
 /* Entrada suave dos cartões, desligada com "reduzir movimento" */
 .rise {
   animation: rise 420ms var(--ease) both;
