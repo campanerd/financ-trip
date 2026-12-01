@@ -5,6 +5,7 @@ import { type PlannedEntry, parsePlannedEntry } from '../dues/planned-entry';
 import { parseRecurringItem, type RecurringItem } from '../dues/recurring-item';
 import { parseTransaction, type Transaction } from '../ledger/transaction';
 import { defaultSettings, parseSettings, type Settings } from '../settings/settings';
+import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan';
 
 // Versão do formato salvo. Sobe só quando um campo muda de significado;
 // campos novos entram com valor padrão e não precisam de versão nova.
@@ -18,6 +19,7 @@ export type AppData = {
   readonly plannedEntries: readonly PlannedEntry[];
   readonly recurringItems: readonly RecurringItem[];
   readonly recurringOverrides: Readonly<Record<string, RecurringOverride>>;
+  readonly trip: TripPlan;
 };
 
 export function emptyAppData(): AppData {
@@ -28,6 +30,7 @@ export function emptyAppData(): AppData {
     plannedEntries: [],
     recurringItems: [],
     recurringOverrides: {},
+    trip: defaultTripPlan,
   };
 }
 
@@ -46,5 +49,6 @@ export function parseAppData(raw: unknown): AppData {
     plannedEntries: readArray(raw.plannedEntries, 'plannedEntries').map(parsePlannedEntry),
     recurringItems: readArray(raw.recurringItems, 'recurringItems').map(parseRecurringItem),
     recurringOverrides: parseRecurringOverrides(raw.recurringOverrides),
+    trip: parseTripPlan(raw.trip),
   };
 }
