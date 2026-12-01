@@ -4,15 +4,16 @@
   "version": "0.0.0",
   "type": "module",
   "workspaces": [
+    "backend",
     "frontend"
   ],
   "scripts": {
     "dev": "npm run dev -w frontend",
-    "build": "npm run build -w frontend",
+    "build": "npm run typecheck -w backend && npm run build -w frontend",
     "preview": "npm run preview -w frontend",
     "test": "npm test --workspaces --if-present",
-    "format": "prettier --write frontend package.json .prettierrc.json .github/workflows .github/dependabot.yml",
-    "format:check": "prettier --check frontend package.json .prettierrc.json .github/workflows .github/dependabot.yml"
+    "format": "prettier --write backend frontend package.json .prettierrc.json .github/workflows .github/dependabot.yml",
+    "format:check": "prettier --check backend frontend package.json .prettierrc.json .github/workflows .github/dependabot.yml"
   },
   "devDependencies": {
     "prettier": "^3.10.1"
