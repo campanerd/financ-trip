@@ -11,6 +11,8 @@ import { useState } from 'preact/hooks';
 import { messageOf, newId } from '../id';
 import { deleteTransaction, displayCurrency, saveTransaction } from '../state/store';
 import { BottomSheet } from './BottomSheet';
+import { type Choice, ChoiceRow } from './ChoiceRow';
+import { MoneyField } from './MoneyField';
 
 type Props = {
   // Sem lançamento: cria um novo
@@ -20,10 +22,10 @@ type Props = {
   onClose: () => void;
 };
 
-const kinds: { value: TransactionKind; label: string }[] = [
-  { value: 'income', label: 'Entrada' },
-  { value: 'expense', label: 'Saída' },
-  { value: 'saving', label: 'Guardar' },
+const kinds: Choice<TransactionKind>[] = [
+  { value: 'income', label: 'Entrada', tone: 'income' },
+  { value: 'expense', label: 'Saída', tone: 'expense' },
+  { value: 'saving', label: 'Guardar', tone: 'saving' },
 ];
 
 const placeholders: Record<TransactionKind, string> = {
@@ -77,50 +79,15 @@ export function TransactionSheet({ transaction, defaultDate, defaultKind, onClos
   return (
     <BottomSheet title={transaction ? 'Editar lançamento' : 'Novo lançamento'} onClose={onClose}>
       <form class="form" onSubmit={submit} noValidate>
-        <div class="choice-row" role="group" aria-label="Tipo de lançamento">
-          {kinds.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              class="choice"
-              data-tone={option.value}
-              aria-pressed={kind === option.value}
-              onClick={() => setKind(option.value)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <ChoiceRow label="Tipo de lançamento" options={kinds} value={kind} onChange={setKind} />
 
-        <div class="field">
-          <label class="field-label" for="tx-amount">
-            Valor
-          </label>
-          <div class="amount-row">
-            <input
-              id="tx-amount"
-              class="input amount-input num"
-              inputMode="decimal"
-              autocomplete="off"
-              placeholder="0,00"
-              value={amount}
-              onInput={(event) => setAmount(event.currentTarget.value)}
-            />
-            <div class="choice-row choice-row-compact" role="group" aria-label="Moeda do valor">
-              {(['BRL', 'EUR'] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  class="choice"
-                  aria-pressed={currency === option}
-                  onClick={() => setCurrency(option)}
-                >
-                  {option === 'BRL' ? 'R$' : '€'}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <MoneyField
+          id="tx-amount"
+          amount={amount}
+          currency={currency}
+          onAmount={setAmount}
+          onCurrency={setCurrency}
+        />
 
         <div class="field">
           <label class="field-label" for="tx-description">
