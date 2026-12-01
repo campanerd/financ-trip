@@ -1,10 +1,12 @@
 import { Icon } from '../components/Icon';
+import { PendingCard } from '../components/PendingCard';
 import { RateCard } from '../components/RateCard';
 
-// Visão geral: saldo, meta da viagem e confirmações pendentes (entram nas próximas tasks)
+// Visão geral: o que precisa de confirmação, a cotação e, em breve, saldo e meta da viagem
 export function SummaryPage() {
   return (
     <>
+      <PendingCard />
       <RateCard />
       <section class="card rise">
         <div class="empty-state">
