@@ -8,7 +8,9 @@ import {
   yearMonthOf,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
+import { DuesCard } from '../components/DuesCard';
 import { Icon, type IconName } from '../components/Icon';
+import { RecurringCard } from '../components/RecurringCard';
 import { TransactionSheet } from '../components/TransactionSheet';
 import { formatDayLabel, formatMonthLabel } from '../format';
 import {
@@ -124,6 +126,9 @@ export function MonthPage() {
           ))}
         </section>
       )}
+
+      <DuesCard month={month} />
+      <RecurringCard month={month} />
 
       <button
         type="button"

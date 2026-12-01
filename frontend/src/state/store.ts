@@ -1,23 +1,35 @@
 import {
   type AppData,
+  confirmDue,
   convert,
+  createPlannedEntry,
+  createRecurringItem,
   createTransaction,
   type Currency,
+  dismissDue,
+  type DueItem,
+  type DuesState,
   format,
   type IsoDate,
   type Money,
+  type PlannedEntryInput,
+  postponeDue,
   type RateResult,
+  type RecurringItemInput,
+  removeById,
   removeTransaction,
   systemClock,
   todayIso,
   type Totals,
   totalsIn,
   type TransactionInput,
+  upsertById,
   upsertTransaction,
   type YearMonth,
   yearMonthOf,
 } from '@financ-trip/backend';
 import { computed, signal } from '@preact/signals';
+import { newId } from '../id';
 import { rateCache, rateService, repository } from './services';
 
 // Estado do app em signals: quem lê `.value` numa tela é redesenhado quando o valor muda
@@ -50,6 +62,50 @@ export function saveTransaction(input: TransactionInput): void {
 
 export function deleteTransaction(id: string): void {
   updateData((data) => ({ ...data, transactions: removeTransaction(data.transactions, id) }));
+}
+
+// ---- Previstas e contas fixas ----
+
+export function duesOf(data: AppData): DuesState {
+  return {
+    plannedEntries: data.plannedEntries,
+    recurringItems: data.recurringItems,
+    recurringOverrides: data.recurringOverrides,
+  };
+}
+
+export function savePlannedEntry(input: PlannedEntryInput): void {
+  const entry = createPlannedEntry(input);
+  updateData((data) => ({ ...data, plannedEntries: upsertById(data.plannedEntries, entry) }));
+}
+
+export function saveRecurringItem(input: RecurringItemInput): void {
+  const item = createRecurringItem(input);
+  updateData((data) => ({ ...data, recurringItems: upsertById(data.recurringItems, item) }));
+}
+
+export function deleteRecurringItem(id: string): void {
+  updateData((data) => ({ ...data, recurringItems: removeById(data.recurringItems, id) }));
+}
+
+// "Sim": a previsão vira lançamento no mesmo passo, sem chance de ficar pela metade
+export function confirmDueItem(item: DueItem, date: IsoDate, amount?: Money): void {
+  updateData((data) => {
+    const result = confirmDue(duesOf(data), item, newId(), date, amount);
+    return {
+      ...data,
+      ...result.state,
+      transactions: upsertTransaction(data.transactions, result.transaction),
+    };
+  });
+}
+
+export function postponeDueItem(item: DueItem, date: IsoDate): void {
+  updateData((data) => ({ ...data, ...postponeDue(duesOf(data), item, date) }));
+}
+
+export function dismissDueItem(item: DueItem): void {
+  updateData((data) => ({ ...data, ...dismissDue(duesOf(data), item) }));
 }
 
 // ---- Cotação ----

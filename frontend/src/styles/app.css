@@ -178,7 +178,8 @@ textarea {
   display: grid;
   gap: 14px;
   margin-top: -52px;
-  padding: 0 var(--space) calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 28px);
+  /* Espaço extra no fim para o botão + não cobrir o último cartão */
+  padding: 0 var(--space) calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 96px);
 }
 
 .card {
@@ -770,6 +771,155 @@ textarea {
   font-size: 14px;
   font-weight: 600;
   color: var(--negative);
+}
+
+/* Previsões, fixos e confirmações */
+.card-head-padded {
+  padding-top: 12px;
+}
+
+.chip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--primary);
+  background: var(--primary-soft);
+  cursor: pointer;
+}
+
+.list-empty {
+  padding: 4px 0 16px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.list-footnote {
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.row-icon-outline {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 750;
+  color: #fff;
+  background: var(--accent);
+}
+
+.pending-card {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.pending-row {
+  padding: 8px 0 14px;
+}
+
+.pending-row + .pending-row {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.pending-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pending-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pill {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: transform 140ms var(--ease);
+}
+
+.pill:active {
+  transform: scale(0.97);
+}
+
+.pill-primary {
+  color: #fff;
+  background: var(--positive);
+}
+
+.sheet-lead {
+  margin-bottom: 16px;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.sheet-lead strong {
+  color: var(--text);
+}
+
+.sheet-section {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.sheet-section-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.inline-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 /* Entrada suave dos cartões, desligada com "reduzir movimento" */
