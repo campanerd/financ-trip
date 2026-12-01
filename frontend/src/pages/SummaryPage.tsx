@@ -1,24 +1,135 @@
-import { Icon } from '../components/Icon';
+import {
+  availableBalance,
+  format,
+  money,
+  summarizeMonth,
+  type TransactionKind,
+  yearMonthOf,
+} from '@financ-trip/backend';
+import { useState } from 'preact/hooks';
+import { AnimatedMoney } from '../components/AnimatedMoney';
+import { Icon, type IconName } from '../components/Icon';
 import { PendingCard } from '../components/PendingCard';
+import { ProgressRing } from '../components/ProgressRing';
 import { RateCard } from '../components/RateCard';
+import { TransactionSheet } from '../components/TransactionSheet';
+import { navigate } from '../router';
+import { appData, today, totalsToDisplay, tripOverview, upcomingIncome } from '../state/store';
+import { toneOf } from './MonthPage';
 
-// Visão geral: o que precisa de confirmação, a cotação e, em breve, saldo e meta da viagem
+const quickActions: { kind: TransactionKind; label: string; icon: IconName }[] = [
+  { kind: 'income', label: 'Entrada', icon: 'income' },
+  { kind: 'expense', label: 'Saída', icon: 'expense' },
+  { kind: 'saving', label: 'Guardar', icon: 'saving' },
+];
+
+// A tela de abertura: o que precisa de atenção, quanto falta para a viagem e quanto há disponível
 export function SummaryPage() {
+  const data = appData.value;
+  const month = yearMonthOf(today());
+  const { status } = tripOverview.value;
+  const balance = totalsToDisplay(availableBalance(data.transactions));
+  const monthResult = totalsToDisplay(summarizeMonth(data.transactions, month).result);
+  const upcoming = totalsToDisplay(upcomingIncome(data, month));
+  const [sheet, setSheet] = useState<TransactionKind | null>(null);
+
+  const hasGoal = !!status && status.goal.cents > 0;
+  const reached = hasGoal && status.missing.cents === 0;
+  // "Falta X; com o que ainda vai receber, falta Y"
+  const afterUpcoming =
+    hasGoal &&
+    !reached &&
+    upcoming &&
+    upcoming.cents > 0 &&
+    upcoming.currency === status.missing.currency
+      ? money(Math.max(0, status.missing.cents - upcoming.cents), status.missing.currency)
+      : undefined;
+
   return (
     <>
       <PendingCard />
-      <RateCard />
-      <section class="card rise">
-        <div class="empty-state">
-          <div class="empty-state-icon">
-            <Icon name="summary" size={28} />
+
+      <button
+        type="button"
+        class="card summary-trip rise"
+        aria-label="Abrir a viagem"
+        onClick={() => navigate('trip')}
+      >
+        <ProgressRing
+          size={96}
+          progress={status?.progress ?? 0}
+          label={status ? `${Math.round(status.progress * 100)}%` : '—'}
+        />
+        <span class="summary-trip-text">
+          <span class="summary-trip-label">
+            {!hasGoal
+              ? 'Monte o plano da viagem'
+              : reached
+                ? 'Meta batida!'
+                : 'Falta para a viagem'}
+          </span>
+          {hasGoal && (
+            <AnimatedMoney
+              class="summary-trip-value num"
+              value={reached ? status.surplus : status.missing}
+            />
+          )}
+          {afterUpcoming && (
+            <span class="summary-trip-sub">
+              Guardando o que ainda vai receber: falta {format(afterUpcoming)}
+            </span>
+          )}
+          {!hasGoal && (
+            <span class="summary-trip-sub">Meses, gastos e reserva: a meta sai daí.</span>
+          )}
+        </span>
+        <Icon name="chevron-right" size={22} />
+      </button>
+
+      <section class="card rise" aria-label="Saldo disponível">
+        <h2 class="card-title">Saldo disponível</h2>
+        <AnimatedMoney class={`balance-value num ${toneOf(balance)}`} value={balance} />
+        <p class="card-note">Fora da caixinha da viagem, somando todos os meses.</p>
+        <div class="stats stats-two">
+          <div class="stat">
+            <span class="stat-label">Sobrou este mês</span>
+            <span class={`stat-value num ${toneOf(monthResult)}`}>
+              {monthResult ? format(monthResult) : '—'}
+            </span>
           </div>
-          <h2 class="empty-state-title">Seu resumo aparece aqui</h2>
-          <p class="empty-state-text">
-            Saldo do mês, quanto falta para a viagem e o que precisa de confirmação.
-          </p>
+          <div class="stat">
+            <span class="stat-label">Ainda vai entrar</span>
+            <span class="stat-value num tone-positive">{upcoming ? format(upcoming) : '—'}</span>
+          </div>
         </div>
       </section>
+
+      <div class="quick-actions rise" role="group" aria-label="Lançar rápido">
+        {quickActions.map((action) => (
+          <button
+            key={action.kind}
+            type="button"
+            class="quick-action"
+            data-kind={action.kind}
+            onClick={() => setSheet(action.kind)}
+          >
+            <span class="row-icon" data-kind={action.kind}>
+              <Icon name={action.icon} size={20} />
+            </span>
+            {action.label}
+          </button>
+        ))}
+      </div>
+
+      <RateCard />
+
+      {sheet && (
+        <TransactionSheet
+          defaultKind={sheet}
+          defaultDate={today()}
+          onClose={() => setSheet(null)}
+        />
+      )}
     </>
   );
 }

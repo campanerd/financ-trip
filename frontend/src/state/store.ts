@@ -1,24 +1,29 @@
 import {
   type AppData,
+  combineTotals,
   confirmDue,
   convert,
   createPlannedEntry,
   createRecurringItem,
   createTransaction,
   type Currency,
+  dateInMonth,
   dismissDue,
   type DueItem,
   type DuesState,
+  expectedTotals,
   format,
   type IsoDate,
   type Money,
   type OneOffCost,
+  pendingDues,
   type PlannedEntryInput,
   postponeDue,
   type RateResult,
   type RecurringItemInput,
   removeById,
   removeTransaction,
+  sumMoney,
   systemClock,
   todayIso,
   type Totals,
@@ -112,6 +117,16 @@ export function postponeDueItem(item: DueItem, date: IsoDate): void {
 
 export function dismissDueItem(item: DueItem): void {
   updateData((data) => ({ ...data, ...dismissDue(duesOf(data), item) }));
+}
+
+// O que ainda vai entrar: previstas e entradas fixas em aberto até o fim do mês, mais as previstas depois
+export function upcomingIncome(data: AppData, month: YearMonth): Totals {
+  const endOfMonth = dateInMonth(month, 31);
+  const open = pendingDues(duesOf(data), data.transactions, endOfMonth);
+  const later = data.plannedEntries.filter(
+    (entry) => entry.kind === 'income' && entry.dueDate > endOfMonth,
+  );
+  return combineTotals(expectedTotals(open).income, sumMoney(later.map((entry) => entry.amount)));
 }
 
 // ---- Viagem ----
