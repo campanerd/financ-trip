@@ -1,4 +1,16 @@
 // Tudo que o frontend pode usar do backend sai por aqui
+export { systemClock } from './shared/clock';
+export type { Clock } from './shared/clock';
 export { DomainError } from './shared/domain-error';
 export { add, format, money, subtract, zero } from './shared/money';
 export type { Currency, Money } from './shared/money';
+
+export { convert, effectiveRate } from './features/rates/exchange-rate';
+export type { ExchangeRate } from './features/rates/exchange-rate';
+export { RateService } from './features/rates/rate-service';
+export type { RateResult } from './features/rates/rate-service';
+export type { FetchJson, RateCache, RateProvider } from './features/rates/rate-provider';
+
+export { AwesomeApiRateProvider } from './infrastructure/rates/awesome-api-rate-provider';
+export { FallbackRateProvider } from './infrastructure/rates/fallback-rate-provider';
+export { FrankfurterRateProvider } from './infrastructure/rates/frankfurter-rate-provider';
