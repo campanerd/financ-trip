@@ -1,5 +1,8 @@
 import { DomainError } from '../../shared/domain-error';
 import { isRecord, readArray } from '../../shared/parse';
+import { parseRecurringOverrides, type RecurringOverride } from '../dues/dues';
+import { type PlannedEntry, parsePlannedEntry } from '../dues/planned-entry';
+import { parseRecurringItem, type RecurringItem } from '../dues/recurring-item';
 import { parseTransaction, type Transaction } from '../ledger/transaction';
 import { defaultSettings, parseSettings, type Settings } from '../settings/settings';
 
@@ -12,10 +15,20 @@ export type AppData = {
   readonly version: number;
   readonly settings: Settings;
   readonly transactions: readonly Transaction[];
+  readonly plannedEntries: readonly PlannedEntry[];
+  readonly recurringItems: readonly RecurringItem[];
+  readonly recurringOverrides: Readonly<Record<string, RecurringOverride>>;
 };
 
 export function emptyAppData(): AppData {
-  return { version: APP_DATA_VERSION, settings: defaultSettings, transactions: [] };
+  return {
+    version: APP_DATA_VERSION,
+    settings: defaultSettings,
+    transactions: [],
+    plannedEntries: [],
+    recurringItems: [],
+    recurringOverrides: {},
+  };
 }
 
 export function parseAppData(raw: unknown): AppData {
@@ -30,5 +43,8 @@ export function parseAppData(raw: unknown): AppData {
     version: APP_DATA_VERSION,
     settings: parseSettings(raw.settings),
     transactions: readArray(raw.transactions, 'transactions').map(parseTransaction),
+    plannedEntries: readArray(raw.plannedEntries, 'plannedEntries').map(parsePlannedEntry),
+    recurringItems: readArray(raw.recurringItems, 'recurringItems').map(parseRecurringItem),
+    recurringOverrides: parseRecurringOverrides(raw.recurringOverrides),
   };
 }
