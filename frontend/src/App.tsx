@@ -1,28 +1,31 @@
-// Tela provisória com a identidade do MetaTrip; a navegação entre telas entra na próxima task
+import type { JSX } from 'preact';
+import { AppHeader } from './components/AppHeader';
+import { TabBar } from './components/TabBar';
+import { MonthPage } from './pages/MonthPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { SummaryPage } from './pages/SummaryPage';
+import { TripPage } from './pages/TripPage';
+import { route, type Route } from './router';
+
+const pages: Record<Route, { title: string; subtitle: string; render: () => JSX.Element }> = {
+  summary: { title: 'Resumo', subtitle: 'Rumo a Bragança', render: () => <SummaryPage /> },
+  month: { title: 'Este mês', subtitle: 'Entradas e saídas', render: () => <MonthPage /> },
+  trip: { title: 'Viagem', subtitle: 'Meta e caixinha', render: () => <TripPage /> },
+  settings: { title: 'Ajustes', subtitle: 'Câmbio e backup', render: () => <SettingsPage /> },
+};
+
 export function App() {
+  const current = route.value;
+  const page = pages[current];
+
   return (
     <>
-      <header class="app-header">
-        <div class="header-row">
-          <div class="brand">
-            <img class="brand-mark" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" />
-            <div>
-              <h1 class="brand-name">MetaTrip</h1>
-              <p class="brand-tagline">Rumo a Bragança</p>
-            </div>
-          </div>
-        </div>
-      </header>
-      <main class="app-main">
-        <section class="card rise">
-          <div class="empty-state">
-            <h2 class="empty-state-title">Em construção</h2>
-            <p class="empty-state-text">
-              Em breve: seu saldo, a meta da viagem e a cotação do euro aqui.
-            </p>
-          </div>
-        </section>
+      <AppHeader title={page.title} subtitle={page.subtitle} />
+      {/* A `key` remonta o conteúdo ao trocar de aba, repetindo a animação de entrada */}
+      <main class="app-main" key={current}>
+        {page.render()}
       </main>
+      <TabBar active={current} />
     </>
   );
 }
