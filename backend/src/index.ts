@@ -61,6 +61,29 @@ export {
 } from './features/dues/dues';
 export type { DueItem, DuesState, RecurringOverride } from './features/dues/dues';
 
+export {
+  changeCostFrom,
+  costForMonth,
+  createOneOffCost,
+  createTripCost,
+  defaultTripPlan,
+  MAX_TRIP_MONTHS,
+  renameTripCost,
+  withDepartureMonth,
+  withMonths,
+  withReserve,
+} from './features/trip/trip-plan';
+export type {
+  CostVersion,
+  OneOffCost,
+  Reserve,
+  TripCost,
+  TripCostInput,
+  TripPlan,
+} from './features/trip/trip-plan';
+export { monthTotals, tripGoal, tripSchedule, tripStatus } from './features/trip/trip-goal';
+export type { TripGoal, TripMonth, TripStatus } from './features/trip/trip-goal';
+
 export { defaultSettings, withDisplayCurrency, withFeePercent } from './features/settings/settings';
 export type { Settings } from './features/settings/settings';
 export { APP_DATA_VERSION, emptyAppData } from './features/data/app-data';
