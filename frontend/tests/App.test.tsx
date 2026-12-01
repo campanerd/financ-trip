@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../src/App';
 
 describe('App', () => {
-  it('renders the app title', () => {
+  it('shows the MetaTrip brand', () => {
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'financ-trip' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'MetaTrip' })).toBeTruthy();
   });
 });
