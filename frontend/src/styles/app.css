@@ -348,6 +348,430 @@ textarea {
   color: var(--text-muted);
 }
 
+/* Cores por significado */
+.tone-positive,
+.tone-income {
+  color: var(--positive);
+}
+
+.tone-negative,
+.tone-expense {
+  color: var(--negative);
+}
+
+.tone-saving {
+  color: var(--accent);
+}
+
+/* Navegação entre meses e saldo do mês */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.month-nav-label {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.month-nav-label::first-letter {
+  text-transform: uppercase;
+}
+
+.balance-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.balance-value {
+  font-size: 38px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.stat {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Lista de lançamentos */
+.list-card {
+  padding: 6px 16px;
+}
+
+.list-group + .list-group {
+  border-top: 1px solid var(--border);
+}
+
+.list-group-title {
+  padding: 12px 0 2px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.list-group-title::first-letter {
+  text-transform: uppercase;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 0;
+  border: 0;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.row:active {
+  opacity: 0.6;
+}
+
+.row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+}
+
+.row-icon[data-kind='income'] {
+  color: var(--positive);
+  background: var(--positive-soft);
+}
+
+.row-icon[data-kind='expense'] {
+  color: var(--negative);
+  background: var(--negative-soft);
+}
+
+.row-icon[data-kind='saving'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.row-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.row-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.row-amount {
+  flex: none;
+  font-weight: 700;
+  text-align: right;
+}
+
+.row-amount small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Botão flutuante de adicionar, acima da barra de abas */
+.fab {
+  position: fixed;
+  right: 20px;
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 18px);
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(150deg, var(--header-from), var(--header-to));
+  box-shadow: var(--shadow-strong);
+  cursor: pointer;
+  transition: transform 160ms var(--ease);
+}
+
+.fab:active {
+  transform: scale(0.92);
+}
+
+/* Folha que sobe de baixo */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(6 13 32 / 0.45);
+  animation: fade-in 220ms ease both;
+}
+
+.sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 41;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
+  padding: 8px 20px calc(env(safe-area-inset-bottom) + 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 26px 26px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.22);
+  animation: sheet-up 340ms var(--ease) both;
+}
+
+.sheet-grabber {
+  width: 38px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 3px;
+  background: var(--text-muted);
+  opacity: 0.35;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.sheet-title {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.text-button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary);
+  background: none;
+  cursor: pointer;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Formulários */
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.field-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.input {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.amount-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.amount-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 62px;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.choice-row {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 15px;
+  background: var(--surface-2);
+}
+
+.choice-row-compact {
+  grid-auto-flow: row;
+  flex: none;
+  width: 64px;
+}
+
+.choice {
+  min-height: 40px;
+  border: 0;
+  border-radius: 11px;
+  font-weight: 650;
+  color: var(--text-muted);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.choice[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.choice[data-tone='income'][aria-pressed='true'] {
+  color: var(--positive);
+}
+
+.choice[data-tone='expense'][aria-pressed='true'] {
+  color: var(--negative);
+}
+
+.choice[data-tone='saving'][aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.check {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--primary);
+}
+
+.check small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.button {
+  min-height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms var(--ease);
+}
+
+.button:active {
+  transform: scale(0.98);
+}
+
+.button-primary {
+  color: #fff;
+  background: linear-gradient(150deg, var(--header-from), var(--header-to));
+  box-shadow: var(--shadow-strong);
+}
+
+.button-secondary {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.button-danger {
+  color: var(--negative);
+  background: var(--negative-soft);
+}
+
+.form-error {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--negative);
+}
+
 /* Entrada suave dos cartões, desligada com "reduzir movimento" */
 .rise {
   animation: rise 420ms var(--ease) both;

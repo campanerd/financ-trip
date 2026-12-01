@@ -1,10 +1,21 @@
 import {
   type AppData,
   convert,
+  createTransaction,
   type Currency,
   format,
+  type IsoDate,
   type Money,
   type RateResult,
+  removeTransaction,
+  systemClock,
+  todayIso,
+  type Totals,
+  totalsIn,
+  type TransactionInput,
+  upsertTransaction,
+  type YearMonth,
+  yearMonthOf,
 } from '@financ-trip/backend';
 import { computed, signal } from '@preact/signals';
 import { rateCache, rateService, repository } from './services';
@@ -19,6 +30,29 @@ export function updateData(change: (data: AppData) => AppData): void {
   appData.value = next;
   repository.save(next);
 }
+
+export function today(): IsoDate {
+  return todayIso(systemClock);
+}
+
+// Mês aberto na aba "Mês" (não é salvo: o app sempre abre no mês atual)
+export const selectedMonth = signal<YearMonth>(yearMonthOf(today()));
+
+// ---- Lançamentos ----
+
+export function saveTransaction(input: TransactionInput): void {
+  const transaction = createTransaction(input);
+  updateData((data) => ({
+    ...data,
+    transactions: upsertTransaction(data.transactions, transaction),
+  }));
+}
+
+export function deleteTransaction(id: string): void {
+  updateData((data) => ({ ...data, transactions: removeTransaction(data.transactions, id) }));
+}
+
+// ---- Cotação ----
 
 export type RateState = {
   readonly loading: boolean;
@@ -50,10 +84,11 @@ export async function refreshRate(force = false): Promise<void> {
   }
 }
 
+// ---- Exibição na moeda escolhida (botão € / R$) ----
+
 export const displayCurrency = computed<Currency>(() => appData.value.settings.displayCurrency);
 
-// Converte para a moeda escolhida no botão € / R$. Sem cotação, só dá para mostrar
-// o que já está na mesma moeda; o resto fica indefinido (a tela mostra "—").
+// Sem cotação, só dá para mostrar o que já está na mesma moeda; o resto fica indefinido ("—")
 export function toDisplay(value: Money): Money | undefined {
   const target = displayCurrency.value;
   if (value.currency === target) {
@@ -66,4 +101,18 @@ export function toDisplay(value: Money): Money | undefined {
 export function formatDisplay(value: Money): string {
   const converted = toDisplay(value);
   return converted ? format(converted) : '—';
+}
+
+export function totalsToDisplay(totals: Totals): Money | undefined {
+  return totalsIn(
+    totals,
+    displayCurrency.value,
+    rateState.value.result?.rate,
+    appData.value.settings.feePercent,
+  );
+}
+
+export function formatTotals(totals: Totals): string {
+  const value = totalsToDisplay(totals);
+  return value ? format(value) : '—';
 }

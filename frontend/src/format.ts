@@ -1,4 +1,4 @@
-// Formatos só de tela (datas relativas, cotação com 4 casas). Regras de dinheiro ficam no backend.
+// Formatos só de tela (datas, cotação com 4 casas). Regras de dinheiro ficam no backend.
 
 const rateFormatter = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -44,4 +44,37 @@ export function relativeTime(iso: string, now: Date): string {
   }
   const day = date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   return `${day} às ${time(date)}`;
+}
+
+// "2026-12" -> "dezembro de 2026"
+export function formatMonthLabel(month: string): string {
+  const [year, m] = month.split('-').map(Number);
+  return new Date(year, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+}
+
+const localDate = (iso: string) => {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
+// "Hoje", "Ontem" ou "sexta, 5 de dezembro"
+export function formatDayLabel(iso: string, todayIso: string): string {
+  const date = localDate(iso);
+  const today = localDate(todayIso);
+  if (sameDay(date, today)) {
+    return 'Hoje';
+  }
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  if (sameDay(date, yesterday)) {
+    return 'Ontem';
+  }
+  return date
+    .toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+    .replace('-feira', '');
+}
+
+// "7 de dez." para datas curtas em listas
+export function formatShortDate(iso: string): string {
+  return localDate(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 }

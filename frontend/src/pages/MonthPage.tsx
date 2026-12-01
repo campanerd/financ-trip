@@ -1,16 +1,179 @@
-import { Icon } from '../components/Icon';
+import {
+  addMonths,
+  format,
+  type Money,
+  summarizeMonth,
+  type Transaction,
+  transactionsOfMonth,
+  yearMonthOf,
+} from '@financ-trip/backend';
+import { useState } from 'preact/hooks';
+import { Icon, type IconName } from '../components/Icon';
+import { TransactionSheet } from '../components/TransactionSheet';
+import { formatDayLabel, formatMonthLabel } from '../format';
+import {
+  appData,
+  formatTotals,
+  selectedMonth,
+  today,
+  toDisplay,
+  totalsToDisplay,
+} from '../state/store';
 
-// Controle do mês: entradas, saídas, previstas e contas fixas (entram nas próximas tasks)
+const kindIcons: Record<Transaction['kind'], IconName> = {
+  income: 'income',
+  expense: 'expense',
+  saving: 'saving',
+};
+
+export function toneOf(value: Money | undefined): string {
+  if (!value || value.cents === 0) {
+    return '';
+  }
+  return value.cents > 0 ? 'tone-positive' : 'tone-negative';
+}
+
+// Agrupa os lançamentos (já ordenados) por dia
+function byDay(items: Transaction[]): { date: string; items: Transaction[] }[] {
+  const groups: { date: string; items: Transaction[] }[] = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === item.date) {
+      last.items.push(item);
+    } else {
+      groups.push({ date: item.date, items: [item] });
+    }
+  }
+  return groups;
+}
+
 export function MonthPage() {
+  const month = selectedMonth.value;
+  const todayDate = today();
+  const { transactions } = appData.value;
+  const summary = summarizeMonth(transactions, month);
+  const items = transactionsOfMonth(transactions, month);
+  const result = totalsToDisplay(summary.result);
+  // null = folha fechada; 'new' = novo lançamento
+  const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
+  const defaultDate = yearMonthOf(todayDate) === month ? todayDate : `${month}-01`;
+
   return (
-    <section class="card rise">
-      <div class="empty-state">
-        <div class="empty-state-icon">
-          <Icon name="month" size={28} />
+    <>
+      <section class="card rise">
+        <div class="month-nav">
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Mês anterior"
+            onClick={() => (selectedMonth.value = addMonths(month, -1))}
+          >
+            <Icon name="chevron-left" size={22} />
+          </button>
+          <h2 class="month-nav-label">{formatMonthLabel(month)}</h2>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Próximo mês"
+            onClick={() => (selectedMonth.value = addMonths(month, 1))}
+          >
+            <Icon name="chevron-right" size={22} />
+          </button>
         </div>
-        <h2 class="empty-state-title">Nenhum lançamento ainda</h2>
-        <p class="empty-state-text">O que entra e sai no mês vai aparecer aqui.</p>
-      </div>
-    </section>
+
+        <p class="balance-label">Sobrou no mês</p>
+        <p class={`balance-value num ${toneOf(result)}`}>{result ? format(result) : '—'}</p>
+
+        <div class="stats">
+          <div class="stat">
+            <span class="stat-label">Entradas</span>
+            <span class="stat-value num tone-positive">{formatTotals(summary.income)}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Saídas</span>
+            <span class="stat-value num tone-negative">{formatTotals(summary.expenses)}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Guardado</span>
+            <span class="stat-value num tone-saving">{formatTotals(summary.saved)}</span>
+          </div>
+        </div>
+      </section>
+
+      {items.length === 0 ? (
+        <section class="card rise">
+          <div class="empty-state">
+            <div class="empty-state-icon">
+              <Icon name="month" size={28} />
+            </div>
+            <h2 class="empty-state-title">Nenhum lançamento neste mês</h2>
+            <p class="empty-state-text">
+              Toque no + para registrar uma entrada, uma saída ou o que guardou para a viagem.
+            </p>
+          </div>
+        </section>
+      ) : (
+        <section class="card list-card rise" aria-label="Lançamentos do mês">
+          {byDay(items).map((group) => (
+            <div key={group.date} class="list-group">
+              <h3 class="list-group-title">{formatDayLabel(group.date, todayDate)}</h3>
+              {group.items.map((item) => (
+                <TransactionRow key={item.id} item={item} onOpen={() => setEditing(item)} />
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
+
+      <button
+        type="button"
+        class="fab"
+        aria-label="Novo lançamento"
+        onClick={() => setEditing('new')}
+      >
+        <Icon name="plus" size={28} />
+      </button>
+
+      {editing && (
+        <TransactionSheet
+          transaction={editing === 'new' ? undefined : editing}
+          defaultDate={defaultDate}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function TransactionRow({ item, onOpen }: { item: Transaction; onOpen: () => void }) {
+  const shown = toDisplay(item.amount);
+  const sign = item.kind === 'income' ? '+' : '−';
+  const subtitle =
+    item.kind === 'income'
+      ? 'Entrada'
+      : item.kind === 'expense'
+        ? 'Saída'
+        : item.external
+          ? 'Caixinha · já guardado'
+          : 'Caixinha da viagem';
+
+  return (
+    <button type="button" class="row" onClick={onOpen}>
+      <span class="row-icon" data-kind={item.kind}>
+        <Icon name={kindIcons[item.kind]} size={20} />
+      </span>
+      <span class="row-main">
+        <span class="row-title">{item.description}</span>
+        <span class="row-sub">{subtitle}</span>
+      </span>
+      <span class={`row-amount num tone-${item.kind}`}>
+        {sign} {format(shown ?? item.amount)}
+        {shown && shown.currency !== item.amount.currency && (
+          <small>
+            {sign} {format(item.amount)}
+          </small>
+        )}
+      </span>
+    </button>
   );
 }

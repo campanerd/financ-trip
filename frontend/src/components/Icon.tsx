@@ -1,7 +1,19 @@
 import type { JSX } from 'preact';
 
 // Ícones em traço, desenhados aqui para não depender de biblioteca
-export type IconName = 'summary' | 'month' | 'trip' | 'settings' | 'plus' | 'refresh' | 'check';
+export type IconName =
+  | 'summary'
+  | 'month'
+  | 'trip'
+  | 'settings'
+  | 'plus'
+  | 'refresh'
+  | 'check'
+  | 'income'
+  | 'expense'
+  | 'saving'
+  | 'chevron-left'
+  | 'chevron-right';
 
 const shapes: Record<IconName, JSX.Element> = {
   summary: (
@@ -38,6 +50,16 @@ const shapes: Record<IconName, JSX.Element> = {
     </>
   ),
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  income: <path d="M17 7 7 17M7 9v8h8" />,
+  expense: <path d="M7 17 17 7M9 7h8v8" />,
+  saving: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="3.5" />
+    </>
+  ),
+  'chevron-left': <path d="m14.5 6-6 6 6 6" />,
+  'chevron-right': <path d="m9.5 6 6 6-6 6" />,
 };
 
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
