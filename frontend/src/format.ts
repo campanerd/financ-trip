@@ -78,3 +78,24 @@ export function formatDayLabel(iso: string, todayIso: string): string {
 export function formatShortDate(iso: string): string {
   return localDate(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 }
+
+const shortMonths = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+];
+
+// "2027-03" -> "mar/27"
+export function formatShortMonth(month: string): string {
+  const [year, m] = month.split('-').map(Number);
+  return `${shortMonths[m - 1]}/${String(year).slice(2)}`;
+}

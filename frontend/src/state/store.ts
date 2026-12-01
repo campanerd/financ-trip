@@ -12,6 +12,7 @@ import {
   format,
   type IsoDate,
   type Money,
+  type OneOffCost,
   type PlannedEntryInput,
   postponeDue,
   type RateResult,
@@ -23,6 +24,11 @@ import {
   type Totals,
   totalsIn,
   type TransactionInput,
+  type TripCost,
+  tripFund,
+  tripGoal,
+  type TripPlan,
+  tripStatus,
   upsertById,
   upsertTransaction,
   type YearMonth,
@@ -108,6 +114,28 @@ export function dismissDueItem(item: DueItem): void {
   updateData((data) => ({ ...data, ...dismissDue(duesOf(data), item) }));
 }
 
+// ---- Viagem ----
+
+export function updateTrip(change: (plan: TripPlan) => TripPlan): void {
+  updateData((data) => ({ ...data, trip: change(data.trip) }));
+}
+
+export function saveTripCost(cost: TripCost): void {
+  updateTrip((plan) => ({ ...plan, monthlyCosts: upsertById(plan.monthlyCosts, cost) }));
+}
+
+export function deleteTripCost(id: string): void {
+  updateTrip((plan) => ({ ...plan, monthlyCosts: removeById(plan.monthlyCosts, id) }));
+}
+
+export function saveOneOffCost(cost: OneOffCost): void {
+  updateTrip((plan) => ({ ...plan, oneOffCosts: upsertById(plan.oneOffCosts, cost) }));
+}
+
+export function deleteOneOffCost(id: string): void {
+  updateTrip((plan) => ({ ...plan, oneOffCosts: removeById(plan.oneOffCosts, id) }));
+}
+
 // ---- Cotação ----
 
 export type RateState = {
@@ -172,3 +200,21 @@ export function formatTotals(totals: Totals): string {
   const value = totalsToDisplay(totals);
   return value ? format(value) : '—';
 }
+
+// Meta, caixinha e quanto falta, já na moeda do botão € / R$ (recalcula sozinho quando algo muda)
+export const tripOverview = computed(() => {
+  const data = appData.value;
+  const goal = tripGoal(data.trip);
+  const fund = tripFund(data.transactions);
+  return {
+    goal,
+    fund,
+    status: tripStatus(
+      goal.total,
+      fund,
+      displayCurrency.value,
+      rateState.value.result?.rate,
+      data.settings.feePercent,
+    ),
+  };
+});
