@@ -1,0 +1,35 @@
+// Recursos do aparelho usados pelos Ajustes: salvar arquivo, abrir arquivo e saber se o app está instalado
+
+export type SaveResult = 'shared' | 'downloaded' | 'cancelled';
+
+// No iPhone abre a folha de compartilhar ("Salvar em Arquivos", AirDrop, WhatsApp...).
+// Onde não houver, baixa o arquivo.
+export async function saveFile(fileName: string, text: string): Promise<SaveResult> {
+  const file = new File([text], fileName, { type: 'application/json' });
+  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Backup do MetaTrip' });
+      return 'shared';
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return 'cancelled';
+      }
+      // Compartilhar falhou por outro motivo: tenta baixar
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return 'downloaded';
+}
+
+// Aberto pelo ícone da tela inicial (e não pelo Safari)
+export function isInstalled(): boolean {
+  const standaloneIos = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return standaloneIos || (window.matchMedia?.('(display-mode: standalone)').matches ?? false);
+}

@@ -1257,6 +1257,70 @@ textarea {
   transform: scale(0.96);
 }
 
+/* Ajustes */
+.button-stack {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.file-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.file-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.confirm-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  background: var(--negative-soft);
+}
+
+.success-note {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--positive);
+}
+
+.steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 15px;
+}
+
+.installed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 650;
+}
+
+.danger-full {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.about {
+  padding: 4px 0 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--text-muted);
+}
+
 /* Entrada suave dos cartões, desligada com "reduzir movimento" */
 .rise {
   animation: rise 420ms var(--ease) both;
