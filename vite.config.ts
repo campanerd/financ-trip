@@ -1,8 +1,30 @@
 import preact from '@preact/preset-vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  plugins: [preact()],
+  // O site fica em campanerd.github.io/financ-trip/
+  base: '/financ-trip/',
+  plugins: [
+    preact(),
+    VitePWA({
+      // Atualiza o app sozinho quando uma versão nova é publicada
+      registerType: 'autoUpdate',
+      includeAssets: ['apple-touch-icon.png'],
+      manifest: {
+        name: 'financ-trip',
+        short_name: 'financ-trip',
+        lang: 'pt-BR',
+        display: 'standalone',
+        background_color: '#1f6f5c',
+        theme_color: '#1f6f5c',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+        ],
+      },
+    }),
+  ],
   test: {
     // Simula o navegador para testar os componentes
     environment: 'jsdom',
