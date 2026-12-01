@@ -1169,6 +1169,94 @@ textarea {
   color: var(--text);
 }
 
+/* Resumo */
+.summary-trip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  color: #fff;
+  text-align: left;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(255 138 92 / 0.28), transparent 60%),
+    linear-gradient(150deg, #2a5fc7, #0b2257);
+  border: 0;
+  box-shadow: var(--shadow-strong);
+  cursor: pointer;
+  transition: transform 160ms var(--ease);
+}
+
+.summary-trip:active {
+  transform: scale(0.985);
+}
+
+.summary-trip .ring-label {
+  font-size: 22px;
+}
+
+.summary-trip-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.summary-trip-label {
+  font-size: 14px;
+  font-weight: 650;
+  opacity: 0.8;
+}
+
+.summary-trip-value {
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.summary-trip-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+
+.card-note {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.stats-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.quick-action {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  font-weight: 650;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 140ms var(--ease);
+}
+
+.quick-action:active {
+  transform: scale(0.96);
+}
+
 /* Entrada suave dos cartões, desligada com "reduzir movimento" */
 .rise {
   animation: rise 420ms var(--ease) both;
