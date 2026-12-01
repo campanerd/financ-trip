@@ -17,6 +17,27 @@ describe('parseAppData', () => {
     expect(parseAppData({})).toEqual(emptyAppData());
   });
 
+  it('reads stored transactions', () => {
+    const data = parseAppData({
+      transactions: [
+        {
+          id: 't1',
+          kind: 'income',
+          amount: { cents: 1000, currency: 'BRL' },
+          date: '2026-12-07',
+          description: 'Freela',
+        },
+      ],
+    });
+
+    expect(data.transactions).toHaveLength(1);
+    expect(data.transactions[0].description).toBe('Freela');
+  });
+
+  it('rejects a broken transaction instead of silently dropping it', () => {
+    expect(() => parseAppData({ transactions: [{ id: 't1' }] })).toThrow(DomainError);
+  });
+
   it('rejects something that is not an object', () => {
     expect(() => parseAppData('oi')).toThrow(DomainError);
   });
