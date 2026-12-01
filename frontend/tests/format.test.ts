@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatPercent, formatRate, relativeTime } from '../src/format';
+import {
+  formatDayLabel,
+  formatMonthLabel,
+  formatPercent,
+  formatRate,
+  relativeTime,
+} from '../src/format';
 
 const now = new Date(2026, 11, 1, 14, 30);
 const at = (day: number, hour: number, minute: number) =>
@@ -21,6 +27,18 @@ describe('relativeTime', () => {
 
   it('shows the date for older times', () => {
     expect(relativeTime(new Date(2026, 10, 28, 18, 0).toISOString(), now)).toBe('28/11 às 18:00');
+  });
+});
+
+describe('month and day labels', () => {
+  it('names the month', () => {
+    expect(formatMonthLabel('2026-12')).toBe('dezembro de 2026');
+  });
+
+  it('says today and yesterday, and the weekday for older days', () => {
+    expect(formatDayLabel('2026-12-07', '2026-12-07')).toBe('Hoje');
+    expect(formatDayLabel('2026-12-06', '2026-12-07')).toBe('Ontem');
+    expect(formatDayLabel('2026-12-04', '2026-12-07')).toBe('sexta, 4 de dezembro');
   });
 });
 
