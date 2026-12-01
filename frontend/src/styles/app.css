@@ -198,6 +198,127 @@ textarea {
   color: var(--text-muted);
 }
 
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.card-head .card-title {
+  margin: 0;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--primary);
+  background: var(--primary-soft);
+  cursor: pointer;
+  transition: transform 140ms var(--ease);
+}
+
+.icon-button:active {
+  transform: scale(0.92);
+}
+
+.icon-button:disabled {
+  opacity: 0.6;
+}
+
+.spin {
+  display: grid;
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.notice {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Botão € / R$ no cabeçalho: uma pílula com o indicador branco deslizando */
+.segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+.segmented-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+  transition: transform 280ms var(--ease);
+}
+
+.segmented-thumb[data-position='EUR'] {
+  transform: translateX(100%);
+}
+
+.segmented-option {
+  position: relative;
+  min-width: 46px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.85);
+  background: none;
+  cursor: pointer;
+  transition: color 220ms var(--ease);
+}
+
+.segmented-option[aria-checked='true'] {
+  color: #0e2a66;
+}
+
+/* Cartão da cotação */
+.rate-value {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.rate-meta {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.rate-fee {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  background: var(--surface-2);
+}
+
 .empty-state {
   display: grid;
   justify-items: center;
