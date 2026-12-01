@@ -45,6 +45,22 @@ export {
 } from './features/ledger/month-summary';
 export type { MonthSummary } from './features/ledger/month-summary';
 
+export { removeById, upsertById } from './shared/collections';
+export { createPlannedEntry } from './features/dues/planned-entry';
+export type { DueKind, PlannedEntry, PlannedEntryInput } from './features/dues/planned-entry';
+export { createRecurringItem } from './features/dues/recurring-item';
+export type { RecurringItem, RecurringItemInput } from './features/dues/recurring-item';
+export {
+  confirmDue,
+  dismissDue,
+  duesOfMonth,
+  emptyDues,
+  expectedTotals,
+  pendingDues,
+  postponeDue,
+} from './features/dues/dues';
+export type { DueItem, DuesState, RecurringOverride } from './features/dues/dues';
+
 export { defaultSettings, withDisplayCurrency, withFeePercent } from './features/settings/settings';
 export type { Settings } from './features/settings/settings';
 export { APP_DATA_VERSION, emptyAppData } from './features/data/app-data';
