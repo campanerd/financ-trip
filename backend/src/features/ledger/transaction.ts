@@ -1,0 +1,93 @@
+import { DomainError } from '../../shared/domain-error';
+import { type IsoDate, isIsoDate } from '../../shared/iso-date';
+import type { Money } from '../../shared/money';
+import { isRecord, readMoney, readString } from '../../shared/parse';
+
+// income = entrada, expense = saída, saving = guardado para a viagem (vai para a caixinha)
+export type TransactionKind = 'income' | 'expense' | 'saving';
+
+export type Transaction = {
+  readonly id: string;
+  readonly kind: TransactionKind;
+  // Sempre positivo: é o tipo que diz se o dinheiro entra ou sai
+  readonly amount: Money;
+  readonly date: IsoDate;
+  readonly description: string;
+  // Só para `saving`: dinheiro que já estava guardado fora do mês (não sai do saldo)
+  readonly external?: boolean;
+  // De onde veio quando nasce de uma confirmação (entrada prevista ou conta fixa)
+  readonly sourceKey?: string;
+};
+
+export type TransactionInput = {
+  id: string;
+  kind: TransactionKind;
+  amount: Money;
+  date: IsoDate;
+  description?: string;
+  external?: boolean;
+  sourceKey?: string;
+};
+
+const kinds: readonly TransactionKind[] = ['income', 'expense', 'saving'];
+
+const defaultDescriptions: Record<TransactionKind, string> = {
+  income: 'Entrada',
+  expense: 'Saída',
+  saving: 'Guardado para a viagem',
+};
+
+export function createTransaction(input: TransactionInput): Transaction {
+  if (!input.id) {
+    throw new DomainError('O lançamento precisa de um identificador.');
+  }
+  if (!kinds.includes(input.kind)) {
+    throw new DomainError('Tipo de lançamento inválido.');
+  }
+  if (input.amount.cents <= 0) {
+    throw new DomainError('O valor precisa ser maior que zero.');
+  }
+  if (!isIsoDate(input.date)) {
+    throw new DomainError('Data inválida.');
+  }
+  const description = input.description?.trim() || defaultDescriptions[input.kind];
+  return {
+    id: input.id,
+    kind: input.kind,
+    amount: input.amount,
+    date: input.date,
+    description,
+    ...(input.kind === 'saving' && input.external ? { external: true } : {}),
+    ...(input.sourceKey ? { sourceKey: input.sourceKey } : {}),
+  };
+}
+
+export function parseTransaction(raw: unknown): Transaction {
+  if (!isRecord(raw)) {
+    throw new DomainError('Lançamento inválido.');
+  }
+  return createTransaction({
+    id: readString(raw.id, 'id'),
+    kind: raw.kind as TransactionKind,
+    amount: readMoney(raw.amount, 'amount'),
+    date: readString(raw.date, 'date'),
+    description: typeof raw.description === 'string' ? raw.description : '',
+    external: raw.external === true,
+    sourceKey: typeof raw.sourceKey === 'string' ? raw.sourceKey : undefined,
+  });
+}
+
+// Inclui um lançamento novo ou troca o que tem o mesmo id
+export function upsertTransaction(
+  list: readonly Transaction[],
+  transaction: Transaction,
+): Transaction[] {
+  const exists = list.some((item) => item.id === transaction.id);
+  return exists
+    ? list.map((item) => (item.id === transaction.id ? transaction : item))
+    : [...list, transaction];
+}
+
+export function removeTransaction(list: readonly Transaction[], id: string): Transaction[] {
+  return list.filter((item) => item.id !== id);
+}
