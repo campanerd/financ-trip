@@ -1,18 +1,210 @@
+import {
+  costForMonth,
+  format,
+  type OneOffCost,
+  type TripCost,
+  tripSchedule,
+} from '@financ-trip/backend';
+import { useState } from 'preact/hooks';
 import { Icon } from '../components/Icon';
+import { OneOffSheet } from '../components/OneOffSheet';
+import { ProgressRing } from '../components/ProgressRing';
+import { TransactionSheet } from '../components/TransactionSheet';
+import { TripCostSheet } from '../components/TripCostSheet';
+import { TripPlanCard } from '../components/TripPlanCard';
+import { formatShortMonth } from '../format';
+import {
+  appData,
+  formatDisplay,
+  formatTotals,
+  today,
+  totalsToDisplay,
+  tripOverview,
+} from '../state/store';
 
-// Planejamento da viagem: meta, gastos fixos e caixinha (entram nas próximas tasks)
 export function TripPage() {
+  const plan = appData.value.trip;
+  const { goal, fund, status } = tripOverview.value;
+  const [saving, setSaving] = useState(false);
+  const [editingCost, setEditingCost] = useState<TripCost | 'new' | null>(null);
+  const [editingOneOff, setEditingOneOff] = useState<OneOffCost | 'new' | null>(null);
+  const hasGoal = status ? status.goal.cents > 0 : goal.total.BRL + goal.total.EUR > 0;
+  const reached = !!status && hasGoal && status.missing.cents === 0;
+
   return (
-    <section class="card rise">
-      <div class="empty-state">
-        <div class="empty-state-icon">
-          <Icon name="trip" size={28} />
+    <>
+      <section class="card trip-hero rise" aria-label="Meta da viagem">
+        <div class="trip-hero-top">
+          <ProgressRing
+            progress={status?.progress ?? 0}
+            label={status ? `${Math.round(status.progress * 100)}%` : '—'}
+            caption="da meta"
+          />
+          <div class="trip-hero-text">
+            <p class="trip-hero-label">
+              {!hasGoal ? 'Monte o plano abaixo' : reached ? 'Meta batida!' : 'Falta juntar'}
+            </p>
+            <p class="trip-hero-value num">
+              {status ? format(reached ? status.surplus : status.missing) : '—'}
+            </p>
+            {reached && status.surplus.cents > 0 && <p class="trip-hero-sub">de sobra</p>}
+            <p class="trip-hero-sub">
+              Caixinha <strong class="num">{formatTotals(fund)}</strong>
+              <br />
+              Meta <strong class="num">{formatTotals(goal.total)}</strong>
+            </p>
+          </div>
         </div>
-        <h2 class="empty-state-title">Monte o plano da viagem</h2>
-        <p class="empty-state-text">
-          Quantos meses em Bragança, os gastos de cada mês e o que já está na caixinha.
-        </p>
-      </div>
+        <button type="button" class="button button-light" onClick={() => setSaving(true)}>
+          <Icon name="saving" size={20} />
+          Guardar pra viagem
+        </button>
+      </section>
+
+      <TripPlanCard />
+
+      <section class="card list-card rise" aria-label="Gastos por mês">
+        <div class="card-head card-head-padded">
+          <h2 class="card-title">Gastos por mês</h2>
+          <button type="button" class="chip-button" onClick={() => setEditingCost('new')}>
+            <Icon name="plus" size={16} />
+            Gasto
+          </button>
+        </div>
+        {plan.monthlyCosts.length === 0 ? (
+          <p class="list-empty">
+            Aluguel, comida, transporte, telefone... o que você espera gastar todo mês em Bragança.
+          </p>
+        ) : (
+          plan.monthlyCosts.map((cost) => {
+            const first = costForMonth(cost, cost.startMonth) ?? cost.versions[0].amount;
+            const changes = cost.versions.length - 1;
+            return (
+              <button key={cost.id} type="button" class="row" onClick={() => setEditingCost(cost)}>
+                <span class="row-icon" data-kind="expense">
+                  <Icon name="month" size={20} />
+                </span>
+                <span class="row-main">
+                  <span class="row-title">{cost.name}</span>
+                  <span class="row-sub">
+                    {cost.startMonth === 1 && !cost.endMonth
+                      ? 'Todos os meses'
+                      : `Mês ${cost.startMonth} a ${cost.endMonth ?? plan.months}`}
+                    {changes > 0 && ` · muda ${changes}x`}
+                  </span>
+                </span>
+                <span class="row-amount num">
+                  {formatDisplay(first)}
+                  <small>por mês</small>
+                </span>
+              </button>
+            );
+          })
+        )}
+      </section>
+
+      <section class="card list-card rise" aria-label="Gastos únicos">
+        <div class="card-head card-head-padded">
+          <h2 class="card-title">Gastos únicos</h2>
+          <button type="button" class="chip-button" onClick={() => setEditingOneOff('new')}>
+            <Icon name="plus" size={16} />
+            Gasto
+          </button>
+        </div>
+        {plan.oneOffCosts.length === 0 ? (
+          <p class="list-empty">Passagem, caução do aluguel, seguro, documentos.</p>
+        ) : (
+          plan.oneOffCosts.map((cost) => (
+            <button key={cost.id} type="button" class="row" onClick={() => setEditingOneOff(cost)}>
+              <span class="row-icon" data-kind="saving">
+                <Icon name="trip" size={20} />
+              </span>
+              <span class="row-main">
+                <span class="row-title">{cost.name}</span>
+                <span class="row-sub">Uma vez</span>
+              </span>
+              <span class="row-amount num">{formatDisplay(cost.amount)}</span>
+            </button>
+          ))
+        )}
+      </section>
+
+      {plan.monthlyCosts.length > 0 && <ScheduleCard />}
+
+      <section class="card rise" aria-label="Como a meta é calculada">
+        <h2 class="card-title">Como a meta é calculada</h2>
+        <dl class="breakdown">
+          <div>
+            <dt>
+              Custo de vida ({plan.months} {plan.months === 1 ? 'mês' : 'meses'})
+            </dt>
+            <dd class="num">{formatTotals(goal.livingCosts)}</dd>
+          </div>
+          <div>
+            <dt>Gastos únicos</dt>
+            <dd class="num">{formatTotals(goal.oneOffCosts)}</dd>
+          </div>
+          <div>
+            <dt>Reserva de emergência</dt>
+            <dd class="num">{formatTotals(goal.reserve)}</dd>
+          </div>
+          <div class="breakdown-total">
+            <dt>Meta</dt>
+            <dd class="num">{formatTotals(goal.total)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {saving && (
+        <TransactionSheet
+          defaultKind="saving"
+          defaultDate={today()}
+          onClose={() => setSaving(false)}
+        />
+      )}
+      {editingCost && (
+        <TripCostSheet
+          cost={editingCost === 'new' ? undefined : editingCost}
+          onClose={() => setEditingCost(null)}
+        />
+      )}
+      {editingOneOff && (
+        <OneOffSheet
+          cost={editingOneOff === 'new' ? undefined : editingOneOff}
+          onClose={() => setEditingOneOff(null)}
+        />
+      )}
+    </>
+  );
+}
+
+// Barras do mês a mês: mostra onde o gasto muda ao longo da estadia
+function ScheduleCard() {
+  const schedule = tripSchedule(appData.value.trip).map((item) => ({
+    ...item,
+    value: totalsToDisplay(item.totals),
+  }));
+  const max = Math.max(1, ...schedule.map((item) => item.value?.cents ?? 0));
+
+  return (
+    <section class="card rise" aria-label="Mês a mês">
+      <h2 class="card-title">Mês a mês</h2>
+      <ol class="bars">
+        {schedule.map((item) => (
+          <li key={item.month} class="bar-row">
+            <span class="bar-label">
+              {item.calendarMonth ? formatShortMonth(item.calendarMonth) : `Mês ${item.month}`}
+            </span>
+            <span class="bar-track">
+              <span
+                class="bar-fill"
+                style={{ width: `${((item.value?.cents ?? 0) / max) * 100}%` }}
+              />
+            </span>
+            <span class="bar-value num">{item.value ? format(item.value) : '—'}</span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
