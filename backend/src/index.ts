@@ -2,14 +2,48 @@
 export { systemClock } from './shared/clock';
 export type { Clock } from './shared/clock';
 export { DomainError } from './shared/domain-error';
+export {
+  addMonths,
+  dateInMonth,
+  daysInMonth,
+  isIsoDate,
+  monthsBetween,
+  todayIso,
+  yearMonthOf,
+} from './shared/iso-date';
+export type { IsoDate, YearMonth } from './shared/iso-date';
 export { add, format, money, subtract, zero } from './shared/money';
 export type { Currency, Money } from './shared/money';
+export { amountToInput, parseAmount } from './shared/money-input';
 
 export { convert, effectiveRate } from './features/rates/exchange-rate';
 export type { ExchangeRate } from './features/rates/exchange-rate';
 export { RateService } from './features/rates/rate-service';
 export type { RateResult } from './features/rates/rate-service';
 export type { FetchJson, RateCache, RateProvider } from './features/rates/rate-provider';
+export {
+  addToTotals,
+  combineTotals,
+  emptyTotals,
+  isZeroTotals,
+  sumMoney,
+  totalsIn,
+} from './features/rates/totals';
+export type { Totals } from './features/rates/totals';
+
+export {
+  createTransaction,
+  removeTransaction,
+  upsertTransaction,
+} from './features/ledger/transaction';
+export type { Transaction, TransactionInput, TransactionKind } from './features/ledger/transaction';
+export {
+  availableBalance,
+  summarizeMonth,
+  transactionsOfMonth,
+  tripFund,
+} from './features/ledger/month-summary';
+export type { MonthSummary } from './features/ledger/month-summary';
 
 export { defaultSettings, withDisplayCurrency, withFeePercent } from './features/settings/settings';
 export type { Settings } from './features/settings/settings';

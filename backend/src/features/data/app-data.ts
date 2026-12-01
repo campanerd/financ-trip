@@ -1,5 +1,6 @@
 import { DomainError } from '../../shared/domain-error';
-import { isRecord } from '../../shared/parse';
+import { isRecord, readArray } from '../../shared/parse';
+import { parseTransaction, type Transaction } from '../ledger/transaction';
 import { defaultSettings, parseSettings, type Settings } from '../settings/settings';
 
 // Versão do formato salvo. Sobe só quando um campo muda de significado;
@@ -10,10 +11,11 @@ export const APP_DATA_VERSION = 1;
 export type AppData = {
   readonly version: number;
   readonly settings: Settings;
+  readonly transactions: readonly Transaction[];
 };
 
 export function emptyAppData(): AppData {
-  return { version: APP_DATA_VERSION, settings: defaultSettings };
+  return { version: APP_DATA_VERSION, settings: defaultSettings, transactions: [] };
 }
 
 export function parseAppData(raw: unknown): AppData {
@@ -27,5 +29,6 @@ export function parseAppData(raw: unknown): AppData {
   return {
     version: APP_DATA_VERSION,
     settings: parseSettings(raw.settings),
+    transactions: readArray(raw.transactions, 'transactions').map(parseTransaction),
   };
 }
