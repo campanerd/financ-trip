@@ -48,20 +48,20 @@ describe('asset plan', () => {
 
 describe('assetGoal', () => {
   it('is zero while there is no value', () => {
-    expect(assetGoal(defaultAssetPlan).total).toEqual({ BRL: 0, EUR: 0 });
+    expect(assetGoal(defaultAssetPlan).total).toEqual({});
   });
 
   it('asks for the whole value when paying in full', () => {
     const goal = assetGoal(carPlan);
 
-    expect(goal.assetCost).toEqual({ BRL: 8_000_000, EUR: 0 });
-    expect(goal.total).toEqual({ BRL: 8_000_000, EUR: 0 });
+    expect(goal.assetCost).toEqual({ BRL: 8_000_000 });
+    expect(goal.total).toEqual({ BRL: 8_000_000 });
   });
 
   it('asks only for the down payment when there is one', () => {
     const goal = assetGoal(withPayment(carPlan, { kind: 'down', percent: 20 }));
 
-    expect(goal.assetCost).toEqual({ BRL: 1_600_000, EUR: 0 });
+    expect(goal.assetCost).toEqual({ BRL: 1_600_000 });
   });
 
   it('rounds the down payment to the cent', () => {
@@ -85,7 +85,7 @@ describe('assetGoal', () => {
 
     const goal = assetGoal(plan);
 
-    expect(goal.extraCosts).toEqual({ BRL: 450_000, EUR: 0 });
+    expect(goal.extraCosts).toEqual({ BRL: 450_000 });
     expect(goal.total.BRL).toBe(8_450_000);
   });
 

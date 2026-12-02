@@ -141,12 +141,12 @@ describe('categoryTotals', () => {
     ];
 
     expect(categoryTotals(list, '2026-12', 'expense')).toEqual([
-      { category: 'food', totals: { BRL: 3500, EUR: 0 } },
-      { category: 'leisure', totals: { BRL: 2000, EUR: 0 } },
-      { category: undefined, totals: { BRL: 1000, EUR: 0 } },
+      { category: 'food', totals: { BRL: 3500 } },
+      { category: 'leisure', totals: { BRL: 2000 } },
+      { category: undefined, totals: { BRL: 1000 } },
     ]);
     expect(categoryTotals(list, '2026-12', 'income')).toEqual([
-      { category: 'salary', totals: { BRL: 100000, EUR: 0 } },
+      { category: 'salary', totals: { BRL: 100000 } },
     ]);
   });
 });

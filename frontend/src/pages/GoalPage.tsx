@@ -1,6 +1,7 @@
 import {
   costForMonth,
   format,
+  isZeroTotals,
   type OneOffCost,
   type TripCost,
   tripSchedule,
@@ -43,7 +44,7 @@ function GoalHero() {
   const labels = goalLabels[goalType.value];
   const { total, fund, status } = goalOverview.value;
   const [saving, setSaving] = useState(false);
-  const hasGoal = status ? status.goal.cents > 0 : total.BRL + total.EUR > 0;
+  const hasGoal = status ? status.goal.cents > 0 : !isZeroTotals(total);
   const reached = !!status && hasGoal && status.missing.cents === 0;
 
   return (

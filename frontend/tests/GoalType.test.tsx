@@ -125,7 +125,7 @@ describe('goal type', () => {
     fill('Valor do carro', '8000000');
 
     expect(appData.value.asset.value).toEqual(money(8_000_000, 'EUR'));
-    expect(goalOverview.value.total).toEqual({ BRL: 0, EUR: 8_000_000 });
+    expect(goalOverview.value.total).toEqual({ EUR: 8_000_000 });
   });
 
   it('asks only for the down payment when paying with an entry', () => {
@@ -137,7 +137,7 @@ describe('goal type', () => {
     fill('Percentual da entrada', '20');
 
     expect(appData.value.asset.payment).toEqual({ kind: 'down', percent: 20 });
-    expect(goalOverview.value.total).toEqual({ BRL: 0, EUR: 1_600_000 });
+    expect(goalOverview.value.total).toEqual({ EUR: 1_600_000 });
     expect(screen.getByText(/Entrada de/).textContent).toContain('16.000,00');
   });
 
@@ -175,7 +175,7 @@ describe('goal type', () => {
     fill('Valor do carro', '');
 
     expect(appData.value.asset.value).toBeUndefined();
-    expect(goalOverview.value.total).toEqual({ BRL: 0, EUR: 0 });
+    expect(goalOverview.value.total).toEqual({});
   });
 
   it('fills the ring with what was saved toward the asset', () => {
@@ -220,7 +220,7 @@ describe('asset extras and reserve', () => {
 
     expect(appData.value.asset.extraCosts).toHaveLength(1);
     expect(appData.value.trip.oneOffCosts).toHaveLength(0);
-    expect(goalOverview.value.total).toEqual({ BRL: 0, EUR: 8_250_000 });
+    expect(goalOverview.value.total).toEqual({ EUR: 8_250_000 });
     expect(within(screen.getByLabelText('Custos extras')).getByText('Documentação')).toBeTruthy();
   });
 
@@ -258,7 +258,7 @@ describe('asset extras and reserve', () => {
 
     // entrada 16.000 + extras 4.000 = 20.000; reserva de 10% = 2.000
     expect(appData.value.asset.reserve).toEqual({ kind: 'percent', percent: 10 });
-    expect(goalOverview.value.total).toEqual({ BRL: 0, EUR: 2_200_000 });
+    expect(goalOverview.value.total).toEqual({ EUR: 2_200_000 });
     expect(screen.getByText(/a mais sobre a entrada e os custos extras/)).toBeTruthy();
   });
 
@@ -268,7 +268,7 @@ describe('asset extras and reserve', () => {
     choose('Valor');
     fill('Valor da reserva', '500000');
 
-    expect(goalOverview.value.total).toEqual({ BRL: 0, EUR: 8_500_000 });
+    expect(goalOverview.value.total).toEqual({ EUR: 8_500_000 });
   });
 
   it('keeps the reserve of each plan apart', () => {

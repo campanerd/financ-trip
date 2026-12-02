@@ -5,6 +5,7 @@ import {
   addToTotals,
   combineTotals,
   emptyTotals,
+  scaleTotals,
   sumMoney,
   type Totals,
   totalsIn,
@@ -34,8 +35,7 @@ export function reserveTotals(reserve: Reserve, subtotal: Totals): Totals {
     return addToTotals(emptyTotals, reserve.amount);
   }
   if (reserve.kind === 'percent') {
-    const share = reserve.percent / 100;
-    return { BRL: Math.round(subtotal.BRL * share), EUR: Math.round(subtotal.EUR * share) };
+    return scaleTotals(subtotal, reserve.percent / 100);
   }
   return emptyTotals;
 }

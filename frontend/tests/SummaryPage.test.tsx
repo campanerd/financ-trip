@@ -93,7 +93,7 @@ describe('SummaryPage', () => {
       dueDate: `${addMonths(thisMonth(), 2)}-10`,
     });
 
-    expect(upcomingIncome(appData.value, thisMonth())).toEqual({ BRL: 0, EUR: 25000 });
+    expect(upcomingIncome(appData.value, thisMonth())).toEqual({ EUR: 25000 });
   });
 
   it('opens the transaction sheet with the chosen kind from the quick actions', () => {

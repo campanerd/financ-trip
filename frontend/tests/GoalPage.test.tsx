@@ -35,7 +35,7 @@ describe('GoalPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar gasto' }));
 
     // 6 meses x 350 €
-    expect(tripOverview.value.goal.total).toEqual({ BRL: 0, EUR: 210000 });
+    expect(tripOverview.value.goal.total).toEqual({ EUR: 210000 });
     expect(text(screen.getByLabelText('Meta da viagem').textContent)).toContain('€ 2.100,00');
 
     fireEvent.click(screen.getByRole('button', { name: 'Mais um mês' }));

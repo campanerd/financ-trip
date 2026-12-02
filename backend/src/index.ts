@@ -23,6 +23,7 @@ export type { RateResult } from './features/rates/rate-service';
 export type { FetchJson, RateCache, RateProvider } from './features/rates/rate-provider';
 export {
   addToTotals,
+  amountIn,
   combineTotals,
   emptyTotals,
   isZeroTotals,
