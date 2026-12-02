@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyAppData } from '../../../src/features/data/app-data';
+import { dataFromVersion1 } from '../../fixtures/data-from-version-1';
 import { withDisplayCurrency } from '../../../src/features/settings/settings';
 import { AppDataRepository } from '../../../src/infrastructure/storage/app-data-repository';
 import { MemoryStore } from '../../../src/infrastructure/storage/key-value-store';
@@ -21,6 +22,61 @@ describe('AppDataRepository', () => {
     new AppDataRepository(store, clock).save(data);
 
     expect(new AppDataRepository(store, clock).load()).toEqual(data);
+  });
+
+  describe('data saved by an earlier version', () => {
+    const oldText = JSON.stringify(dataFromVersion1);
+    const storeWith = (text: string) => {
+      const store = new MemoryStore();
+      store.setItem('metatrip:data', text);
+      return store;
+    };
+
+    it('upgrades the data and keeps a copy exactly as it was', () => {
+      const store = storeWith(oldText);
+
+      const data = new AppDataRepository(store, clock).load();
+
+      expect(data.version).toBe(2);
+      expect(data.goal).toEqual({ type: 'trip' });
+      expect(data.trip.months).toBe(8);
+      expect(store.getItem('metatrip:data:v1')).toBe(oldText);
+      expect(JSON.parse(store.getItem('metatrip:data')!).version).toBe(2);
+      expect(store.keys().some((key) => key.startsWith('metatrip:corrupt:'))).toBe(false);
+    });
+
+    it('upgrades only once', () => {
+      const store = storeWith(oldText);
+
+      const first = new AppDataRepository(store, clock).load();
+      const savedAfterUpgrade = store.getItem('metatrip:data');
+      const second = new AppDataRepository(store, clock).load();
+
+      expect(second).toEqual(first);
+      expect(store.getItem('metatrip:data')).toBe(savedAfterUpgrade);
+      expect(store.getItem('metatrip:data:v1')).toBe(oldText);
+    });
+
+    it('never overwrites a copy that was already kept', () => {
+      const store = storeWith(oldText);
+      store.setItem('metatrip:data:v1', 'a primeira cópia');
+
+      new AppDataRepository(store, clock).load();
+
+      expect(store.getItem('metatrip:data:v1')).toBe('a primeira cópia');
+    });
+
+    it('keeps the old data in place and still opens when the copy cannot be stored', () => {
+      const store = storeWith(oldText);
+      store.setItem = () => {
+        throw new Error('sem espaço');
+      };
+
+      const data = new AppDataRepository(store, clock).load();
+
+      expect(data.trip.months).toBe(8);
+      expect(store.getItem('metatrip:data')).toBe(oldText);
+    });
   });
 
   it('keeps a copy of unreadable data instead of throwing it away', () => {

@@ -1,5 +1,7 @@
 import { DomainError } from '../../shared/domain-error';
 import { isRecord, readArray } from '../../shared/parse';
+import { type AssetPlan, defaultAssetPlan, parseAssetPlan } from '../goal/asset-plan';
+import { defaultGoal, type Goal, parseGoal } from '../goal/goal';
 import { parseRecurringOverrides, type RecurringOverride } from '../dues/dues';
 import { type PlannedEntry, parsePlannedEntry } from '../dues/planned-entry';
 import { parseRecurringItem, type RecurringItem } from '../dues/recurring-item';
@@ -7,9 +9,12 @@ import { parseTransaction, type Transaction } from '../ledger/transaction';
 import { defaultSettings, parseSettings, type Settings } from '../settings/settings';
 import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan';
 
-// Versão do formato salvo. Sobe só quando um campo muda de significado;
-// campos novos entram com valor padrão e não precisam de versão nova.
-export const APP_DATA_VERSION = 1;
+// Versão do formato salvo. Campos novos entram com valor padrão ao ler dados antigos,
+// mas a versão sobe quando o formato ganha algo que o app antigo não conhece: assim uma
+// versão velha do app (ainda em cache no celular) recusa os dados novos em vez de apagar o que não entende.
+// - 1: primeira versão, só a viagem.
+// - 2: tipo da meta (`goal`) e plano das metas que não são viagem (`asset`).
+export const APP_DATA_VERSION = 2;
 
 // Tudo que o usuário cadastra fica aqui. É o que vai para o backup.
 export type AppData = {
@@ -19,7 +24,12 @@ export type AppData = {
   readonly plannedEntries: readonly PlannedEntry[];
   readonly recurringItems: readonly RecurringItem[];
   readonly recurringOverrides: Readonly<Record<string, RecurringOverride>>;
+  // Para que serve o dinheiro guardado: decide qual dos planos abaixo vale
+  readonly goal: Goal;
+  // Plano da viagem (vale quando a meta é uma viagem)
   readonly trip: TripPlan;
+  // Plano de carro, imóvel ou outra meta (vale quando a meta não é uma viagem)
+  readonly asset: AssetPlan;
 };
 
 export function emptyAppData(): AppData {
@@ -30,8 +40,19 @@ export function emptyAppData(): AppData {
     plannedEntries: [],
     recurringItems: [],
     recurringOverrides: {},
+    goal: defaultGoal,
     trip: defaultTripPlan,
+    asset: defaultAssetPlan,
   };
+}
+
+// Dados salvos por uma versão anterior do app, que precisam ser atualizados para o formato atual.
+// Devolve a versão antiga, ou undefined quando os dados já estão no formato atual.
+export function outdatedVersion(raw: unknown): number | undefined {
+  if (isRecord(raw) && typeof raw.version === 'number' && raw.version < APP_DATA_VERSION) {
+    return raw.version;
+  }
+  return undefined;
 }
 
 export function parseAppData(raw: unknown): AppData {
@@ -49,6 +70,9 @@ export function parseAppData(raw: unknown): AppData {
     plannedEntries: readArray(raw.plannedEntries, 'plannedEntries').map(parsePlannedEntry),
     recurringItems: readArray(raw.recurringItems, 'recurringItems').map(parseRecurringItem),
     recurringOverrides: parseRecurringOverrides(raw.recurringOverrides),
+    // Dados da versão 1 não têm meta nem plano de bem: viram uma meta de viagem, com o plano de sempre
+    goal: parseGoal(raw.goal),
     trip: parseTripPlan(raw.trip),
+    asset: parseAssetPlan(raw.asset),
   };
 }
