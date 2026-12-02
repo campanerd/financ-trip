@@ -1,13 +1,14 @@
+import type { ForeignCurrency } from '../../shared/money';
 import type { ExchangeRate } from './exchange-rate';
 
-// Quem busca a cotação mais recente (uma API, um provedor falso nos testes...)
+// Quem busca a cotação mais recente de uma moeda em reais (uma API, um provedor falso nos testes...)
 export interface RateProvider {
-  getLatest(): Promise<ExchangeRate>;
+  getLatest(currency: ForeignCurrency): Promise<ExchangeRate>;
 }
 
-// Onde a cotação fica guardada entre uma abertura do app e outra
+// Onde a cotação de cada moeda fica guardada entre uma abertura do app e outra
 export interface RateCache {
-  load(): ExchangeRate | undefined;
+  load(currency: ForeignCurrency): ExchangeRate | undefined;
   save(rate: ExchangeRate): void;
 }
 

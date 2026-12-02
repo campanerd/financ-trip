@@ -30,20 +30,20 @@ describe('FallbackRateProvider', () => {
     const first = working('first');
     const second = working('second');
 
-    const result = await new FallbackRateProvider([first, second]).getLatest();
+    const result = await new FallbackRateProvider([first, second]).getLatest('EUR');
 
     expect(result.source).toBe('first');
     expect(second.calls).toBe(0);
   });
 
   it('moves on to the next provider when one fails', async () => {
-    const result = await new FallbackRateProvider([broken, working('second')]).getLatest();
+    const result = await new FallbackRateProvider([broken, working('second')]).getLatest('EUR');
 
     expect(result.source).toBe('second');
   });
 
   it('fails when every provider fails', async () => {
-    await expect(new FallbackRateProvider([broken, broken]).getLatest()).rejects.toThrow(
+    await expect(new FallbackRateProvider([broken, broken]).getLatest('EUR')).rejects.toThrow(
       DomainError,
     );
   });

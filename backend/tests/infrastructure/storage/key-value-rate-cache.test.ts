@@ -12,25 +12,27 @@ const rate: ExchangeRate = {
 
 describe('KeyValueRateCache', () => {
   it('has nothing before the first save', () => {
-    expect(new KeyValueRateCache(new MemoryStore()).load()).toBeUndefined();
+    expect(new KeyValueRateCache(new MemoryStore()).load('EUR')).toBeUndefined();
   });
 
-  it('loads the saved rate', () => {
+  it('loads the saved rate, kept under its own currency', () => {
     const store = new MemoryStore();
     new KeyValueRateCache(store).save(rate);
 
-    expect(new KeyValueRateCache(store).load()).toEqual(rate);
+    expect(store.getItem('metatrip:rate:EUR')).not.toBeNull();
+
+    expect(new KeyValueRateCache(store).load('EUR')).toEqual(rate);
   });
 
   it('ignores an unreadable or invalid rate', () => {
     const store = new MemoryStore();
     const cache = new KeyValueRateCache(store);
 
-    store.setItem('metatrip:rate', '{quebrado');
-    expect(cache.load()).toBeUndefined();
+    store.setItem('metatrip:rate:EUR', '{quebrado');
+    expect(cache.load('EUR')).toBeUndefined();
 
-    store.setItem('metatrip:rate', JSON.stringify({ ...rate, toBrl: -1 }));
-    expect(cache.load()).toBeUndefined();
+    store.setItem('metatrip:rate:EUR', JSON.stringify({ ...rate, toBrl: -1 }));
+    expect(cache.load('EUR')).toBeUndefined();
   });
 
   it('reads a euro rate saved before there were other currencies', () => {
@@ -40,6 +42,6 @@ describe('KeyValueRateCache', () => {
       JSON.stringify({ eurToBrl: 6.03, fetchedAt: rate.fetchedAt, source: 'AwesomeAPI' }),
     );
 
-    expect(new KeyValueRateCache(store).load()).toEqual(rate);
+    expect(new KeyValueRateCache(store).load('EUR')).toEqual(rate);
   });
 });

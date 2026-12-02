@@ -1,5 +1,6 @@
 import { type Clock } from '../../shared/clock';
 import { DomainError } from '../../shared/domain-error';
+import type { ForeignCurrency } from '../../shared/money';
 import type { ExchangeRate } from './exchange-rate';
 import type { RateCache, RateProvider } from './rate-provider';
 
@@ -26,20 +27,20 @@ export class RateService {
 
   // Usa a cotação guardada se ainda for recente; senão busca uma nova.
   // Sem internet, devolve a última guardada (marcada como `stale`).
-  async getRate(options: { force?: boolean } = {}): Promise<RateResult> {
-    const cached = this.cache.load();
+  async getRate(options: { currency: ForeignCurrency; force?: boolean }): Promise<RateResult> {
+    const cached = this.cache.load(options.currency);
     if (cached && !options.force && this.isFresh(cached)) {
       return { rate: cached, stale: false };
     }
     try {
-      const fresh = await this.provider.getLatest();
+      const fresh = await this.provider.getLatest(options.currency);
       this.cache.save(fresh);
       return { rate: fresh, stale: false };
     } catch {
       if (cached) {
         return { rate: cached, stale: true };
       }
-      throw new DomainError('Não foi possível obter a cotação do euro e não há nenhuma guardada.');
+      throw new DomainError('Não foi possível obter a cotação e não há nenhuma guardada.');
     }
   }
 

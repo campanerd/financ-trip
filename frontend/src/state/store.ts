@@ -196,7 +196,7 @@ export type RateState = {
 };
 
 // Começa com a última cotação guardada, para o app abrir com números mesmo sem internet
-const cached = rateCache.load();
+const cached = rateCache.load('EUR');
 export const rateState = signal<RateState>({
   loading: false,
   result: cached ? { rate: cached, stale: false } : undefined,
@@ -209,7 +209,10 @@ export async function refreshRate(force = false): Promise<void> {
   const previous = rateState.value.result;
   rateState.value = { loading: true, result: previous };
   try {
-    rateState.value = { loading: false, result: await rateService.getRate({ force }) };
+    rateState.value = {
+      loading: false,
+      result: await rateService.getRate({ currency: 'EUR', force }),
+    };
   } catch (error) {
     rateState.value = {
       loading: false,
