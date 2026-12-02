@@ -13,7 +13,7 @@ describe('AwesomeApiRateProvider', () => {
       return { EURBRL: { bid: '6.0319', ask: '6.0339' } };
     }, clock);
 
-    const rate = await provider.getLatest();
+    const rate = await provider.getLatest('EUR');
 
     expect(rate).toEqual({
       currency: 'EUR',
@@ -27,13 +27,13 @@ describe('AwesomeApiRateProvider', () => {
   it('rejects a response without a valid price', async () => {
     const provider = new AwesomeApiRateProvider(async () => ({ EURBRL: { ask: 'abc' } }), clock);
 
-    await expect(provider.getLatest()).rejects.toThrow(DomainError);
+    await expect(provider.getLatest('EUR')).rejects.toThrow(DomainError);
   });
 
   it('rejects an empty response', async () => {
     const provider = new AwesomeApiRateProvider(async () => null, clock);
 
-    await expect(provider.getLatest()).rejects.toThrow(DomainError);
+    await expect(provider.getLatest('EUR')).rejects.toThrow(DomainError);
   });
 
   it('lets network errors through', async () => {
@@ -41,6 +41,6 @@ describe('AwesomeApiRateProvider', () => {
       throw new Error('sem internet');
     }, clock);
 
-    await expect(provider.getLatest()).rejects.toThrow('sem internet');
+    await expect(provider.getLatest('EUR')).rejects.toThrow('sem internet');
   });
 });

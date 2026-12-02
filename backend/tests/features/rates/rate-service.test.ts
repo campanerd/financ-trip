@@ -54,7 +54,7 @@ describe('RateService', () => {
     const cache = new MemoryCache();
     const service = new RateService(new FakeProvider(fresh), cache, clock);
 
-    const result = await service.getRate();
+    const result = await service.getRate({ currency: 'EUR' });
 
     expect(result).toEqual({ rate: fresh, stale: false });
     expect(cache.value).toEqual(fresh);
@@ -65,7 +65,7 @@ describe('RateService', () => {
     const provider = new FakeProvider(rateAt(NOW.toISOString(), 7));
     const service = new RateService(provider, new MemoryCache(cached), clock);
 
-    const result = await service.getRate();
+    const result = await service.getRate({ currency: 'EUR' });
 
     expect(result).toEqual({ rate: cached, stale: false });
     expect(provider.calls).toBe(0);
@@ -79,7 +79,7 @@ describe('RateService', () => {
       clock,
     );
 
-    expect((await service.getRate()).rate).toEqual(fresh);
+    expect((await service.getRate({ currency: 'EUR' })).rate).toEqual(fresh);
   });
 
   it('fetches again when forced, even if the stored rate is recent', async () => {
@@ -91,7 +91,7 @@ describe('RateService', () => {
       clock,
     );
 
-    const result = await service.getRate({ force: true });
+    const result = await service.getRate({ currency: 'EUR', force: true });
 
     expect(result.rate).toEqual(fresh);
     expect(provider.calls).toBe(1);
@@ -101,12 +101,33 @@ describe('RateService', () => {
     const cached = rateAt('2026-11-20T10:00:00.000Z');
     const service = new RateService(new FakeProvider(), new MemoryCache(cached), clock);
 
-    expect(await service.getRate()).toEqual({ rate: cached, stale: true });
+    expect(await service.getRate({ currency: 'EUR' })).toEqual({ rate: cached, stale: true });
   });
 
   it('fails when the provider fails and nothing is stored', async () => {
     const service = new RateService(new FakeProvider(), new MemoryCache(), clock);
 
-    await expect(service.getRate()).rejects.toThrow(DomainError);
+    await expect(service.getRate({ currency: 'EUR' })).rejects.toThrow(DomainError);
+  });
+
+  it('asks the provider and the cache for the chosen currency', async () => {
+    const asked: string[] = [];
+    const provider: RateProvider = {
+      async getLatest(currency) {
+        asked.push(`provider:${currency}`);
+        return rateAt(NOW.toISOString());
+      },
+    };
+    const cache: RateCache = {
+      load(currency) {
+        asked.push(`cache:${currency}`);
+        return undefined;
+      },
+      save() {},
+    };
+
+    await new RateService(provider, cache, clock).getRate({ currency: 'EUR' });
+
+    expect(asked).toEqual(['cache:EUR', 'provider:EUR']);
   });
 });

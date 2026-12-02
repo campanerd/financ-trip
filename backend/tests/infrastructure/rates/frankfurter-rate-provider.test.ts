@@ -7,28 +7,30 @@ const clock = () => NOW;
 
 describe('FrankfurterRateProvider', () => {
   it('reads the BRL rate from the response', async () => {
-    const provider = new FrankfurterRateProvider(
-      async () => ({ base: 'EUR', rates: { BRL: 6.0606 } }),
-      clock,
-    );
+    let requested = '';
+    const provider = new FrankfurterRateProvider(async (url) => {
+      requested = url;
+      return { base: 'EUR', rates: { BRL: 6.0606 } };
+    }, clock);
 
-    expect(await provider.getLatest()).toEqual({
+    expect(await provider.getLatest('EUR')).toEqual({
       currency: 'EUR',
       toBrl: 6.0606,
       fetchedAt: '2026-12-01T12:00:00.000Z',
       source: 'Frankfurter (BCE)',
     });
+    expect(requested).toContain('base=EUR');
   });
 
   it('rejects a response without the BRL rate', async () => {
     const provider = new FrankfurterRateProvider(async () => ({ rates: {} }), clock);
 
-    await expect(provider.getLatest()).rejects.toThrow(DomainError);
+    await expect(provider.getLatest('EUR')).rejects.toThrow(DomainError);
   });
 
   it('rejects a rate that is zero or negative', async () => {
     const provider = new FrankfurterRateProvider(async () => ({ rates: { BRL: 0 } }), clock);
 
-    await expect(provider.getLatest()).rejects.toThrow(DomainError);
+    await expect(provider.getLatest('EUR')).rejects.toThrow(DomainError);
   });
 });
