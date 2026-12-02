@@ -9,6 +9,7 @@ import {
 } from '../../shared/iso-date';
 import type { Money } from '../../shared/money';
 import { isRecord } from '../../shared/parse';
+import type { Category } from '../ledger/category';
 import { createTransaction, type Transaction } from '../ledger/transaction';
 import { addToTotals, emptyTotals, type Totals } from '../rates/totals';
 import type { DueKind, PlannedEntry } from './planned-entry';
@@ -35,6 +36,7 @@ export type DueItem = {
   readonly amount: Money;
   readonly dueDate: IsoDate;
   readonly description: string;
+  readonly category?: Category;
 };
 
 export const emptyDues: DuesState = {
@@ -62,6 +64,7 @@ function openDues(
     amount: entry.amount,
     dueDate: entry.dueDate,
     description: entry.description,
+    ...(entry.category ? { category: entry.category } : {}),
   }));
 
   for (const item of state.recurringItems) {
@@ -79,6 +82,7 @@ function openDues(
         amount: item.amount,
         dueDate: override?.postponedTo ?? dateInMonth(month, item.dayOfMonth),
         description: item.description,
+        ...(item.category ? { category: item.category } : {}),
       });
     }
   }
@@ -133,6 +137,7 @@ export function confirmDue(
     amount,
     date,
     description: item.description,
+    category: item.category,
     sourceKey: item.key,
   });
   if (item.origin === 'planned') {

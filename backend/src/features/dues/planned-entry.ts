@@ -2,6 +2,7 @@ import { DomainError } from '../../shared/domain-error';
 import { type IsoDate, isIsoDate } from '../../shared/iso-date';
 import type { Money } from '../../shared/money';
 import { isRecord, readMoney, readString } from '../../shared/parse';
+import { type Category, checkCategory, describe, readCategory } from '../ledger/category';
 
 export type DueKind = 'income' | 'expense';
 
@@ -13,6 +14,8 @@ export type PlannedEntry = {
   readonly amount: Money;
   readonly dueDate: IsoDate;
   readonly description: string;
+  // Passa para o lançamento quando a previsão é confirmada
+  readonly category?: Category;
 };
 
 export type PlannedEntryInput = {
@@ -21,6 +24,7 @@ export type PlannedEntryInput = {
   amount: Money;
   dueDate: IsoDate;
   description?: string;
+  category?: Category;
 };
 
 export function createPlannedEntry(input: PlannedEntryInput): PlannedEntry {
@@ -36,14 +40,18 @@ export function createPlannedEntry(input: PlannedEntryInput): PlannedEntry {
   if (!isIsoDate(input.dueDate)) {
     throw new DomainError('Data prevista inválida.');
   }
+  checkCategory(input.kind, input.category);
   return {
     id: input.id,
     kind: input.kind,
     amount: input.amount,
     dueDate: input.dueDate,
-    description:
-      input.description?.trim() ||
-      (input.kind === 'income' ? 'Entrada prevista' : 'Saída prevista'),
+    description: describe(
+      input.description,
+      input.category,
+      input.kind === 'income' ? 'Entrada prevista' : 'Saída prevista',
+    ),
+    ...(input.category ? { category: input.category } : {}),
   };
 }
 
@@ -51,11 +59,13 @@ export function parsePlannedEntry(raw: unknown): PlannedEntry {
   if (!isRecord(raw)) {
     throw new DomainError('Entrada prevista inválida.');
   }
+  const kind = raw.kind as DueKind;
   return createPlannedEntry({
     id: readString(raw.id, 'id'),
-    kind: raw.kind as DueKind,
+    kind,
     amount: readMoney(raw.amount, 'amount'),
     dueDate: readString(raw.dueDate, 'dueDate'),
     description: typeof raw.description === 'string' ? raw.description : '',
+    category: readCategory(kind, raw.category),
   });
 }
