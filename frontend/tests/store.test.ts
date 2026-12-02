@@ -2,7 +2,12 @@ import { money, withDisplayCurrency } from '@financ-trip/backend';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { appData, formatDisplay, rateState, toDisplay, updateData } from '../src/state/store';
 
-const rate = { eurToBrl: 6, fetchedAt: '2026-12-01T12:00:00.000Z', source: 'test' };
+const rate = {
+  currency: 'EUR' as const,
+  toBrl: 6,
+  fetchedAt: '2026-12-01T12:00:00.000Z',
+  source: 'test',
+};
 
 const showIn = (currency: 'BRL' | 'EUR') =>
   updateData((data) => ({ ...data, settings: withDisplayCurrency(data.settings, currency) }));

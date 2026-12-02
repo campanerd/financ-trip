@@ -16,7 +16,12 @@ import {
 } from '../../../src/features/trip/trip-plan';
 import { money } from '../../../src/shared/money';
 
-const rate = { eurToBrl: 6, fetchedAt: '2026-12-01T12:00:00.000Z', source: 'test' };
+const rate = {
+  currency: 'EUR' as const,
+  toBrl: 6,
+  fetchedAt: '2026-12-01T12:00:00.000Z',
+  source: 'test',
+};
 
 const plan: TripPlan = {
   ...defaultTripPlan,

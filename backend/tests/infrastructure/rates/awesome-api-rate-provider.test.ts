@@ -16,7 +16,8 @@ describe('AwesomeApiRateProvider', () => {
     const rate = await provider.getLatest();
 
     expect(rate).toEqual({
-      eurToBrl: 6.0339,
+      currency: 'EUR',
+      toBrl: 6.0339,
       fetchedAt: '2026-12-01T12:00:00.000Z',
       source: 'AwesomeAPI',
     });

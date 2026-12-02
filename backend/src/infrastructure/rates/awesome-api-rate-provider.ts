@@ -21,7 +21,12 @@ export class AwesomeApiRateProvider implements RateProvider {
     if (!Number.isFinite(ask) || ask <= 0) {
       throw new DomainError('A AwesomeAPI devolveu uma cotação inválida.');
     }
-    return { eurToBrl: ask, fetchedAt: this.clock().toISOString(), source: 'AwesomeAPI' };
+    return {
+      currency: 'EUR',
+      toBrl: ask,
+      fetchedAt: this.clock().toISOString(),
+      source: 'AwesomeAPI',
+    };
   }
 }
 

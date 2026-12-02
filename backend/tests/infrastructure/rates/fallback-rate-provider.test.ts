@@ -5,7 +5,8 @@ import { FallbackRateProvider } from '../../../src/infrastructure/rates/fallback
 import { DomainError } from '../../../src/shared/domain-error';
 
 const rate = (source: string): ExchangeRate => ({
-  eurToBrl: 6,
+  currency: 'EUR',
+  toBrl: 6,
   fetchedAt: '2026-12-01T12:00:00.000Z',
   source,
 });

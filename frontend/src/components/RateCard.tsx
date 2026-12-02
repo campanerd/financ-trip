@@ -27,7 +27,7 @@ export function RateCard() {
 
       {result ? (
         <>
-          <p class="rate-value num">{formatRate(result.rate.eurToBrl)}</p>
+          <p class="rate-value num">{formatRate(result.rate.toBrl)}</p>
           <p class="rate-meta muted">
             1 € · {result.rate.source} · {relativeTime(result.rate.fetchedAt, new Date())}
           </p>

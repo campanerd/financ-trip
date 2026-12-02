@@ -7,8 +7,9 @@ import {
 import { DomainError } from '../../../src/shared/domain-error';
 import { money } from '../../../src/shared/money';
 
-const rate = (eurToBrl: number): ExchangeRate => ({
-  eurToBrl,
+const rate = (toBrl: number): ExchangeRate => ({
+  currency: 'EUR',
+  toBrl,
   fetchedAt: '2026-12-01T12:00:00.000Z',
   source: 'test',
 });

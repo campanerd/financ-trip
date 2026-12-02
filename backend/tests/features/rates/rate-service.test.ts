@@ -7,8 +7,9 @@ import { DomainError } from '../../../src/shared/domain-error';
 const NOW = new Date('2026-12-01T12:00:00.000Z');
 const clock = () => NOW;
 
-const rateAt = (iso: string, eurToBrl = 6): ExchangeRate => ({
-  eurToBrl,
+const rateAt = (iso: string, toBrl = 6): ExchangeRate => ({
+  currency: 'EUR',
+  toBrl,
   fetchedAt: iso,
   source: 'test',
 });
