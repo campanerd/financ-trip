@@ -22,7 +22,11 @@ describe('parseAppData', () => {
 
     expect(data.version).toBe(APP_DATA_VERSION);
     expect(data.goal).toEqual({ type: 'trip' });
-    expect(data.settings).toEqual({ displayCurrency: 'EUR', feePercent: 2 });
+    expect(data.settings).toEqual({
+      displayCurrency: 'EUR',
+      foreignCurrency: 'EUR',
+      feePercent: 2,
+    });
     expect(data.transactions).toHaveLength(1);
     expect(data.trip.months).toBe(8);
     expect(data.trip.monthlyCosts[0].name).toBe('Aluguel');
@@ -55,7 +59,11 @@ describe('parseAppData', () => {
       settings: { displayCurrency: 'EUR', feePercent: 1 },
     });
 
-    expect(data.settings).toEqual({ displayCurrency: 'EUR', feePercent: 1 });
+    expect(data.settings).toEqual({
+      displayCurrency: 'EUR',
+      foreignCurrency: 'EUR',
+      feePercent: 1,
+    });
     expect(data.version).toBe(APP_DATA_VERSION);
   });
 

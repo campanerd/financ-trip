@@ -24,6 +24,19 @@ describe('AwesomeApiRateProvider', () => {
     expect(requested).toContain('EUR-BRL');
   });
 
+  it('asks for the chosen currency and reads its own pair', async () => {
+    let requested = '';
+    const provider = new AwesomeApiRateProvider(async (url) => {
+      requested = url;
+      return { USDBRL: { ask: '5.4012' } };
+    }, clock);
+
+    const rate = await provider.getLatest('USD');
+
+    expect(requested).toContain('USD-BRL');
+    expect(rate).toMatchObject({ currency: 'USD', toBrl: 5.4012 });
+  });
+
   it('rejects a response without a valid price', async () => {
     const provider = new AwesomeApiRateProvider(async () => ({ EURBRL: { ask: 'abc' } }), clock);
 
