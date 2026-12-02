@@ -14,7 +14,7 @@ export {
 export type { IsoDate, YearMonth } from './shared/iso-date';
 export { add, format, money, subtract, zero } from './shared/money';
 export type { Currency, Money } from './shared/money';
-export { amountToInput, parseAmount } from './shared/money-input';
+export { amountToInput, maskAmount, maskPastedAmount, parseAmount } from './shared/money-input';
 
 export { convert, effectiveRate } from './features/rates/exchange-rate';
 export type { ExchangeRate } from './features/rates/exchange-rate';

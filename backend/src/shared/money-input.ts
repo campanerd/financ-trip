@@ -44,9 +44,31 @@ export function parseAmount(text: string): number {
   return cents;
 }
 
-// Centavos de volta para o campo de edição: 123456 -> "1234,56"
+// Centavos de volta para o campo de edição: 123456 -> "1.234,56"
 export function amountToInput(cents: number): string {
   const sign = cents < 0 ? '-' : '';
   const abs = Math.abs(cents);
-  return `${sign}${Math.trunc(abs / 100)},${String(abs % 100).padStart(2, '0')}`;
+  const whole = String(Math.trunc(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${sign}${whole},${String(abs % 100).padStart(2, '0')}`;
+}
+
+// Limite de dígitos do campo: 12 dígitos dão até 9.999.999.999,99, bem abaixo do limite seguro de inteiros
+const MAX_DIGITS = 12;
+
+// Máscara de app de banco: só contam os dígitos, que preenchem a partir dos centavos.
+// "5" -> "0,05", "500" -> "5,00", "150000" -> "1.500,00". Sem dígitos (ou só zeros) o campo fica vazio.
+export function maskAmount(text: string): string {
+  const digits = text.replace(/\D/g, '').slice(0, MAX_DIGITS);
+  const cents = Number(digits || '0');
+  return cents === 0 ? '' : amountToInput(cents);
+}
+
+// Texto colado já vem com a vírgula dos centavos ("12,50"), então vale como valor
+// e não como sequência de dígitos. Se não der para ler, cai na máscara comum.
+export function maskPastedAmount(text: string): string {
+  try {
+    return maskAmount(amountToInput(parseAmount(text)));
+  } catch {
+    return maskAmount(text);
+  }
 }
