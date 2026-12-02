@@ -96,7 +96,7 @@ function describe(data: AppData): string {
     `${data.transactions.length} lançamentos`,
     `${data.plannedEntries.length} previsões`,
     `${data.recurringItems.length} fixos`,
-    `${data.trip.monthlyCosts.length + data.trip.oneOffCosts.length} gastos da viagem`,
+    `${data.trip.monthlyCosts.length + data.trip.oneOffCosts.length + data.asset.extraCosts.length} gastos nos planos`,
   ];
   return parts.join(', ');
 }
@@ -239,7 +239,7 @@ function DangerCard() {
     <section class="card rise" aria-label="Apagar dados">
       <h2 class="card-title">Recomeçar</h2>
       <p class="card-note">
-        Apaga lançamentos, previsões, fixos e o plano da viagem. Não tem volta.
+        Apaga lançamentos, previsões, fixos e os planos da meta. Não tem volta.
       </p>
       <button type="button" class="button button-danger danger-full" onClick={erase}>
         {confirming ? 'Toque de novo para apagar tudo' : 'Apagar todos os dados'}

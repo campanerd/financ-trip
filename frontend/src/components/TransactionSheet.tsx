@@ -8,8 +8,9 @@ import {
   type TransactionKind,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
+import { goalLabels } from '../goalLabels';
 import { messageOf, newId } from '../id';
-import { deleteTransaction, displayCurrency, saveTransaction } from '../state/store';
+import { deleteTransaction, displayCurrency, goalType, saveTransaction } from '../state/store';
 import { BottomSheet } from './BottomSheet';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 import { MoneyField } from './MoneyField';
@@ -125,7 +126,10 @@ export function TransactionSheet({ transaction, defaultDate, defaultKind, onClos
             />
             <span>
               Dinheiro que eu já tinha guardado
-              <small>Não sai do saldo do mês, só entra na caixinha da viagem.</small>
+              <small>
+                Não sai do saldo do mês, só entra na {goalLabels[goalType.value].fund.toLowerCase()}
+                .
+              </small>
             </span>
           </label>
         )}

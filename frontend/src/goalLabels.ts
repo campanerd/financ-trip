@@ -22,6 +22,8 @@ export type GoalLabels = {
   hero: string;
   save: string;
   fund: string;
+  // "para a viagem", "para o carro"...
+  saveFor: string;
   // Valor do bem (carro, imóvel, outra)
   valueLabel: string;
 };
@@ -41,6 +43,7 @@ export const goalLabels: Record<GoalType, GoalLabels> = {
     hero: 'Meta da viagem',
     save: 'Guardar pra viagem',
     fund: 'Caixinha da viagem',
+    saveFor: 'para a viagem',
     valueLabel: 'Valor',
   },
   car: {
@@ -57,6 +60,7 @@ export const goalLabels: Record<GoalType, GoalLabels> = {
     hero: 'Meta do carro',
     save: 'Guardar pro carro',
     fund: 'Caixinha do carro',
+    saveFor: 'para o carro',
     valueLabel: 'Valor do carro',
   },
   property: {
@@ -73,6 +77,7 @@ export const goalLabels: Record<GoalType, GoalLabels> = {
     hero: 'Meta do imóvel',
     save: 'Guardar pro imóvel',
     fund: 'Caixinha do imóvel',
+    saveFor: 'para o imóvel',
     valueLabel: 'Valor do imóvel',
   },
   other: {
@@ -89,6 +94,7 @@ export const goalLabels: Record<GoalType, GoalLabels> = {
     hero: 'Meta',
     save: 'Guardar pra meta',
     fund: 'Caixinha da meta',
+    saveFor: 'para a meta',
     valueLabel: 'Valor da meta',
   },
 };

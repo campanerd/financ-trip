@@ -13,9 +13,11 @@ import { Icon, type IconName } from '../components/Icon';
 import { RecurringCard } from '../components/RecurringCard';
 import { TransactionSheet } from '../components/TransactionSheet';
 import { formatDayLabel, formatMonthLabel } from '../format';
+import { goalLabels } from '../goalLabels';
 import {
   appData,
   formatTotals,
+  goalType,
   selectedMonth,
   today,
   toDisplay,
@@ -110,7 +112,8 @@ export function MonthPage() {
             </div>
             <h2 class="empty-state-title">Nenhum lançamento neste mês</h2>
             <p class="empty-state-text">
-              Toque no + para registrar uma entrada, uma saída ou o que guardou para a viagem.
+              Toque no + para registrar uma entrada, uma saída ou o que guardou{' '}
+              {goalLabels[goalType.value].saveFor}.
             </p>
           </div>
         </section>
@@ -160,7 +163,7 @@ function TransactionRow({ item, onOpen }: { item: Transaction; onOpen: () => voi
         ? 'Saída'
         : item.external
           ? 'Caixinha · já guardado'
-          : 'Caixinha da viagem';
+          : goalLabels[goalType.value].fund;
 
   return (
     <button type="button" class="row" onClick={onOpen}>
