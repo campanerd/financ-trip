@@ -13,7 +13,8 @@ describe('FrankfurterRateProvider', () => {
     );
 
     expect(await provider.getLatest()).toEqual({
-      eurToBrl: 6.0606,
+      currency: 'EUR',
+      toBrl: 6.0606,
       fetchedAt: '2026-12-01T12:00:00.000Z',
       source: 'Frankfurter (BCE)',
     });
