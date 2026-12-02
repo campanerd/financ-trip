@@ -296,7 +296,7 @@ textarea {
 }
 
 .segmented-option[aria-checked='true'] {
-  color: #0e2a66;
+  color: var(--header-ink);
 }
 
 /* Cartão da cotação */
@@ -935,8 +935,8 @@ textarea {
   overflow: hidden;
   color: #fff;
   background:
-    radial-gradient(120% 90% at 100% 0%, rgb(255 138 92 / 0.28), transparent 60%),
-    linear-gradient(150deg, #2a5fc7, #0b2257);
+    radial-gradient(120% 90% at 100% 0%, var(--hero-glow), transparent 60%),
+    linear-gradient(150deg, var(--hero-from), var(--hero-to));
   border: 0;
   box-shadow: var(--shadow-strong);
 }
@@ -1014,7 +1014,7 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: #0e2a66;
+  color: var(--header-ink);
   background: #fff;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
 }
@@ -1228,8 +1228,8 @@ textarea {
   color: #fff;
   text-align: left;
   background:
-    radial-gradient(120% 90% at 100% 0%, rgb(255 138 92 / 0.28), transparent 60%),
-    linear-gradient(150deg, #2a5fc7, #0b2257);
+    radial-gradient(120% 90% at 100% 0%, var(--hero-glow), transparent 60%),
+    linear-gradient(150deg, var(--hero-from), var(--hero-to));
   border: 0;
   box-shadow: var(--shadow-strong);
   cursor: pointer;
