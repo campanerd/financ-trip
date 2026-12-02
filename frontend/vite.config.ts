@@ -14,7 +14,8 @@ export default defineConfig({
       manifest: {
         name: 'MetaTrip',
         short_name: 'MetaTrip',
-        description: 'Planejamento financeiro da mudança para Bragança.',
+        description:
+          'Planejamento financeiro pessoal: o mês, a caixinha e a meta (viagem, carro, imóvel ou outra).',
         lang: 'pt-BR',
         display: 'standalone',
         orientation: 'portrait',
