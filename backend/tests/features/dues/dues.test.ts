@@ -142,8 +142,8 @@ describe('duesOfMonth and expectedTotals', () => {
 
   it('adds expected income and expenses apart', () => {
     expect(expectedTotals(duesOfMonth(state, [], '2026-12'))).toEqual({
-      income: { BRL: 20000, EUR: 0 },
-      expenses: { BRL: 9990, EUR: 0 },
+      income: { BRL: 20000 },
+      expenses: { BRL: 9990 },
     });
   });
 });

@@ -30,9 +30,9 @@ describe('summarizeMonth', () => {
   it('adds up the month by kind and currency', () => {
     const summary = summarizeMonth(list, '2026-12');
 
-    expect(summary.income).toEqual({ BRL: 300000, EUR: 0 });
+    expect(summary.income).toEqual({ BRL: 300000 });
     expect(summary.expenses).toEqual({ BRL: 50000, EUR: 2000 });
-    expect(summary.saved).toEqual({ BRL: 100000, EUR: 0 });
+    expect(summary.saved).toEqual({ BRL: 100000 });
   });
 
   it('subtracts expenses and money saved from the month, but not external savings', () => {
@@ -40,7 +40,7 @@ describe('summarizeMonth', () => {
   });
 
   it('is empty for a month without transactions', () => {
-    expect(summarizeMonth(list, '2027-01').result).toEqual({ BRL: 0, EUR: 0 });
+    expect(summarizeMonth(list, '2027-01').result).toEqual({});
   });
 });
 
@@ -66,6 +66,6 @@ describe('availableBalance and tripFund', () => {
   });
 
   it('puts every saving into the trip fund, external ones included', () => {
-    expect(tripFund(list)).toEqual({ BRL: 600000, EUR: 0 });
+    expect(tripFund(list)).toEqual({ BRL: 600000 });
   });
 });
