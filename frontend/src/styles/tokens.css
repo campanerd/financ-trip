@@ -1,5 +1,6 @@
 /* Tokens de design do MetaTrip: mudar o visual é mudar só estes valores.
-   Paleta: azul dos azulejos portugueses, terracota de destaque, fundo papel. */
+   Paleta: azul dos azulejos portugueses, terracota de destaque, fundo papel.
+   Cada tipo de meta troca o azul por outra cor (fim do arquivo, [data-goal]). */
 :root {
   color-scheme: light dark;
 
@@ -27,6 +28,12 @@
   --header-from: #2f6bd8;
   --header-to: #0e2a66;
   --on-header: #ffffff;
+  /* Texto na cor do tema sobre fundo branco (botões e opções sobre o degradê) */
+  --header-ink: #0e2a66;
+  /* Cartão principal da meta */
+  --hero-from: #2a5fc7;
+  --hero-to: #0b2257;
+  --hero-glow: rgb(255 138 92 / 0.28);
 
   --shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 10px 28px rgb(16 24 40 / 0.07);
   --shadow-strong: 0 18px 40px rgb(14 42 102 / 0.28);
@@ -62,6 +69,74 @@
     --header-to: #060d20;
 
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.35);
+    --shadow-strong: 0 18px 40px rgb(0 0 0 / 0.45);
+  }
+}
+
+/* ---- Cor de cada tipo de meta ----
+   Viagem fica no azul acima. Carro: violeta. Imóvel: verde-petróleo. Outra: amora.
+   Só a cor principal e os degradês mudam; verde e vermelho de entrada/saída ficam iguais. */
+:root[data-goal='car'] {
+  --primary: #5b3fc4;
+  --primary-strong: #2a1872;
+  --primary-soft: #eeeafb;
+  --header-from: #6a4fd6;
+  --header-to: #2a1872;
+  --header-ink: #2a1872;
+  --hero-from: #5d43c9;
+  --hero-to: #1f1059;
+  --shadow-strong: 0 18px 40px rgb(42 24 114 / 0.28);
+}
+
+:root[data-goal='property'] {
+  --primary: #0f7a82;
+  --primary-strong: #06434a;
+  --primary-soft: #e0f2f3;
+  --header-from: #14919a;
+  --header-to: #06434a;
+  --header-ink: #06434a;
+  --hero-from: #138891;
+  --hero-to: #04363c;
+  --shadow-strong: 0 18px 40px rgb(6 67 74 / 0.28);
+}
+
+:root[data-goal='other'] {
+  --primary: #a8336a;
+  --primary-strong: #561233;
+  --primary-soft: #fae8f0;
+  --header-from: #bd4479;
+  --header-to: #561233;
+  --header-ink: #561233;
+  --hero-from: #b53d74;
+  --hero-to: #470e2a;
+  --shadow-strong: 0 18px 40px rgb(86 18 51 / 0.28);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-goal='car'] {
+    --primary: #a993ff;
+    --primary-strong: #ddd4ff;
+    --primary-soft: rgb(169 147 255 / 0.14);
+    --header-from: #3f2a94;
+    --header-to: #0f0828;
+    --shadow-strong: 0 18px 40px rgb(0 0 0 / 0.45);
+  }
+
+  :root[data-goal='property'] {
+    --primary: #4fd0d8;
+    --primary-strong: #c2f0f2;
+    --primary-soft: rgb(79 208 216 / 0.14);
+    --header-from: #0f5f66;
+    --header-to: #021a1d;
+    --shadow-strong: 0 18px 40px rgb(0 0 0 / 0.45);
+  }
+
+  :root[data-goal='other'] {
+    --primary: #ff86b5;
+    --primary-strong: #ffd3e4;
+    --primary-soft: rgb(255 134 181 / 0.14);
+    --header-from: #7a1f48;
+    --header-to: #1f0711;
     --shadow-strong: 0 18px 40px rgb(0 0 0 / 0.45);
   }
 }
