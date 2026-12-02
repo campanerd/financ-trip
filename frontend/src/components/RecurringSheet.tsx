@@ -1,5 +1,6 @@
 import {
   amountToInput,
+  type Category,
   type Currency,
   type DueKind,
   money,
@@ -11,6 +12,7 @@ import { useState } from 'preact/hooks';
 import { messageOf, newId } from '../id';
 import { deleteRecurringItem, displayCurrency, saveRecurringItem } from '../state/store';
 import { BottomSheet } from './BottomSheet';
+import { CategoryField, categoryFor, typedDescription } from './CategoryField';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 import { MoneyField } from './MoneyField';
 
@@ -32,7 +34,10 @@ export function RecurringSheet({ item, defaultMonth, onClose }: Props) {
   const [currency, setCurrency] = useState<Currency>(
     item?.amount.currency ?? displayCurrency.value,
   );
-  const [description, setDescription] = useState(item?.description ?? '');
+  const [category, setCategory] = useState<Category | undefined>(item?.category);
+  const [description, setDescription] = useState(
+    item ? typedDescription(item.description, item.category) : '',
+  );
   const [day, setDay] = useState(String(item?.dayOfMonth ?? 10));
   const [startMonth, setStartMonth] = useState<YearMonth>(item?.startMonth ?? defaultMonth);
   const [endMonth, setEndMonth] = useState<string>(item?.endMonth ?? '');
@@ -47,6 +52,7 @@ export function RecurringSheet({ item, defaultMonth, onClose }: Props) {
         kind,
         amount: money(parseAmount(amount), currency),
         description,
+        category: categoryFor(kind, category),
         dayOfMonth: Number(day),
         startMonth,
         endMonth: endMonth || undefined,
@@ -80,9 +86,10 @@ export function RecurringSheet({ item, defaultMonth, onClose }: Props) {
           onAmount={setAmount}
           onCurrency={setCurrency}
         />
+        <CategoryField kind={kind} value={category} onChange={setCategory} />
         <div class="field">
           <label class="field-label" for="recurring-description">
-            Descrição
+            Descrição (opcional)
           </label>
           <input
             id="recurring-description"

@@ -1,4 +1,5 @@
 import {
+  type Category,
   type Currency,
   type DueKind,
   type IsoDate,
@@ -9,6 +10,7 @@ import { useState } from 'preact/hooks';
 import { messageOf, newId } from '../id';
 import { displayCurrency, savePlannedEntry } from '../state/store';
 import { BottomSheet } from './BottomSheet';
+import { CategoryField, categoryFor } from './CategoryField';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 import { MoneyField } from './MoneyField';
 
@@ -28,6 +30,7 @@ export function PlannedSheet({
   const [kind, setKind] = useState<DueKind>('income');
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState<Currency>(displayCurrency.value);
+  const [category, setCategory] = useState<Category>();
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState<IsoDate>(defaultDate);
   const [error, setError] = useState<string>();
@@ -41,6 +44,7 @@ export function PlannedSheet({
         amount: money(parseAmount(amount), currency),
         dueDate,
         description,
+        category: categoryFor(kind, category),
       });
       onClose();
     } catch (failure) {
@@ -59,9 +63,10 @@ export function PlannedSheet({
           onAmount={setAmount}
           onCurrency={setCurrency}
         />
+        <CategoryField kind={kind} value={category} onChange={setCategory} />
         <div class="field">
           <label class="field-label" for="planned-description">
-            Descrição
+            Descrição (opcional)
           </label>
           <input
             id="planned-description"

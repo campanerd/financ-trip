@@ -1,5 +1,6 @@
 import {
   amountToInput,
+  type Category,
   type Currency,
   type IsoDate,
   money,
@@ -12,6 +13,7 @@ import { goalLabels } from '../goalLabels';
 import { messageOf, newId } from '../id';
 import { deleteTransaction, displayCurrency, goalType, saveTransaction } from '../state/store';
 import { BottomSheet } from './BottomSheet';
+import { CategoryField, categoryFor, typedDescription } from './CategoryField';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 import { MoneyField } from './MoneyField';
 
@@ -41,7 +43,10 @@ export function TransactionSheet({ transaction, defaultDate, defaultKind, onClos
   const [currency, setCurrency] = useState<Currency>(
     transaction?.amount.currency ?? displayCurrency.value,
   );
-  const [description, setDescription] = useState(transaction?.description ?? '');
+  const [category, setCategory] = useState<Category | undefined>(transaction?.category);
+  const [description, setDescription] = useState(
+    transaction ? typedDescription(transaction.description, transaction.category) : '',
+  );
   const [date, setDate] = useState<IsoDate>(transaction?.date ?? defaultDate);
   const [external, setExternal] = useState(transaction?.external ?? false);
   const [error, setError] = useState<string>();
@@ -56,6 +61,7 @@ export function TransactionSheet({ transaction, defaultDate, defaultKind, onClos
         amount: money(parseAmount(amount), currency),
         date,
         description,
+        category: categoryFor(kind, category),
         external,
         sourceKey: transaction?.sourceKey,
       });
@@ -90,9 +96,11 @@ export function TransactionSheet({ transaction, defaultDate, defaultKind, onClos
           onCurrency={setCurrency}
         />
 
+        <CategoryField kind={kind} value={category} onChange={setCategory} />
+
         <div class="field">
           <label class="field-label" for="tx-description">
-            Descrição
+            Descrição (opcional)
           </label>
           <input
             id="tx-description"

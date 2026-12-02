@@ -1,5 +1,6 @@
 import {
   addMonths,
+  CATEGORY_LABELS,
   format,
   type Money,
   summarizeMonth,
@@ -8,6 +9,7 @@ import {
   yearMonthOf,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
+import { CategoryCard } from '../components/CategoryCard';
 import { DuesCard } from '../components/DuesCard';
 import { Icon, type IconName } from '../components/Icon';
 import { RecurringCard } from '../components/RecurringCard';
@@ -130,6 +132,7 @@ export function MonthPage() {
         </section>
       )}
 
+      <CategoryCard month={month} />
       <DuesCard month={month} />
       <RecurringCard month={month} />
 
@@ -156,11 +159,16 @@ export function MonthPage() {
 function TransactionRow({ item, onOpen }: { item: Transaction; onOpen: () => void }) {
   const shown = toDisplay(item.amount);
   const sign = item.kind === 'income' ? '+' : '−';
+  // A categoria aparece embaixo quando a descrição não é ela mesma
+  const category =
+    item.category && item.description !== CATEGORY_LABELS[item.category]
+      ? ` · ${CATEGORY_LABELS[item.category]}`
+      : '';
   const subtitle =
     item.kind === 'income'
-      ? 'Entrada'
+      ? `Entrada${category}`
       : item.kind === 'expense'
-        ? 'Saída'
+        ? `Saída${category}`
         : item.external
           ? 'Caixinha · já guardado'
           : goalLabels[goalType.value].fund;

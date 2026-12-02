@@ -27,7 +27,7 @@ describe('MonthPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Novo lançamento' }));
     fill('Valor', '5000');
-    fill('Descrição', 'Mercado');
+    fill('Descrição (opcional)', 'Mercado');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(await screen.findByText('Mercado')).toBeTruthy();
@@ -52,7 +52,7 @@ describe('MonthPage', () => {
     render(<MonthPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Novo lançamento' }));
     fill('Valor', '1000');
-    fill('Descrição', 'Café');
+    fill('Descrição (opcional)', 'Café');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     fireEvent.click(await screen.findByText('Café'));

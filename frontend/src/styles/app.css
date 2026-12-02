@@ -1139,6 +1139,51 @@ textarea {
   text-align: right;
 }
 
+/* Categorias: botões que quebram linha, e barras por categoria na aba Mês */
+.category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.category-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-muted);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.category-chip[aria-pressed='true'] {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.category-group + .category-group {
+  margin-top: 14px;
+}
+
+.category-bars .bar-row {
+  grid-template-columns: 92px 1fr auto;
+}
+
+.bar-fill[data-tone='expense'] {
+  background: var(--negative);
+}
+
+.bar-fill[data-tone='income'] {
+  background: var(--positive);
+}
+
 /* Como a meta é calculada */
 .breakdown {
   display: grid;
