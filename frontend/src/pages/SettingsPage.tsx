@@ -1,17 +1,15 @@
 import {
   type AppData,
-  backupFileName,
   effectiveRate,
   emptyAppData,
-  exportBackup,
   importBackup,
-  systemClock,
   withFeePercent,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { Icon } from '../components/Icon';
-import { isInstalled, saveFile } from '../device';
-import { formatRate } from '../format';
+import { exportBackupFile } from '../backup';
+import { isInstalled } from '../device';
+import { formatRate, formatShortDate } from '../format';
 import { messageOf } from '../id';
 import { storageIsPersistent } from '../state/services';
 import { appData, rateState, updateData } from '../state/store';
@@ -103,16 +101,14 @@ function describe(data: AppData): string {
 
 // Exportar e importar: o seguro contra trocar de celular ou apagar o app sem querer
 function BackupCard() {
+  const lastBackup = appData.value.settings.lastBackupAt;
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
   const [incoming, setIncoming] = useState<AppData>();
 
   const exportData = async () => {
     setError(undefined);
-    const result = await saveFile(
-      backupFileName(systemClock),
-      exportBackup(appData.value, systemClock),
-    );
+    const result = await exportBackupFile();
     setMessage(
       result === 'cancelled'
         ? undefined
@@ -150,6 +146,9 @@ function BackupCard() {
       <h2 class="card-title">Backup</h2>
       <p class="card-note">
         Os dados ficam só neste iPhone. Exporte de vez em quando e guarde o arquivo.
+        {lastBackup
+          ? ` Último backup: ${formatShortDate(lastBackup)}.`
+          : ' Nenhum backup feito ainda.'}
       </p>
       <div class="button-stack">
         <button type="button" class="button button-primary" onClick={exportData}>
