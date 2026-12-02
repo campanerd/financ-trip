@@ -955,7 +955,7 @@ textarea {
 }
 
 .trip-hero-value {
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 750;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -1284,6 +1284,11 @@ textarea {
   border-radius: var(--radius-md);
   font-size: 15px;
   background: var(--negative-soft);
+}
+
+/* Confirmação que não é perigosa (trocar o tipo da meta): azul em vez de vermelho */
+.confirm-box-soft {
+  background: var(--primary-soft);
 }
 
 .success-note {
