@@ -89,7 +89,8 @@ export function withDepartureMonth(plan: TripPlan, month: YearMonth | undefined)
   return { ...plan, departureMonth: month };
 }
 
-export function withReserve(plan: TripPlan, reserve: Reserve): TripPlan {
+// Serve para qualquer plano com reserva (viagem ou bem), por isso é genérico
+export function withReserve<T extends { readonly reserve: Reserve }>(plan: T, reserve: Reserve): T {
   if (reserve.kind === 'fixed') {
     assertPositive(reserve.amount);
   }
@@ -185,16 +186,7 @@ export function parseTripPlan(raw: unknown): TripPlan {
   let plan: TripPlan = {
     ...defaultTripPlan,
     monthlyCosts: readArray(raw.monthlyCosts, 'monthlyCosts').map(parseTripCost),
-    oneOffCosts: readArray(raw.oneOffCosts, 'oneOffCosts').map((item) => {
-      if (!isRecord(item)) {
-        throw new DomainError('Gasto único inválido.');
-      }
-      return createOneOffCost({
-        id: readString(item.id, 'id'),
-        name: readString(item.name, 'name'),
-        amount: readMoney(item.amount, 'amount'),
-      });
-    }),
+    oneOffCosts: readArray(raw.oneOffCosts, 'oneOffCosts').map(parseOneOffCost),
   };
   if (raw.months !== undefined) {
     plan = withMonths(plan, readNumber(raw.months, 'months'));
@@ -203,6 +195,17 @@ export function parseTripPlan(raw: unknown): TripPlan {
     plan = withDepartureMonth(plan, raw.departureMonth);
   }
   return withReserve(plan, parseReserve(raw.reserve));
+}
+
+export function parseOneOffCost(raw: unknown): OneOffCost {
+  if (!isRecord(raw)) {
+    throw new DomainError('Gasto único inválido.');
+  }
+  return createOneOffCost({
+    id: readString(raw.id, 'id'),
+    name: readString(raw.name, 'name'),
+    amount: readMoney(raw.amount, 'amount'),
+  });
 }
 
 function parseTripCost(raw: unknown): TripCost {
@@ -236,7 +239,7 @@ function parseTripCost(raw: unknown): TripCost {
   return cost;
 }
 
-function parseReserve(raw: unknown): Reserve {
+export function parseReserve(raw: unknown): Reserve {
   if (!isRecord(raw)) {
     return { kind: 'none' };
   }

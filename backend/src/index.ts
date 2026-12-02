@@ -84,6 +84,16 @@ export type {
 export { monthTotals, tripGoal, tripSchedule, tripStatus } from './features/trip/trip-goal';
 export type { TripGoal, TripMonth, TripStatus } from './features/trip/trip-goal';
 
+export { defaultGoal, GOAL_TYPES, isGoalType, withGoalType } from './features/goal/goal';
+export type { Goal, GoalType } from './features/goal/goal';
+export {
+  assetGoal,
+  defaultAssetPlan,
+  withAssetValue,
+  withPayment,
+} from './features/goal/asset-plan';
+export type { AssetGoal, AssetPlan, Payment } from './features/goal/asset-plan';
+
 export { defaultSettings, withDisplayCurrency, withFeePercent } from './features/settings/settings';
 export type { Settings } from './features/settings/settings';
 export { APP_DATA_VERSION, emptyAppData } from './features/data/app-data';
