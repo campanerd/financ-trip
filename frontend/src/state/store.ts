@@ -14,6 +14,7 @@ import {
   type DueItem,
   type DuesState,
   expectedTotals,
+  type ForeignCurrency,
   format,
   type GoalType,
   type IsoDate,
@@ -27,6 +28,7 @@ import {
   removeById,
   removeTransaction,
   sumMoney,
+  switchForeignCurrency,
   systemClock,
   todayIso,
   type Totals,
@@ -195,30 +197,73 @@ export type RateState = {
   readonly error?: string;
 };
 
+// Moeda de fora do app (a do destino): é dela a cotação buscada e mostrada
+export const foreignCurrency = computed<ForeignCurrency>(
+  () => appData.value.settings.foreignCurrency,
+);
+
+function cachedResult(currency: ForeignCurrency): RateResult | undefined {
+  const cached = rateCache.load(currency);
+  return cached ? { rate: cached, stale: false } : undefined;
+}
+
 // Começa com a última cotação guardada, para o app abrir com números mesmo sem internet
-const cached = rateCache.load('EUR');
 export const rateState = signal<RateState>({
   loading: false,
-  result: cached ? { rate: cached, stale: false } : undefined,
+  result: cachedResult(foreignCurrency.value),
 });
 
-export async function refreshRate(force = false): Promise<void> {
-  if (rateState.value.loading) {
+// A cotação que vale agora: só a da moeda de fora atual (logo depois de trocar de moeda,
+// a cotação da moeda antiga não pode ser usada nas contas)
+export const currentRate = computed(() => {
+  const rate = rateState.value.result?.rate;
+  return rate?.currency === foreignCurrency.value ? rate : undefined;
+});
+
+// Troca a moeda do destino. "convert": os valores na moeda antiga são convertidos pela cotação
+// de hoje das duas moedas; "keep": ficam com os mesmos números. Sem cotação, nada muda (erro).
+export async function changeForeignCurrency(
+  next: ForeignCurrency,
+  mode: 'convert' | 'keep',
+): Promise<void> {
+  if (mode === 'keep') {
+    updateData((data) => switchForeignCurrency(data, next, { kind: 'keep' }));
     return;
   }
-  const previous = rateState.value.result;
+  const from = (await rateService.getRate({ currency: foreignCurrency.value })).rate;
+  const to = (await rateService.getRate({ currency: next })).rate;
+  updateData((data) => switchForeignCurrency(data, next, { kind: 'convert', from, to }));
+}
+
+let fetching: ForeignCurrency | undefined;
+
+export async function refreshRate(force = false): Promise<void> {
+  const currency = foreignCurrency.value;
+  if (fetching === currency) {
+    return;
+  }
+  fetching = currency;
+  const current = rateState.value.result;
+  const previous = current?.rate.currency === currency ? current : cachedResult(currency);
   rateState.value = { loading: true, result: previous };
   try {
-    rateState.value = {
-      loading: false,
-      result: await rateService.getRate({ currency: 'EUR', force }),
-    };
+    const result = await rateService.getRate({ currency, force });
+    // Se a moeda mudou enquanto buscava, essa resposta já não serve
+    if (foreignCurrency.value === currency) {
+      rateState.value = { loading: false, result };
+    }
   } catch (error) {
-    rateState.value = {
-      loading: false,
-      result: previous,
-      error: error instanceof Error ? error.message : 'Não foi possível buscar a cotação.',
-    };
+    if (foreignCurrency.value === currency) {
+      rateState.value = {
+        loading: false,
+        result: previous,
+        error: error instanceof Error ? error.message : 'Não foi possível buscar a cotação.',
+      };
+    }
+  } finally {
+    if (fetching === currency) {
+      fetching = undefined;
+    }
   }
 }
 
@@ -232,7 +277,7 @@ export function toDisplay(value: Money): Money | undefined {
   if (value.currency === target) {
     return value;
   }
-  const rate = rateState.value.result?.rate;
+  const rate = currentRate.value;
   return rate ? convert(value, target, rate, appData.value.settings.feePercent) : undefined;
 }
 
@@ -245,7 +290,7 @@ export function totalsToDisplay(totals: Totals): Money | undefined {
   return totalsIn(
     totals,
     displayCurrency.value,
-    rateState.value.result?.rate,
+    currentRate.value,
     appData.value.settings.feePercent,
   );
 }
@@ -265,7 +310,7 @@ function statusOf(total: Totals) {
       total,
       fund,
       displayCurrency.value,
-      rateState.value.result?.rate,
+      currentRate.value,
       data.settings.feePercent,
     ),
   };

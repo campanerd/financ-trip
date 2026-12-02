@@ -276,7 +276,7 @@ textarea {
   transition: transform 280ms var(--ease);
 }
 
-.segmented-thumb[data-position='EUR'] {
+.segmented-thumb[data-position='end'] {
   transform: translateX(100%);
 }
 

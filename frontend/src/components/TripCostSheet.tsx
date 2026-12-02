@@ -10,7 +10,7 @@ import {
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { messageOf, newId } from '../id';
-import { appData, deleteTripCost, saveTripCost } from '../state/store';
+import { appData, deleteTripCost, foreignCurrency, saveTripCost } from '../state/store';
 import { BottomSheet } from './BottomSheet';
 import { MoneyField } from './MoneyField';
 
@@ -19,13 +19,15 @@ export function TripCostSheet({ cost, onClose }: { cost?: TripCost; onClose: () 
   const months = appData.value.trip.months;
   const [name, setName] = useState(cost?.name ?? '');
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState<Currency>(cost?.versions[0].amount.currency ?? 'EUR');
+  const [currency, setCurrency] = useState<Currency>(
+    cost?.versions[0].amount.currency ?? foreignCurrency.value,
+  );
   const [startMonth, setStartMonth] = useState(String(cost?.startMonth ?? 1));
   const [endMonth, setEndMonth] = useState(cost?.endMonth ? String(cost.endMonth) : '');
   const [changeFrom, setChangeFrom] = useState(String(Math.min(months, 2)));
   const [newAmount, setNewAmount] = useState('');
   const [newCurrency, setNewCurrency] = useState<Currency>(
-    cost?.versions[cost.versions.length - 1].amount.currency ?? 'EUR',
+    cost?.versions[cost.versions.length - 1].amount.currency ?? foreignCurrency.value,
   );
   const [error, setError] = useState<string>();
   const [confirmingDelete, setConfirmingDelete] = useState(false);

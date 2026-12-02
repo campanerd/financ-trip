@@ -1,34 +1,35 @@
 import { type Currency, withDisplayCurrency } from '@financ-trip/backend';
-import { displayCurrency, updateData } from '../state/store';
+import { currencyInfo } from '../currencies';
+import { displayCurrency, foreignCurrency, updateData } from '../state/store';
 
-const options: { value: Currency; label: string; name: string }[] = [
-  { value: 'BRL', label: 'R$', name: 'Reais' },
-  { value: 'EUR', label: '€', name: 'Euros' },
-];
-
-// Botão € / R$: troca a moeda em que o app inteiro é mostrado
+// Botão € / R$ (ou US$ / R$...): troca a moeda em que o app inteiro é mostrado
 export function CurrencyToggle() {
   const current = displayCurrency.value;
+  const options: Currency[] = ['BRL', foreignCurrency.value];
 
   return (
     <div class="segmented" role="radiogroup" aria-label="Moeda de exibição">
-      <span class="segmented-thumb" data-position={current} aria-hidden="true" />
+      <span
+        class="segmented-thumb"
+        data-position={current === 'BRL' ? 'start' : 'end'}
+        aria-hidden="true"
+      />
       {options.map((option) => (
         <button
-          key={option.value}
+          key={option}
           type="button"
           role="radio"
           class="segmented-option"
-          aria-checked={option.value === current}
-          aria-label={option.name}
+          aria-checked={option === current}
+          aria-label={currencyInfo[option].plural}
           onClick={() =>
             updateData((data) => ({
               ...data,
-              settings: withDisplayCurrency(data.settings, option.value),
+              settings: withDisplayCurrency(data.settings, option),
             }))
           }
         >
-          {option.label}
+          {currencyInfo[option].symbol}
         </button>
       ))}
     </div>

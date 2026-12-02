@@ -106,7 +106,8 @@ function TripSections() {
         </div>
         {plan.monthlyCosts.length === 0 ? (
           <p class="list-empty">
-            Aluguel, comida, transporte, telefone... o que você espera gastar todo mês em Bragança.
+            Aluguel, comida, transporte, telefone... o que você espera gastar todo mês{' '}
+            {plan.destination ? `em ${plan.destination}` : 'na viagem'}.
           </p>
         ) : (
           plan.monthlyCosts.map((cost) => {

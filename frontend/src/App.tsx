@@ -8,8 +8,8 @@ import { SettingsPage } from './pages/SettingsPage';
 import { SummaryPage } from './pages/SummaryPage';
 import { GoalPage } from './pages/GoalPage';
 import { route, type Route } from './router';
-import { type GoalLabels, goalLabels } from './goalLabels';
-import { goalType, refreshRate } from './state/store';
+import { type GoalLabels, goalLabels, journeyOf } from './goalLabels';
+import { appData, foreignCurrency, goalType, refreshRate } from './state/store';
 
 // Título e subtítulo seguem o tipo da meta (viagem, carro, imóvel, outra)
 const pages: Record<
@@ -22,7 +22,7 @@ const pages: Record<
 > = {
   summary: {
     title: () => 'Resumo',
-    subtitle: (labels) => labels.journey,
+    subtitle: () => journeyOf(goalType.value, appData.value.trip.destination),
     render: () => <SummaryPage />,
   },
   month: {
@@ -47,9 +47,14 @@ export function App() {
   const page = pages[current];
   const labels = goalLabels[goalType.value];
 
-  // Busca a cotação ao abrir e sempre que o app volta para a tela
+  // Busca a cotação ao abrir, sempre que a moeda do destino muda...
+  const currency = foreignCurrency.value;
   useEffect(() => {
     void refreshRate();
+  }, [currency]);
+
+  // ...e sempre que o app volta para a tela
+  useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         void refreshRate();
