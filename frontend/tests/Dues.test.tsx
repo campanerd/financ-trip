@@ -76,7 +76,7 @@ describe('due confirmations', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Previsão' }));
     fireEvent.input(screen.getByLabelText('Valor'), { target: { value: '20000' } });
-    fireEvent.input(screen.getByLabelText('Descrição'), { target: { value: 'Freela' } });
+    fireEvent.input(screen.getByLabelText('Descrição (opcional)'), { target: { value: 'Freela' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar previsão' }));
 
     expect(await screen.findByText('Freela')).toBeTruthy();
