@@ -38,12 +38,21 @@ export {
 } from './features/ledger/transaction';
 export type { Transaction, TransactionInput, TransactionKind } from './features/ledger/transaction';
 export {
+  CATEGORY_LABELS,
+  categoriesFor,
+  EXPENSE_CATEGORIES,
+  INCOME_CATEGORIES,
+  isCategoryOf,
+} from './features/ledger/category';
+export type { Category, ExpenseCategory, IncomeCategory } from './features/ledger/category';
+export {
   availableBalance,
+  categoryTotals,
   summarizeMonth,
   transactionsOfMonth,
   tripFund,
 } from './features/ledger/month-summary';
-export type { MonthSummary } from './features/ledger/month-summary';
+export type { CategoryTotal, MonthSummary } from './features/ledger/month-summary';
 
 export { removeById, upsertById } from './shared/collections';
 export { createPlannedEntry } from './features/dues/planned-entry';

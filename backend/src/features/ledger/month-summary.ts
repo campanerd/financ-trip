@@ -1,5 +1,6 @@
 import { type YearMonth, yearMonthOf } from '../../shared/iso-date';
 import { addToTotals, combineTotals, emptyTotals, type Totals } from '../rates/totals';
+import type { Category } from './category';
 import type { Transaction } from './transaction';
 
 export type MonthSummary = {
@@ -51,4 +52,27 @@ function summarize(list: readonly Transaction[]): MonthSummary {
   }
   const result = combineTotals(combineTotals(income, expenses, -1), saved, -1);
   return { income, expenses, saved, result };
+}
+
+export type CategoryTotal = {
+  // undefined = lançamentos sem categoria (os de antes das categorias existirem)
+  readonly category: Category | undefined;
+  readonly totals: Totals;
+};
+
+// Quanto entrou (ou saiu) no mês em cada categoria, na ordem em que aparecem; sem categoria por último
+export function categoryTotals(
+  list: readonly Transaction[],
+  month: YearMonth,
+  kind: 'income' | 'expense',
+): CategoryTotal[] {
+  const groups = new Map<Category | undefined, Totals>();
+  for (const item of list) {
+    if (item.kind === kind && yearMonthOf(item.date) === month) {
+      groups.set(item.category, addToTotals(groups.get(item.category) ?? emptyTotals, item.amount));
+    }
+  }
+  return [...groups]
+    .map(([category, totals]) => ({ category, totals }))
+    .sort((a, b) => Number(a.category === undefined) - Number(b.category === undefined));
 }

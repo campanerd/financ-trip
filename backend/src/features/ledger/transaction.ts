@@ -2,6 +2,7 @@ import { DomainError } from '../../shared/domain-error';
 import { type IsoDate, isIsoDate } from '../../shared/iso-date';
 import type { Money } from '../../shared/money';
 import { isRecord, readMoney, readString } from '../../shared/parse';
+import { type Category, checkCategory, describe, readCategory } from './category';
 
 // income = entrada, expense = saída, saving = guardado para a viagem (vai para a caixinha)
 export type TransactionKind = 'income' | 'expense' | 'saving';
@@ -13,6 +14,8 @@ export type Transaction = {
   readonly amount: Money;
   readonly date: IsoDate;
   readonly description: string;
+  // Só para entradas e saídas; lançamentos antigos ficam sem
+  readonly category?: Category;
   // Só para `saving`: dinheiro que já estava guardado fora do mês (não sai do saldo)
   readonly external?: boolean;
   // De onde veio quando nasce de uma confirmação (entrada prevista ou conta fixa)
@@ -25,6 +28,7 @@ export type TransactionInput = {
   amount: Money;
   date: IsoDate;
   description?: string;
+  category?: Category;
   external?: boolean;
   sourceKey?: string;
 };
@@ -50,13 +54,15 @@ export function createTransaction(input: TransactionInput): Transaction {
   if (!isIsoDate(input.date)) {
     throw new DomainError('Data inválida.');
   }
-  const description = input.description?.trim() || defaultDescriptions[input.kind];
+  checkCategory(input.kind, input.category);
+  const description = describe(input.description, input.category, defaultDescriptions[input.kind]);
   return {
     id: input.id,
     kind: input.kind,
     amount: input.amount,
     date: input.date,
     description,
+    ...(input.category ? { category: input.category } : {}),
     ...(input.kind === 'saving' && input.external ? { external: true } : {}),
     ...(input.sourceKey ? { sourceKey: input.sourceKey } : {}),
   };
@@ -66,12 +72,14 @@ export function parseTransaction(raw: unknown): Transaction {
   if (!isRecord(raw)) {
     throw new DomainError('Lançamento inválido.');
   }
+  const kind = raw.kind as TransactionKind;
   return createTransaction({
     id: readString(raw.id, 'id'),
-    kind: raw.kind as TransactionKind,
+    kind,
     amount: readMoney(raw.amount, 'amount'),
     date: readString(raw.date, 'date'),
     description: typeof raw.description === 'string' ? raw.description : '',
+    category: readCategory(kind, raw.category),
     external: raw.external === true,
     sourceKey: typeof raw.sourceKey === 'string' ? raw.sourceKey : undefined,
   });

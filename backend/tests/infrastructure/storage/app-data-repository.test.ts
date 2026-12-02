@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyAppData } from '../../../src/features/data/app-data';
+import { APP_DATA_VERSION, emptyAppData } from '../../../src/features/data/app-data';
 import { dataFromVersion1 } from '../../fixtures/data-from-version-1';
 import { withDisplayCurrency } from '../../../src/features/settings/settings';
 import { AppDataRepository } from '../../../src/infrastructure/storage/app-data-repository';
@@ -37,12 +37,22 @@ describe('AppDataRepository', () => {
 
       const data = new AppDataRepository(store, clock).load();
 
-      expect(data.version).toBe(2);
+      expect(data.version).toBe(APP_DATA_VERSION);
       expect(data.goal).toEqual({ type: 'trip' });
       expect(data.trip.months).toBe(8);
       expect(store.getItem('metatrip:data:v1')).toBe(oldText);
-      expect(JSON.parse(store.getItem('metatrip:data')!).version).toBe(2);
+      expect(JSON.parse(store.getItem('metatrip:data')!).version).toBe(APP_DATA_VERSION);
       expect(store.keys().some((key) => key.startsWith('metatrip:corrupt:'))).toBe(false);
+    });
+
+    it('upgrades data from version 2 keeping a copy under its own version', () => {
+      const v2 = JSON.stringify({ ...emptyAppData(), version: 2 });
+      const store = storeWith(v2);
+
+      const data = new AppDataRepository(store, clock).load();
+
+      expect(data.version).toBe(APP_DATA_VERSION);
+      expect(store.getItem('metatrip:data:v2')).toBe(v2);
     });
 
     it('upgrades only once', () => {

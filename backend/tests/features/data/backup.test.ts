@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyAppData } from '../../../src/features/data/app-data';
+import { APP_DATA_VERSION, emptyAppData } from '../../../src/features/data/app-data';
 import {
   backupFileName,
   backupOverdue,
@@ -31,7 +31,7 @@ describe('backup', () => {
 
     const data = importBackup(file);
 
-    expect(data.version).toBe(2);
+    expect(data.version).toBe(APP_DATA_VERSION);
     expect(data.goal).toEqual({ type: 'trip' });
     expect(data.trip.months).toBe(8);
     expect(data.transactions).toHaveLength(1);

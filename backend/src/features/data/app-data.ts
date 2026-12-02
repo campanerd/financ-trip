@@ -14,7 +14,8 @@ import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan
 // versão velha do app (ainda em cache no celular) recusa os dados novos em vez de apagar o que não entende.
 // - 1: primeira versão, só a viagem.
 // - 2: tipo da meta (`goal`) e plano das metas que não são viagem (`asset`).
-export const APP_DATA_VERSION = 2;
+// - 3: categoria em lançamentos, previstas e fixos.
+export const APP_DATA_VERSION = 3;
 
 // Tudo que o usuário cadastra fica aqui. É o que vai para o backup.
 export type AppData = {

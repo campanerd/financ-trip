@@ -12,7 +12,7 @@ describe('parseAppData', () => {
   it('starts with a trip goal and an empty asset plan', () => {
     const data = emptyAppData();
 
-    expect(data.version).toBe(2);
+    expect(data.version).toBe(APP_DATA_VERSION);
     expect(data.goal).toEqual({ type: 'trip' });
     expect(data.asset.value).toBeUndefined();
   });
