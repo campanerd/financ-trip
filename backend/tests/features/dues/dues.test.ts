@@ -160,3 +160,23 @@ describe('parseRecurringOverrides', () => {
     ).toEqual({ a: { skipped: true }, b: { postponedTo: '2026-12-20' } });
   });
 });
+
+describe('categories on dues', () => {
+  it('passes the category on to the confirmed transaction', () => {
+    const rent = createRecurringItem({
+      id: 'r2',
+      kind: 'expense',
+      amount: money(150000, 'BRL'),
+      dayOfMonth: 5,
+      startMonth: '2026-12',
+      category: 'housing',
+    });
+    const [item] = pendingDues({ ...emptyDues, recurringItems: [rent] }, [], '2026-12-06');
+
+    expect(item.category).toBe('housing');
+    expect(confirmDue(emptyDues, item, 't1', '2026-12-06').transaction).toMatchObject({
+      category: 'housing',
+      description: 'Moradia',
+    });
+  });
+});
