@@ -1,4 +1,4 @@
-import type { Currency } from '@financ-trip/backend';
+import { type Currency, maskAmount, maskPastedAmount } from '@financ-trip/backend';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 
 const currencies: Choice<Currency>[] = [
@@ -15,7 +15,8 @@ type Props = {
   onCurrency: (currency: Currency) => void;
 };
 
-// Campo de valor grande, com teclado numérico do iPhone e a escolha da moeda ao lado
+// Campo de valor grande, com teclado numérico do iPhone e a escolha da moeda ao lado.
+// Funciona como em app de banco: só números, que preenchem a partir dos centavos.
 export function MoneyField({ id, label = 'Valor', amount, currency, onAmount, onCurrency }: Props) {
   return (
     <div class="field">
@@ -26,11 +27,19 @@ export function MoneyField({ id, label = 'Valor', amount, currency, onAmount, on
         <input
           id={id}
           class="input amount-input num"
-          inputMode="decimal"
+          inputMode="numeric"
           autocomplete="off"
           placeholder="0,00"
           value={amount}
-          onInput={(event) => onAmount(event.currentTarget.value)}
+          onInput={(event) => {
+            const input = event.currentTarget;
+            const pasted = (event as InputEvent).inputType === 'insertFromPaste';
+            const masked = pasted ? maskPastedAmount(input.value) : maskAmount(input.value);
+            // Reescreve o campo na hora: se o texto mascarado for igual ao anterior
+            // (ex.: dígito além do limite), o Preact não redesenha e a letra sobraria na tela
+            input.value = masked;
+            onAmount(masked);
+          }}
         />
         <ChoiceRow
           compact

@@ -31,7 +31,7 @@ describe('TripPage', () => {
 
     fireEvent.click(within(screen.getByLabelText('Gastos por mês')).getByText('Gasto'));
     fill('Nome', 'Aluguel');
-    fill('Valor por mês', '350');
+    fill('Valor por mês', '35000');
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar gasto' }));
 
     // 6 meses x 350 €
@@ -47,12 +47,12 @@ describe('TripPage', () => {
     render(<TripPage />);
     fireEvent.click(within(screen.getByLabelText('Gastos por mês')).getByText('Gasto'));
     fill('Nome', 'Aluguel');
-    fill('Valor por mês', '300');
+    fill('Valor por mês', '30000');
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar gasto' }));
 
     fireEvent.click(screen.getByText('Aluguel'));
     fill('A partir do mês', '4');
-    fill('Novo valor por mês', '400');
+    fill('Novo valor por mês', '40000');
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar a partir do mês 4' }));
 
     // 3 x 300 + 3 x 400
@@ -63,11 +63,11 @@ describe('TripPage', () => {
     render(<TripPage />);
     fireEvent.click(within(screen.getByLabelText('Gastos únicos')).getByText('Gasto'));
     fill('Nome', 'Passagem');
-    fill('Valor', '1000');
+    fill('Valor', '100000');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar pra viagem' }));
-    fill('Valor', '250');
+    fill('Valor', '25000');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(appData.value.transactions[0].kind).toBe('saving');
@@ -79,7 +79,7 @@ describe('TripPage', () => {
     render(<TripPage />);
     fireEvent.click(within(screen.getByLabelText('Gastos únicos')).getByText('Gasto'));
     fill('Nome', 'Seguro');
-    fill('Valor', '1000');
+    fill('Valor', '100000');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     fireEvent.click(screen.getByRole('button', { name: '%' }));
