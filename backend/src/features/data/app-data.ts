@@ -15,7 +15,8 @@ import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan
 // - 1: primeira versão, só a viagem.
 // - 2: tipo da meta (`goal`) e plano das metas que não são viagem (`asset`).
 // - 3: categoria em lançamentos, previstas e fixos.
-export const APP_DATA_VERSION = 3;
+// - 4: moeda do destino (`settings.foreignCurrency`), com valores em dólar, libra etc., e destino da viagem.
+export const APP_DATA_VERSION = 4;
 
 // Tudo que o usuário cadastra fica aqui. É o que vai para o backup.
 export type AppData = {
