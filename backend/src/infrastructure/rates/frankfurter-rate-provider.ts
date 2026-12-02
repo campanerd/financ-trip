@@ -21,6 +21,11 @@ export class FrankfurterRateProvider implements RateProvider {
     if (!Number.isFinite(rate) || rate <= 0) {
       throw new DomainError('A Frankfurter devolveu uma cotação inválida.');
     }
-    return { eurToBrl: rate, fetchedAt: this.clock().toISOString(), source: 'Frankfurter (BCE)' };
+    return {
+      currency: 'EUR',
+      toBrl: rate,
+      fetchedAt: this.clock().toISOString(),
+      source: 'Frankfurter (BCE)',
+    };
   }
 }

@@ -3,6 +3,9 @@ import { DomainError } from './domain-error';
 // Moedas aceitas pelo app
 export type Currency = 'BRL' | 'EUR';
 
+// Moedas de fora: tudo que não é o real
+export type ForeignCurrency = Exclude<Currency, 'BRL'>;
+
 // Valor em dinheiro: inteiro em centavos mais a moeda.
 // Inteiros evitam o erro de ponto flutuante (0.1 + 0.2 dá 0.30000000000000004).
 export type Money = {
