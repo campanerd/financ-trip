@@ -8,12 +8,45 @@ import {
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { messageOf, newId } from '../id';
-import { deleteOneOffCost, displayCurrency, saveOneOffCost } from '../state/store';
+import {
+  deleteAssetExtraCost,
+  deleteOneOffCost,
+  displayCurrency,
+  saveAssetExtraCost,
+  saveOneOffCost,
+} from '../state/store';
 import { BottomSheet } from './BottomSheet';
 import { MoneyField } from './MoneyField';
 
-// Gasto que acontece uma vez: passagem, caução do aluguel, seguro, documentos
-export function OneOffSheet({ cost, onClose }: { cost?: OneOffCost; onClose: () => void }) {
+type Props = {
+  cost?: OneOffCost;
+  // Viagem: gasto único. Bem (carro, imóvel, outra): custo extra.
+  plan?: 'trip' | 'asset';
+  onClose: () => void;
+};
+
+const copy = {
+  trip: {
+    newTitle: 'Novo gasto único',
+    editTitle: 'Editar gasto único',
+    placeholder: 'Ex.: passagem, caução, seguro',
+    remove: 'Excluir gasto',
+    save: saveOneOffCost,
+    delete: deleteOneOffCost,
+  },
+  asset: {
+    newTitle: 'Novo custo extra',
+    editTitle: 'Editar custo extra',
+    placeholder: 'Ex.: documentação, seguro, taxas',
+    remove: 'Excluir custo',
+    save: saveAssetExtraCost,
+    delete: deleteAssetExtraCost,
+  },
+};
+
+// Gasto que acontece uma vez: passagem, caução do aluguel, seguro, documentos (ou, num bem, taxas e documentação)
+export function OneOffSheet({ cost, plan = 'trip', onClose }: Props) {
+  const text = copy[plan];
   const [name, setName] = useState(cost?.name ?? '');
   const [amount, setAmount] = useState(cost ? amountToInput(cost.amount.cents) : '');
   const [currency, setCurrency] = useState<Currency>(
@@ -25,7 +58,7 @@ export function OneOffSheet({ cost, onClose }: { cost?: OneOffCost; onClose: () 
   const submit = (event: Event) => {
     event.preventDefault();
     try {
-      saveOneOffCost(
+      text.save(
         createOneOffCost({
           id: cost?.id ?? newId(),
           name,
@@ -46,12 +79,12 @@ export function OneOffSheet({ cost, onClose }: { cost?: OneOffCost; onClose: () 
       setConfirmingDelete(true);
       return;
     }
-    deleteOneOffCost(cost.id);
+    text.delete(cost.id);
     onClose();
   };
 
   return (
-    <BottomSheet title={cost ? 'Editar gasto único' : 'Novo gasto único'} onClose={onClose}>
+    <BottomSheet title={cost ? text.editTitle : text.newTitle} onClose={onClose}>
       <form class="form" onSubmit={submit} noValidate>
         <div class="field">
           <label class="field-label" for="oneoff-name">
@@ -61,7 +94,7 @@ export function OneOffSheet({ cost, onClose }: { cost?: OneOffCost; onClose: () 
             id="oneoff-name"
             class="input"
             maxLength={60}
-            placeholder="Ex.: passagem, caução, seguro"
+            placeholder={text.placeholder}
             value={name}
             onInput={(event) => setName(event.currentTarget.value)}
           />
@@ -83,7 +116,7 @@ export function OneOffSheet({ cost, onClose }: { cost?: OneOffCost; onClose: () 
         </button>
         {cost && (
           <button type="button" class="button button-danger" onClick={remove}>
-            {confirmingDelete ? 'Toque de novo para excluir' : 'Excluir gasto'}
+            {confirmingDelete ? 'Toque de novo para excluir' : text.remove}
           </button>
         )}
       </form>

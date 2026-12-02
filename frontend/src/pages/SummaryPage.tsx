@@ -92,7 +92,9 @@ export function SummaryPage() {
       <section class="card rise" aria-label="Saldo disponível">
         <h2 class="card-title">Saldo disponível</h2>
         <AnimatedMoney class={`balance-value num ${toneOf(balance)}`} value={balance} />
-        <p class="card-note">Fora da caixinha da viagem, somando todos os meses.</p>
+        <p class="card-note">
+          Fora da {goalLabels[goalType.value].fund.toLowerCase()}, somando todos os meses.
+        </p>
         <div class="stats stats-two">
           <div class="stat">
             <span class="stat-label">Sobrou este mês</span>

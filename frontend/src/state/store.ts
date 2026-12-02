@@ -167,6 +167,14 @@ export function updateAsset(change: (plan: AssetPlan) => AssetPlan): void {
   updateData((data) => ({ ...data, asset: change(data.asset) }));
 }
 
+export function saveAssetExtraCost(cost: OneOffCost): void {
+  updateAsset((plan) => ({ ...plan, extraCosts: upsertById(plan.extraCosts, cost) }));
+}
+
+export function deleteAssetExtraCost(id: string): void {
+  updateAsset((plan) => ({ ...plan, extraCosts: removeById(plan.extraCosts, id) }));
+}
+
 // O plano do tipo atual já tem algo preenchido? Só então vale pedir confirmação ao trocar de plano.
 export function goalHasData(data: AppData): boolean {
   if (data.goal.type === 'trip') {

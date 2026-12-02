@@ -5,6 +5,7 @@ import {
   parseAmount,
   withAssetValue,
   withPayment,
+  withReserve,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { goalLabels } from '../goalLabels';
@@ -19,6 +20,7 @@ import {
 } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 import { MoneyField } from './MoneyField';
+import { ReserveField } from './ReserveField';
 
 type PaymentKind = 'full' | 'down';
 
@@ -27,8 +29,8 @@ const paymentKinds: Choice<PaymentKind>[] = [
   { value: 'down', label: 'Com entrada' },
 ];
 
-// Plano de carro, imóvel ou outra meta: quanto custa e como vai ser pago.
-// Os custos extras e a reserva entram na próxima etapa.
+// Plano de carro, imóvel ou outra meta: quanto custa, como vai ser pago e a reserva.
+// Os custos extras ficam numa lista própria, logo abaixo.
 export function AssetPlanCard() {
   const labels = goalLabels[goalType.value];
   const plan = appData.value.asset;
@@ -129,6 +131,17 @@ export function AssetPlanCard() {
           </p>
         )}
       </div>
+
+      <ReserveField
+        id="asset-reserve"
+        base={
+          plan.payment.kind === 'down'
+            ? 'a entrada e os custos extras'
+            : 'o valor e os custos extras'
+        }
+        reserve={plan.reserve}
+        onChange={(reserve) => updateAsset((current) => withReserve(current, reserve))}
+      />
     </section>
   );
 }

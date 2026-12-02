@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/pre
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TabBar } from '../src/components/TabBar';
 import { GoalPage } from '../src/pages/GoalPage';
+import { MonthPage } from '../src/pages/MonthPage';
 import {
   appData,
   goalOverview,
@@ -189,6 +190,101 @@ describe('goal type', () => {
     });
 
     expect(goalOverview.value.status?.progress).toBe(0.25);
+  });
+});
+
+describe('asset extras and reserve', () => {
+  beforeEach(() => {
+    updateData(() => ({
+      ...emptyAppData(),
+      settings: withDisplayCurrency(emptyAppData().settings, 'EUR'),
+    }));
+    rateState.value = { loading: false };
+  });
+
+  afterEach(cleanup);
+
+  const startCar = () => {
+    render(<GoalPage />);
+    choose('Carro');
+    fill('Valor do carro', '8000000');
+  };
+
+  it('adds extra costs to the goal and keeps them out of the trip plan', () => {
+    startCar();
+
+    fireEvent.click(within(screen.getByLabelText('Custos extras')).getByText('Custo'));
+    fill('Nome', 'Documentação');
+    fill('Valor', '250000');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(appData.value.asset.extraCosts).toHaveLength(1);
+    expect(appData.value.trip.oneOffCosts).toHaveLength(0);
+    expect(goalOverview.value.total).toEqual({ BRL: 0, EUR: 8_250_000 });
+    expect(within(screen.getByLabelText('Custos extras')).getByText('Documentação')).toBeTruthy();
+  });
+
+  it('edits and removes an extra cost', () => {
+    startCar();
+    fireEvent.click(within(screen.getByLabelText('Custos extras')).getByText('Custo'));
+    fill('Nome', 'Seguro');
+    fill('Valor', '100000');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    fireEvent.click(screen.getByText('Seguro'));
+    fill('Valor', '150000');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(goalOverview.value.total.EUR).toBe(8_150_000);
+
+    fireEvent.click(screen.getByText('Seguro'));
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir custo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Toque de novo para excluir' }));
+
+    expect(appData.value.asset.extraCosts).toHaveLength(0);
+    expect(goalOverview.value.total.EUR).toBe(8_000_000);
+  });
+
+  it('adds a percentage reserve on top of the down payment and the extras', () => {
+    startCar();
+    choose('Com entrada');
+    fill('Percentual da entrada', '20');
+    fireEvent.click(within(screen.getByLabelText('Custos extras')).getByText('Custo'));
+    fill('Nome', 'Taxas');
+    fill('Valor', '400000');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    choose('%');
+    fill('Percentual da reserva', '10');
+
+    // entrada 16.000 + extras 4.000 = 20.000; reserva de 10% = 2.000
+    expect(appData.value.asset.reserve).toEqual({ kind: 'percent', percent: 10 });
+    expect(goalOverview.value.total).toEqual({ BRL: 0, EUR: 2_200_000 });
+    expect(screen.getByText(/a mais sobre a entrada e os custos extras/)).toBeTruthy();
+  });
+
+  it('adds a fixed reserve', () => {
+    startCar();
+
+    choose('Valor');
+    fill('Valor da reserva', '500000');
+
+    expect(goalOverview.value.total).toEqual({ BRL: 0, EUR: 8_500_000 });
+  });
+
+  it('keeps the reserve of each plan apart', () => {
+    startCar();
+    choose('%');
+    fill('Percentual da reserva', '10');
+
+    expect(appData.value.trip.reserve).toEqual({ kind: 'none' });
+  });
+
+  it('follows the goal in the texts outside the goal screen', () => {
+    updateData((data) => ({ ...data, goal: { type: 'property' } }));
+    render(<MonthPage />);
+
+    expect(screen.getByText(/o que guardou para o imóvel/)).toBeTruthy();
+    expect(screen.queryByText(/para a viagem/)).toBeNull();
   });
 });
 

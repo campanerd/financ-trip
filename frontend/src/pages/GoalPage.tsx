@@ -90,7 +90,6 @@ function TripSections() {
   const plan = appData.value.trip;
   const { goal } = tripOverview.value;
   const [editingCost, setEditingCost] = useState<TripCost | 'new' | null>(null);
-  const [editingOneOff, setEditingOneOff] = useState<OneOffCost | 'new' | null>(null);
 
   return (
     <>
@@ -136,31 +135,12 @@ function TripSections() {
         )}
       </section>
 
-      <section class="card list-card rise" aria-label="Gastos únicos">
-        <div class="card-head card-head-padded">
-          <h2 class="card-title">Gastos únicos</h2>
-          <button type="button" class="chip-button" onClick={() => setEditingOneOff('new')}>
-            <Icon name="plus" size={16} />
-            Gasto
-          </button>
-        </div>
-        {plan.oneOffCosts.length === 0 ? (
-          <p class="list-empty">Passagem, caução do aluguel, seguro, documentos.</p>
-        ) : (
-          plan.oneOffCosts.map((cost) => (
-            <button key={cost.id} type="button" class="row" onClick={() => setEditingOneOff(cost)}>
-              <span class="row-icon" data-kind="saving">
-                <Icon name="trip" size={20} />
-              </span>
-              <span class="row-main">
-                <span class="row-title">{cost.name}</span>
-                <span class="row-sub">Uma vez</span>
-              </span>
-              <span class="row-amount num">{formatDisplay(cost.amount)}</span>
-            </button>
-          ))
-        )}
-      </section>
+      <OneOffCard
+        plan="trip"
+        title="Gastos únicos"
+        empty="Passagem, caução do aluguel, seguro, documentos."
+        costs={plan.oneOffCosts}
+      />
 
       {plan.monthlyCosts.length > 0 && <ScheduleCard />}
 
@@ -194,12 +174,6 @@ function TripSections() {
           onClose={() => setEditingCost(null)}
         />
       )}
-      {editingOneOff && (
-        <OneOffSheet
-          cost={editingOneOff === 'new' ? undefined : editingOneOff}
-          onClose={() => setEditingOneOff(null)}
-        />
-      )}
     </>
   );
 }
@@ -213,6 +187,13 @@ function AssetSections() {
     <>
       <AssetPlanCard />
 
+      <OneOffCard
+        plan="asset"
+        title="Custos extras"
+        empty="Documentação, seguro, taxas, mudança, reforma..."
+        costs={plan.extraCosts}
+      />
+
       <section class="card rise" aria-label="Como a meta é calculada">
         <h2 class="card-title">Como a meta é calculada</h2>
         <dl class="breakdown">
@@ -224,12 +205,73 @@ function AssetSections() {
             </dt>
             <dd class="num">{formatTotals(goal.assetCost)}</dd>
           </div>
+          <div>
+            <dt>Custos extras</dt>
+            <dd class="num">{formatTotals(goal.extraCosts)}</dd>
+          </div>
+          <div>
+            <dt>Reserva de emergência</dt>
+            <dd class="num">{formatTotals(goal.reserve)}</dd>
+          </div>
           <div class="breakdown-total">
             <dt>Meta</dt>
             <dd class="num">{formatTotals(goal.total)}</dd>
           </div>
         </dl>
       </section>
+    </>
+  );
+}
+
+// Lista de gastos de uma vez só: gastos únicos da viagem ou custos extras de um bem
+function OneOffCard({
+  plan,
+  title,
+  empty,
+  costs,
+}: {
+  plan: 'trip' | 'asset';
+  title: string;
+  empty: string;
+  costs: readonly OneOffCost[];
+}) {
+  const [editing, setEditing] = useState<OneOffCost | 'new' | null>(null);
+  const icon = goalLabels[goalType.value].icon;
+
+  return (
+    <>
+      <section class="card list-card rise" aria-label={title}>
+        <div class="card-head card-head-padded">
+          <h2 class="card-title">{title}</h2>
+          <button type="button" class="chip-button" onClick={() => setEditing('new')}>
+            <Icon name="plus" size={16} />
+            {plan === 'trip' ? 'Gasto' : 'Custo'}
+          </button>
+        </div>
+        {costs.length === 0 ? (
+          <p class="list-empty">{empty}</p>
+        ) : (
+          costs.map((cost) => (
+            <button key={cost.id} type="button" class="row" onClick={() => setEditing(cost)}>
+              <span class="row-icon" data-kind="saving">
+                <Icon name={icon} size={20} />
+              </span>
+              <span class="row-main">
+                <span class="row-title">{cost.name}</span>
+                <span class="row-sub">Uma vez</span>
+              </span>
+              <span class="row-amount num">{formatDisplay(cost.amount)}</span>
+            </button>
+          ))
+        )}
+      </section>
+      {editing && (
+        <OneOffSheet
+          plan={plan}
+          cost={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </>
   );
 }
