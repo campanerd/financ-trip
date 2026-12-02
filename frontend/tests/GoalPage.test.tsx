@@ -1,14 +1,14 @@
 import { emptyAppData, withDisplayCurrency } from '@financ-trip/backend';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TripPage } from '../src/pages/TripPage';
+import { GoalPage } from '../src/pages/GoalPage';
 import { appData, rateState, tripOverview, updateData } from '../src/state/store';
 
 const text = (value: string | null | undefined) => (value ?? '').replace(/ /g, ' ');
 const fill = (label: string, value: string) =>
   fireEvent.input(screen.getByLabelText(label), { target: { value } });
 
-describe('TripPage', () => {
+describe('GoalPage', () => {
   beforeEach(() => {
     // Tudo em euros e sem cotação: as contas ficam exatas
     updateData(() => ({
@@ -21,13 +21,13 @@ describe('TripPage', () => {
   afterEach(cleanup);
 
   it('asks to build the plan when there is no goal yet', () => {
-    render(<TripPage />);
+    render(<GoalPage />);
 
     expect(screen.getByText('Monte o plano abaixo')).toBeTruthy();
   });
 
   it('builds the goal from a monthly cost and the number of months', () => {
-    render(<TripPage />);
+    render(<GoalPage />);
 
     fireEvent.click(within(screen.getByLabelText('Gastos por mês')).getByText('Gasto'));
     fill('Nome', 'Aluguel');
@@ -44,7 +44,7 @@ describe('TripPage', () => {
   });
 
   it('changes a monthly cost from a given month on', () => {
-    render(<TripPage />);
+    render(<GoalPage />);
     fireEvent.click(within(screen.getByLabelText('Gastos por mês')).getByText('Gasto'));
     fill('Nome', 'Aluguel');
     fill('Valor por mês', '30000');
@@ -60,7 +60,7 @@ describe('TripPage', () => {
   });
 
   it('fills the ring when money goes to the trip fund', () => {
-    render(<TripPage />);
+    render(<GoalPage />);
     fireEvent.click(within(screen.getByLabelText('Gastos únicos')).getByText('Gasto'));
     fill('Nome', 'Passagem');
     fill('Valor', '100000');
@@ -76,7 +76,7 @@ describe('TripPage', () => {
   });
 
   it('adds a percentage reserve on top of the goal', () => {
-    render(<TripPage />);
+    render(<GoalPage />);
     fireEvent.click(within(screen.getByLabelText('Gastos únicos')).getByText('Gasto'));
     fill('Nome', 'Seguro');
     fill('Valor', '100000');

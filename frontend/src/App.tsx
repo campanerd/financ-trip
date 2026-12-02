@@ -6,20 +6,46 @@ import { TabBar } from './components/TabBar';
 import { MonthPage } from './pages/MonthPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SummaryPage } from './pages/SummaryPage';
-import { TripPage } from './pages/TripPage';
+import { GoalPage } from './pages/GoalPage';
 import { route, type Route } from './router';
-import { refreshRate } from './state/store';
+import { type GoalLabels, goalLabels } from './goalLabels';
+import { goalType, refreshRate } from './state/store';
 
-const pages: Record<Route, { title: string; subtitle: string; render: () => JSX.Element }> = {
-  summary: { title: 'Resumo', subtitle: 'Rumo a Bragança', render: () => <SummaryPage /> },
-  month: { title: 'Este mês', subtitle: 'Entradas e saídas', render: () => <MonthPage /> },
-  trip: { title: 'Viagem', subtitle: 'Meta e caixinha', render: () => <TripPage /> },
-  settings: { title: 'Ajustes', subtitle: 'Câmbio e backup', render: () => <SettingsPage /> },
+// Título e subtítulo seguem o tipo da meta (viagem, carro, imóvel, outra)
+const pages: Record<
+  Route,
+  {
+    title: (labels: GoalLabels) => string;
+    subtitle: (labels: GoalLabels) => string;
+    render: () => JSX.Element;
+  }
+> = {
+  summary: {
+    title: () => 'Resumo',
+    subtitle: (labels) => labels.journey,
+    render: () => <SummaryPage />,
+  },
+  month: {
+    title: () => 'Este mês',
+    subtitle: () => 'Entradas e saídas',
+    render: () => <MonthPage />,
+  },
+  trip: {
+    title: (labels) => labels.tab,
+    subtitle: (labels) => labels.subtitle,
+    render: () => <GoalPage />,
+  },
+  settings: {
+    title: () => 'Ajustes',
+    subtitle: () => 'Câmbio e backup',
+    render: () => <SettingsPage />,
+  },
 };
 
 export function App() {
   const current = route.value;
   const page = pages[current];
+  const labels = goalLabels[goalType.value];
 
   // Busca a cotação ao abrir e sempre que o app volta para a tela
   useEffect(() => {
@@ -35,7 +61,11 @@ export function App() {
 
   return (
     <>
-      <AppHeader title={page.title} subtitle={page.subtitle} actions={<CurrencyToggle />} />
+      <AppHeader
+        title={page.title(labels)}
+        subtitle={page.subtitle(labels)}
+        actions={<CurrencyToggle />}
+      />
       {/* A `key` remonta o conteúdo ao trocar de aba, repetindo a animação de entrada */}
       <main class="app-main" key={current}>
         {page.render()}

@@ -13,8 +13,16 @@ import { PendingCard } from '../components/PendingCard';
 import { ProgressRing } from '../components/ProgressRing';
 import { RateCard } from '../components/RateCard';
 import { TransactionSheet } from '../components/TransactionSheet';
+import { goalLabels } from '../goalLabels';
 import { navigate } from '../router';
-import { appData, today, totalsToDisplay, tripOverview, upcomingIncome } from '../state/store';
+import {
+  appData,
+  goalOverview,
+  goalType,
+  today,
+  totalsToDisplay,
+  upcomingIncome,
+} from '../state/store';
 import { toneOf } from './MonthPage';
 
 const quickActions: { kind: TransactionKind; label: string; icon: IconName }[] = [
@@ -23,11 +31,12 @@ const quickActions: { kind: TransactionKind; label: string; icon: IconName }[] =
   { kind: 'saving', label: 'Guardar', icon: 'saving' },
 ];
 
-// A tela de abertura: o que precisa de atenção, quanto falta para a viagem e quanto há disponível
+// A tela de abertura: o que precisa de atenção, quanto falta para a meta e quanto há disponível
 export function SummaryPage() {
   const data = appData.value;
   const month = yearMonthOf(today());
-  const { status } = tripOverview.value;
+  const { status } = goalOverview.value;
+  const labels = goalLabels[goalType.value];
   const balance = totalsToDisplay(availableBalance(data.transactions));
   const monthResult = totalsToDisplay(summarizeMonth(data.transactions, month).result);
   const upcoming = totalsToDisplay(upcomingIncome(data, month));
@@ -52,7 +61,7 @@ export function SummaryPage() {
       <button
         type="button"
         class="card summary-trip rise"
-        aria-label="Abrir a viagem"
+        aria-label={labels.open}
         onClick={() => navigate('trip')}
       >
         <ProgressRing
@@ -62,11 +71,7 @@ export function SummaryPage() {
         />
         <span class="summary-trip-text">
           <span class="summary-trip-label">
-            {!hasGoal
-              ? 'Monte o plano da viagem'
-              : reached
-                ? 'Meta batida!'
-                : 'Falta para a viagem'}
+            {!hasGoal ? labels.setup : reached ? 'Meta batida!' : labels.missing}
           </span>
           {hasGoal && (
             <AnimatedMoney
@@ -79,9 +84,7 @@ export function SummaryPage() {
               Guardando o que ainda vai receber: falta {format(afterUpcoming)}
             </span>
           )}
-          {!hasGoal && (
-            <span class="summary-trip-sub">Meses, gastos e reserva: a meta sai daí.</span>
-          )}
+          {!hasGoal && <span class="summary-trip-sub">{labels.setupHint}</span>}
         </span>
         <Icon name="chevron-right" size={22} />
       </button>

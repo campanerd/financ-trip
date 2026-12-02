@@ -1,0 +1,94 @@
+import type { GoalType } from '@financ-trip/backend';
+import type { IconName } from './components/Icon';
+
+// Textos e ícone de cada tipo de meta: o app inteiro (aba, Resumo, botões) segue o tipo escolhido
+export type GoalLabels = {
+  // Nome do tipo nos botões de escolha
+  option: string;
+  // Nome da aba e título da tela
+  tab: string;
+  icon: IconName;
+  subtitle: string;
+  // Subtítulo do Resumo
+  journey: string;
+  // "o plano da viagem", "o plano do carro"...
+  planOf: string;
+  // Resumo: cartão da meta
+  open: string;
+  setup: string;
+  setupHint: string;
+  missing: string;
+  // Tela da meta
+  hero: string;
+  save: string;
+  fund: string;
+  // Valor do bem (carro, imóvel, outra)
+  valueLabel: string;
+};
+
+export const goalLabels: Record<GoalType, GoalLabels> = {
+  trip: {
+    option: 'Viagem',
+    tab: 'Viagem',
+    icon: 'trip',
+    subtitle: 'Meta e caixinha',
+    journey: 'Rumo a Bragança',
+    planOf: 'da viagem',
+    open: 'Abrir a viagem',
+    setup: 'Monte o plano da viagem',
+    setupHint: 'Meses, gastos e reserva: a meta sai daí.',
+    missing: 'Falta para a viagem',
+    hero: 'Meta da viagem',
+    save: 'Guardar pra viagem',
+    fund: 'Caixinha da viagem',
+    valueLabel: 'Valor',
+  },
+  car: {
+    option: 'Carro',
+    tab: 'Carro',
+    icon: 'car',
+    subtitle: 'Meta e caixinha',
+    journey: 'Rumo ao carro',
+    planOf: 'do carro',
+    open: 'Abrir o carro',
+    setup: 'Monte o plano do carro',
+    setupHint: 'Valor do carro e entrada: a meta sai daí.',
+    missing: 'Falta para o carro',
+    hero: 'Meta do carro',
+    save: 'Guardar pro carro',
+    fund: 'Caixinha do carro',
+    valueLabel: 'Valor do carro',
+  },
+  property: {
+    option: 'Imóvel',
+    tab: 'Imóvel',
+    icon: 'home',
+    subtitle: 'Meta e caixinha',
+    journey: 'Rumo ao imóvel',
+    planOf: 'do imóvel',
+    open: 'Abrir o imóvel',
+    setup: 'Monte o plano do imóvel',
+    setupHint: 'Valor do imóvel e entrada: a meta sai daí.',
+    missing: 'Falta para o imóvel',
+    hero: 'Meta do imóvel',
+    save: 'Guardar pro imóvel',
+    fund: 'Caixinha do imóvel',
+    valueLabel: 'Valor do imóvel',
+  },
+  other: {
+    option: 'Outra',
+    tab: 'Meta',
+    icon: 'flag',
+    subtitle: 'Meta e caixinha',
+    journey: 'Rumo à meta',
+    planOf: 'da meta',
+    open: 'Abrir a meta',
+    setup: 'Monte o plano da meta',
+    setupHint: 'Valor da meta e entrada: a meta sai daí.',
+    missing: 'Falta para a meta',
+    hero: 'Meta',
+    save: 'Guardar pra meta',
+    fund: 'Caixinha da meta',
+    valueLabel: 'Valor da meta',
+  },
+};

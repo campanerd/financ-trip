@@ -1,5 +1,7 @@
 import {
   type AppData,
+  type AssetPlan,
+  assetGoal,
   combineTotals,
   confirmDue,
   convert,
@@ -13,6 +15,7 @@ import {
   type DuesState,
   expectedTotals,
   format,
+  type GoalType,
   type IsoDate,
   type Money,
   type OneOffCost,
@@ -36,6 +39,7 @@ import {
   tripStatus,
   upsertById,
   upsertTransaction,
+  withGoalType,
   type YearMonth,
   yearMonthOf,
 } from '@financ-trip/backend';
@@ -151,6 +155,30 @@ export function deleteOneOffCost(id: string): void {
   updateTrip((plan) => ({ ...plan, oneOffCosts: removeById(plan.oneOffCosts, id) }));
 }
 
+// ---- Tipo da meta e plano de bem (carro, imóvel, outra) ----
+
+export const goalType = computed<GoalType>(() => appData.value.goal.type);
+
+export function selectGoalType(type: GoalType): void {
+  updateData((data) => ({ ...data, goal: withGoalType(data.goal, type) }));
+}
+
+export function updateAsset(change: (plan: AssetPlan) => AssetPlan): void {
+  updateData((data) => ({ ...data, asset: change(data.asset) }));
+}
+
+// O plano do tipo atual já tem algo preenchido? Só então vale pedir confirmação ao trocar de plano.
+export function goalHasData(data: AppData): boolean {
+  if (data.goal.type === 'trip') {
+    const plan = data.trip;
+    return (
+      plan.monthlyCosts.length > 0 || plan.oneOffCosts.length > 0 || plan.reserve.kind !== 'none'
+    );
+  }
+  const plan = data.asset;
+  return plan.value !== undefined || plan.extraCosts.length > 0 || plan.reserve.kind !== 'none';
+}
+
 // ---- Cotação ----
 
 export type RateState = {
@@ -217,19 +245,33 @@ export function formatTotals(totals: Totals): string {
 }
 
 // Meta, caixinha e quanto falta, já na moeda do botão € / R$ (recalcula sozinho quando algo muda)
-export const tripOverview = computed(() => {
+function statusOf(total: Totals) {
   const data = appData.value;
-  const goal = tripGoal(data.trip);
   const fund = tripFund(data.transactions);
   return {
-    goal,
     fund,
     status: tripStatus(
-      goal.total,
+      total,
       fund,
       displayCurrency.value,
       rateState.value.result?.rate,
       data.settings.feePercent,
     ),
   };
+}
+
+// Detalhes do plano da viagem (custo de vida, gastos únicos, reserva)
+export const tripOverview = computed(() => {
+  const goal = tripGoal(appData.value.trip);
+  return { goal, ...statusOf(goal.total) };
 });
+
+// A meta do tipo escolhido, seja viagem ou bem: é o que o Resumo e o topo da tela mostram
+export const goalOverview = computed(() => {
+  const data = appData.value;
+  const total = data.goal.type === 'trip' ? tripGoal(data.trip).total : assetGoal(data.asset).total;
+  return { total, ...statusOf(total) };
+});
+
+// Detalhes do plano de bem (valor, custos extras, reserva)
+export const assetOverview = computed(() => assetGoal(appData.value.asset));

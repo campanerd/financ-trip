@@ -1,8 +1,10 @@
 import {
   addMonths,
   createTripCost,
+  defaultAssetPlan,
   emptyAppData,
   money,
+  withAssetValue,
   withDisplayCurrency,
 } from '@financ-trip/backend';
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
@@ -47,6 +49,23 @@ describe('SummaryPage', () => {
     expect(screen.getByLabelText('€ 3.000,00')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir a viagem' }));
+
+    expect(route.value).toBe('trip');
+  });
+
+  it('follows the goal type in the texts and in the amount', () => {
+    updateData((data) => ({
+      ...data,
+      goal: { type: 'car' },
+      asset: withAssetValue(defaultAssetPlan, money(4000000, 'EUR')),
+    }));
+    render(<SummaryPage />);
+
+    expect(screen.getByText('Falta para o carro')).toBeTruthy();
+    expect(screen.getByLabelText('€ 40.000,00')).toBeTruthy();
+    expect(screen.queryByText('Falta para a viagem')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir o carro' }));
 
     expect(route.value).toBe('trip');
   });

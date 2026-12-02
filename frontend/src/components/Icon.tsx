@@ -12,6 +12,9 @@ export type IconName =
   | 'income'
   | 'expense'
   | 'saving'
+  | 'car'
+  | 'home'
+  | 'flag'
   | 'chevron-left'
   | 'chevron-right';
 
@@ -58,6 +61,21 @@ const shapes: Record<IconName, JSX.Element> = {
       <circle cx="12" cy="12" r="3.5" />
     </>
   ),
+  car: (
+    <>
+      <path d="M3.5 16.5v-4.3c0-.5.1-.9.3-1.3L5.6 7c.3-.7 1-1.1 1.8-1.1h9.2c.8 0 1.5.4 1.8 1.1l1.8 3.9c.2.4.3.8.3 1.3v4.3Z" />
+      <path d="M3.5 11.5h17M5.5 16.5v2.5M18.5 16.5v2.5" />
+      <circle cx="7.8" cy="14.2" r=".7" />
+      <circle cx="16.2" cy="14.2" r=".7" />
+    </>
+  ),
+  home: (
+    <>
+      <path d="m3.5 11.5 8.5-7.5 8.5 7.5" />
+      <path d="M5.5 10v10h13V10M10 20v-5.5h4V20" />
+    </>
+  ),
+  flag: <path d="M6 21V4M6 5h11.5l-2.8 3.7 2.8 3.8H6" />,
   'chevron-left': <path d="m14.5 6-6 6 6 6" />,
   'chevron-right': <path d="m9.5 6 6 6-6 6" />,
 };
