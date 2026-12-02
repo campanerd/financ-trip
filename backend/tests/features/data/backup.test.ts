@@ -3,6 +3,7 @@ import { emptyAppData } from '../../../src/features/data/app-data';
 import { backupFileName, exportBackup, importBackup } from '../../../src/features/data/backup';
 import { withFeePercent } from '../../../src/features/settings/settings';
 import { DomainError } from '../../../src/shared/domain-error';
+import { dataFromVersion1 } from '../../fixtures/data-from-version-1';
 
 const clock = () => new Date(2026, 11, 1, 23, 30);
 
@@ -11,6 +12,21 @@ describe('backup', () => {
     const data = { ...emptyAppData(), settings: withFeePercent(emptyAppData().settings, 3) };
 
     expect(importBackup(exportBackup(data, clock))).toEqual(data);
+  });
+
+  it('still imports a backup made by the first version, as a trip goal', () => {
+    const file = JSON.stringify({
+      app: 'MetaTrip',
+      exportedAt: '2026-12-01T12:00:00.000Z',
+      data: dataFromVersion1,
+    });
+
+    const data = importBackup(file);
+
+    expect(data.version).toBe(2);
+    expect(data.goal).toEqual({ type: 'trip' });
+    expect(data.trip.months).toBe(8);
+    expect(data.transactions).toHaveLength(1);
   });
 
   it('marks the file as a MetaTrip backup', () => {

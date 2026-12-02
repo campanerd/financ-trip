@@ -9,7 +9,7 @@ import {
   type Totals,
   totalsIn,
 } from '../rates/totals';
-import { costForMonth, type TripPlan } from './trip-plan';
+import { costForMonth, type Reserve, type TripPlan } from './trip-plan';
 
 export type TripGoal = {
   // Soma dos gastos mensais em todos os meses da estadia
@@ -28,6 +28,18 @@ export function monthTotals(plan: TripPlan, month: number): Totals {
   }, emptyTotals);
 }
 
+// Reserva de emergência em cima do que já precisa ser juntado: valor fixo ou percentual do subtotal
+export function reserveTotals(reserve: Reserve, subtotal: Totals): Totals {
+  if (reserve.kind === 'fixed') {
+    return addToTotals(emptyTotals, reserve.amount);
+  }
+  if (reserve.kind === 'percent') {
+    const share = reserve.percent / 100;
+    return { BRL: Math.round(subtotal.BRL * share), EUR: Math.round(subtotal.EUR * share) };
+  }
+  return emptyTotals;
+}
+
 export function tripGoal(plan: TripPlan): TripGoal {
   let livingCosts = emptyTotals;
   for (let month = 1; month <= plan.months; month++) {
@@ -35,14 +47,7 @@ export function tripGoal(plan: TripPlan): TripGoal {
   }
   const oneOffCosts = sumMoney(plan.oneOffCosts.map((cost) => cost.amount));
   const subtotal = combineTotals(livingCosts, oneOffCosts);
-
-  let reserve = emptyTotals;
-  if (plan.reserve.kind === 'fixed') {
-    reserve = addToTotals(emptyTotals, plan.reserve.amount);
-  } else if (plan.reserve.kind === 'percent') {
-    const share = plan.reserve.percent / 100;
-    reserve = { BRL: Math.round(subtotal.BRL * share), EUR: Math.round(subtotal.EUR * share) };
-  }
+  const reserve = reserveTotals(plan.reserve, subtotal);
 
   return { livingCosts, oneOffCosts, reserve, total: combineTotals(subtotal, reserve) };
 }
