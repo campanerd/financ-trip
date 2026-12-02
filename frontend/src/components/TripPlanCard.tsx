@@ -1,10 +1,11 @@
 import { MAX_TRIP_MONTHS, withDepartureMonth, withMonths, withReserve } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { messageOf } from '../id';
-import { appData, updateTrip } from '../state/store';
+import { appData, foreignCurrency, updateTrip } from '../state/store';
+import { DestinationFields } from './DestinationFields';
 import { ReserveField } from './ReserveField';
 
-// Quantos meses, quando vai e a reserva de emergência. Cada mudança salva na hora.
+// Para onde vai, quantos meses, quando vai e a reserva de emergência. Cada mudança salva na hora.
 export function TripPlanCard() {
   const plan = appData.value.trip;
   const [error, setError] = useState<string>();
@@ -13,9 +14,13 @@ export function TripPlanCard() {
     <section class="card rise" aria-label="Plano da viagem">
       <h2 class="card-title">Plano</h2>
 
-      <div class="setting-row">
+      <DestinationFields />
+
+      <div class="setting-row setting-block">
         <div>
-          <p class="setting-title">Tempo em Bragança</p>
+          <p class="setting-title">
+            {plan.destination ? `Tempo em ${plan.destination}` : 'Tempo de viagem'}
+          </p>
           <p class="setting-sub">Quantos meses a meta precisa cobrir</p>
         </div>
         <div class="stepper" role="group" aria-label="Meses de estadia">
@@ -67,7 +72,9 @@ export function TripPlanCard() {
         )}
       </div>
 
+      {/* Remonta ao trocar a moeda do destino: o valor da reserva pode ter sido convertido */}
       <ReserveField
+        key={foreignCurrency.value}
         id="trip-reserve"
         base="os gastos mensais e únicos"
         reserve={plan.reserve}

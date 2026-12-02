@@ -34,7 +34,7 @@ export const goalLabels: Record<GoalType, GoalLabels> = {
     tab: 'Viagem',
     icon: 'trip',
     subtitle: 'Meta e caixinha',
-    journey: 'Rumo a Bragança',
+    journey: 'Rumo à viagem',
     planOf: 'da viagem',
     open: 'Abrir a viagem',
     setup: 'Monte o plano da viagem',
@@ -98,3 +98,8 @@ export const goalLabels: Record<GoalType, GoalLabels> = {
     valueLabel: 'Valor da meta',
   },
 };
+
+// Subtítulo do Resumo: numa viagem com destino, "Rumo a Bragança"
+export function journeyOf(type: GoalType, destination: string | undefined): string {
+  return type === 'trip' && destination ? `Rumo a ${destination}` : goalLabels[type].journey;
+}

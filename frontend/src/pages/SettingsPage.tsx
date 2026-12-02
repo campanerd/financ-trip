@@ -8,11 +8,12 @@ import {
 import { useState } from 'preact/hooks';
 import { Icon } from '../components/Icon';
 import { exportBackupFile } from '../backup';
+import { currencyInfo } from '../currencies';
 import { isInstalled } from '../device';
 import { formatRate, formatShortDate } from '../format';
 import { messageOf } from '../id';
 import { storageIsPersistent } from '../state/services';
-import { appData, rateState, updateData } from '../state/store';
+import { appData, currentRate, foreignCurrency, updateData } from '../state/store';
 
 export function SettingsPage() {
   return (
@@ -41,7 +42,7 @@ export function SettingsPage() {
 // Taxa de câmbio somada à cotação (IOF, corretora, Wise)
 function FeeCard() {
   const fee = appData.value.settings.feePercent;
-  const rate = rateState.value.result?.rate;
+  const rate = currentRate.value;
   const [text, setText] = useState(String(fee).replace('.', ','));
   const [error, setError] = useState<string>();
 
@@ -81,7 +82,8 @@ function FeeCard() {
         )}
         {rate && !error && (
           <p class="rate-fee">
-            Hoje, 1 € sai por <strong class="num">{formatRate(effectiveRate(rate, fee))}</strong>
+            Hoje, 1 {currencyInfo[foreignCurrency.value].symbol} sai por{' '}
+            <strong class="num">{formatRate(effectiveRate(rate, fee))}</strong>
           </p>
         )}
       </div>

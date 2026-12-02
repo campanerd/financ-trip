@@ -1,17 +1,20 @@
 import { effectiveRate } from '@financ-trip/backend';
+import { currencyInfo } from '../currencies';
 import { formatPercent, formatRate, relativeTime } from '../format';
-import { appData, rateState, refreshRate } from '../state/store';
+import { appData, currentRate, foreignCurrency, rateState, refreshRate } from '../state/store';
 import { Icon } from './Icon';
 
-// Cartão da cotação: valor do euro, de onde veio, quando foi buscado e o valor com a taxa
+// Cartão da cotação: valor da moeda do destino, de onde veio, quando foi buscado e o valor com a taxa
 export function RateCard() {
   const { loading, result, error } = rateState.value;
+  const rate = currentRate.value;
+  const info = currencyInfo[foreignCurrency.value];
   const fee = appData.value.settings.feePercent;
 
   return (
     <section class="card rise" aria-busy={loading}>
       <div class="card-head">
-        <h2 class="card-title">Cotação do euro</h2>
+        <h2 class="card-title">Cotação {info.of}</h2>
         <button
           type="button"
           class="icon-button"
@@ -25,19 +28,21 @@ export function RateCard() {
         </button>
       </div>
 
-      {result ? (
+      {rate ? (
         <>
-          <p class="rate-value num">{formatRate(result.rate.toBrl)}</p>
+          <p class="rate-value num">{formatRate(rate.toBrl)}</p>
           <p class="rate-meta muted">
-            1 € · {result.rate.source} · {relativeTime(result.rate.fetchedAt, new Date())}
+            1 {info.symbol} · {rate.source} · {relativeTime(rate.fetchedAt, new Date())}
           </p>
           {fee > 0 && (
             <p class="rate-fee">
               Com a sua taxa de {formatPercent(fee)}:{' '}
-              <strong class="num">{formatRate(effectiveRate(result.rate, fee))}</strong>
+              <strong class="num">{formatRate(effectiveRate(rate, fee))}</strong>
             </p>
           )}
-          {result.stale && <p class="notice">Sem internet: mostrando a última cotação guardada.</p>}
+          {result?.stale && (
+            <p class="notice">Sem internet: mostrando a última cotação guardada.</p>
+          )}
         </>
       ) : loading ? (
         <p class="muted">Buscando a cotação…</p>

@@ -1,10 +1,7 @@
 import { type Currency, maskAmount, maskPastedAmount } from '@financ-trip/backend';
+import { currencyInfo } from '../currencies';
+import { foreignCurrency } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
-
-const currencies: Choice<Currency>[] = [
-  { value: 'BRL', label: 'R$' },
-  { value: 'EUR', label: '€' },
-];
 
 type Props = {
   id: string;
@@ -18,6 +15,11 @@ type Props = {
 // Campo de valor grande, com teclado numérico do iPhone e a escolha da moeda ao lado.
 // Funciona como em app de banco: só números, que preenchem a partir dos centavos.
 export function MoneyField({ id, label = 'Valor', amount, currency, onAmount, onCurrency }: Props) {
+  // O real e a moeda do destino
+  const currencies: Choice<Currency>[] = (['BRL', foreignCurrency.value] as const).map((value) => ({
+    value,
+    label: currencyInfo[value].symbol,
+  }));
   return (
     <div class="field">
       <label class="field-label" for={id}>
