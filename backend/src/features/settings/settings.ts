@@ -1,4 +1,5 @@
 import { DomainError } from '../../shared/domain-error';
+import { type IsoDate, isIsoDate } from '../../shared/iso-date';
 import type { Currency } from '../../shared/money';
 import { isCurrency, isRecord } from '../../shared/parse';
 
@@ -7,6 +8,8 @@ export type Settings = {
   readonly displayCurrency: Currency;
   // Taxa de câmbio em % (IOF, corretora, Wise), somada à cotação
   readonly feePercent: number;
+  // Dia do último backup exportado (some quando nunca houve)
+  readonly lastBackupAt?: IsoDate;
 };
 
 export const defaultSettings: Settings = { displayCurrency: 'BRL', feePercent: 0 };
@@ -20,6 +23,10 @@ export function withFeePercent(settings: Settings, feePercent: number): Settings
     throw new DomainError('A taxa de câmbio deve ficar entre 0% e 100%.');
   }
   return { ...settings, feePercent };
+}
+
+export function withLastBackup(settings: Settings, date: IsoDate): Settings {
+  return { ...settings, lastBackupAt: date };
 }
 
 // Ajustes salvos: o que estiver faltando ou estranho volta para o padrão, sem perder o resto
@@ -36,5 +43,6 @@ export function parseSettings(raw: unknown): Settings {
       typeof fee === 'number' && Number.isFinite(fee) && fee >= 0 && fee <= 100
         ? fee
         : defaultSettings.feePercent,
+    ...(isIsoDate(raw.lastBackupAt) ? { lastBackupAt: raw.lastBackupAt } : {}),
   };
 }

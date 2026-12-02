@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { emptyAppData } from '../../../src/features/data/app-data';
-import { backupFileName, exportBackup, importBackup } from '../../../src/features/data/backup';
-import { withFeePercent } from '../../../src/features/settings/settings';
+import {
+  backupFileName,
+  backupOverdue,
+  daysWithoutBackup,
+  exportBackup,
+  importBackup,
+} from '../../../src/features/data/backup';
+import { createTransaction } from '../../../src/features/ledger/transaction';
+import { withFeePercent, withLastBackup } from '../../../src/features/settings/settings';
+import { money } from '../../../src/shared/money';
 import { DomainError } from '../../../src/shared/domain-error';
 import { dataFromVersion1 } from '../../fixtures/data-from-version-1';
 
@@ -43,5 +51,36 @@ describe('backup', () => {
 
   it('names the file with the local date', () => {
     expect(backupFileName(clock)).toBe('metatrip-backup-2026-12-01.json');
+  });
+
+  describe('reminder', () => {
+    const spent = (date: string) =>
+      createTransaction({ id: date, kind: 'expense', amount: money(1000, 'BRL'), date });
+    const withTransactions = (...dates: string[]) => ({
+      ...emptyAppData(),
+      transactions: dates.map(spent),
+    });
+
+    it('stays quiet while there is nothing to protect', () => {
+      expect(daysWithoutBackup(emptyAppData(), '2026-12-02')).toBeUndefined();
+      expect(backupOverdue(emptyAppData(), '2026-12-02')).toBe(false);
+    });
+
+    it('counts from the oldest transaction when there was never a backup', () => {
+      const data = withTransactions('2026-11-20', '2026-10-31', '2026-12-01');
+
+      expect(daysWithoutBackup(data, '2026-11-30')).toBe(30);
+      expect(backupOverdue(data, '2026-11-30')).toBe(false);
+      expect(backupOverdue(data, '2026-12-01')).toBe(true);
+    });
+
+    it('counts from the last backup once there is one', () => {
+      const data = withTransactions('2026-01-10');
+      const backedUp = { ...data, settings: withLastBackup(data.settings, '2026-11-25') };
+
+      expect(daysWithoutBackup(backedUp, '2026-12-02')).toBe(7);
+      expect(backupOverdue(backedUp, '2026-12-02')).toBe(false);
+      expect(backupOverdue(backedUp, '2026-12-26')).toBe(true);
+    });
   });
 });
