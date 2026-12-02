@@ -1,5 +1,5 @@
 import { DomainError } from './domain-error';
-import { type Currency, type Money, money } from './money';
+import { type Currency, isForeignCurrency, type Money, money } from './money';
 
 // Leitura defensiva de dados que vêm de fora (localStorage, arquivo de backup).
 // Os erros dizem qual campo está errado, em português, para aparecer na tela.
@@ -9,7 +9,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function isCurrency(value: unknown): value is Currency {
-  return value === 'BRL' || value === 'EUR';
+  return value === 'BRL' || isForeignCurrency(value);
 }
 
 export function readMoney(value: unknown, field: string): Money {
