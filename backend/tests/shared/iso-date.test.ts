@@ -8,6 +8,7 @@ import {
   monthsBetween,
   todayIso,
   yearMonthOf,
+  daysBetween,
 } from '../../src/shared/iso-date';
 
 describe('iso dates', () => {
@@ -51,5 +52,12 @@ describe('iso dates', () => {
   it('clamps the day to the end of the month', () => {
     expect(dateInMonth('2026-02', 31)).toBe('2026-02-28');
     expect(dateInMonth('2026-12', 7)).toBe('2026-12-07');
+  });
+
+  it('counts the days between two dates, across months and years', () => {
+    expect(daysBetween('2026-12-01', '2026-12-31')).toBe(30);
+    expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1);
+    expect(daysBetween('2027-03-01', '2027-02-27')).toBe(-2);
+    expect(daysBetween('2026-12-02', '2026-12-02')).toBe(0);
   });
 });

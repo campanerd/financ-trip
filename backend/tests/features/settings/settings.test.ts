@@ -4,6 +4,7 @@ import {
   parseSettings,
   withDisplayCurrency,
   withFeePercent,
+  withLastBackup,
 } from '../../../src/features/settings/settings';
 import { DomainError } from '../../../src/shared/domain-error';
 
@@ -41,5 +42,16 @@ describe('parseSettings', () => {
       feePercent: 2,
     });
     expect(parseSettings(undefined)).toEqual(defaultSettings);
+  });
+
+  it('remembers the day of the last backup and keeps it when loading', () => {
+    const settings = withLastBackup(defaultSettings, '2026-12-02');
+
+    expect(settings.lastBackupAt).toBe('2026-12-02');
+    expect(parseSettings(JSON.parse(JSON.stringify(settings)))).toEqual(settings);
+  });
+
+  it('ignores a broken backup date', () => {
+    expect(parseSettings({ ...defaultSettings, lastBackupAt: 'ontem' })).toEqual(defaultSettings);
   });
 });

@@ -839,6 +839,11 @@ textarea {
   border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
+.reminder-button {
+  width: 100%;
+  margin-top: 14px;
+}
+
 .pending-row {
   padding: 8px 0 14px;
 }

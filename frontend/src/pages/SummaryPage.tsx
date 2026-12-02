@@ -8,6 +8,7 @@ import {
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { AnimatedMoney } from '../components/AnimatedMoney';
+import { BackupReminder } from '../components/BackupReminder';
 import { Icon, type IconName } from '../components/Icon';
 import { PendingCard } from '../components/PendingCard';
 import { ProgressRing } from '../components/ProgressRing';
@@ -57,6 +58,7 @@ export function SummaryPage() {
   return (
     <>
       <PendingCard />
+      <BackupReminder />
 
       <button
         type="button"

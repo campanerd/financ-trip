@@ -51,6 +51,15 @@ export function daysInMonth(month: YearMonth): number {
   return new Date(year, m, 0).getDate();
 }
 
+// Quantos dias de `from` até `to` (negativo quando `to` vem antes)
+export function daysBetween(from: IsoDate, to: IsoDate): number {
+  const toUtc = (date: IsoDate) => {
+    const [year, month, day] = date.split('-').map(Number);
+    return Date.UTC(year, month - 1, day);
+  };
+  return Math.round((toUtc(to) - toUtc(from)) / 86_400_000);
+}
+
 // Dia do mês limitado ao último dia: dia 31 em fevereiro vira 28 (ou 29)
 export function dateInMonth(month: YearMonth, day: number): IsoDate {
   const safeDay = Math.min(Math.max(1, Math.trunc(day)), daysInMonth(month));
