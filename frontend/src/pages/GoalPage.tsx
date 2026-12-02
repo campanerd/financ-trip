@@ -6,34 +6,49 @@ import {
   tripSchedule,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
+import { AssetPlanCard } from '../components/AssetPlanCard';
+import { GoalTypePicker } from '../components/GoalTypePicker';
 import { Icon } from '../components/Icon';
 import { OneOffSheet } from '../components/OneOffSheet';
 import { ProgressRing } from '../components/ProgressRing';
 import { TransactionSheet } from '../components/TransactionSheet';
 import { TripCostSheet } from '../components/TripCostSheet';
 import { TripPlanCard } from '../components/TripPlanCard';
-import { formatShortMonth } from '../format';
+import { formatPercent, formatShortMonth } from '../format';
+import { goalLabels } from '../goalLabels';
 import {
   appData,
+  assetOverview,
   formatDisplay,
   formatTotals,
+  goalOverview,
+  goalType,
   today,
   totalsToDisplay,
   tripOverview,
 } from '../state/store';
 
-export function TripPage() {
-  const plan = appData.value.trip;
-  const { goal, fund, status } = tripOverview.value;
+// A tela da meta: o topo é igual para qualquer tipo, e o plano muda com o tipo escolhido
+export function GoalPage() {
+  return (
+    <>
+      <GoalHero />
+      <GoalTypePicker />
+      {goalType.value === 'trip' ? <TripSections /> : <AssetSections />}
+    </>
+  );
+}
+
+function GoalHero() {
+  const labels = goalLabels[goalType.value];
+  const { total, fund, status } = goalOverview.value;
   const [saving, setSaving] = useState(false);
-  const [editingCost, setEditingCost] = useState<TripCost | 'new' | null>(null);
-  const [editingOneOff, setEditingOneOff] = useState<OneOffCost | 'new' | null>(null);
-  const hasGoal = status ? status.goal.cents > 0 : goal.total.BRL + goal.total.EUR > 0;
+  const hasGoal = status ? status.goal.cents > 0 : total.BRL + total.EUR > 0;
   const reached = !!status && hasGoal && status.missing.cents === 0;
 
   return (
     <>
-      <section class="card trip-hero rise" aria-label="Meta da viagem">
+      <section class="card trip-hero rise" aria-label={labels.hero}>
         <div class="trip-hero-top">
           <ProgressRing
             progress={status?.progress ?? 0}
@@ -51,16 +66,34 @@ export function TripPage() {
             <p class="trip-hero-sub">
               Caixinha <strong class="num">{formatTotals(fund)}</strong>
               <br />
-              Meta <strong class="num">{formatTotals(goal.total)}</strong>
+              Meta <strong class="num">{formatTotals(total)}</strong>
             </p>
           </div>
         </div>
         <button type="button" class="button button-light" onClick={() => setSaving(true)}>
           <Icon name="saving" size={20} />
-          Guardar pra viagem
+          {labels.save}
         </button>
       </section>
+      {saving && (
+        <TransactionSheet
+          defaultKind="saving"
+          defaultDate={today()}
+          onClose={() => setSaving(false)}
+        />
+      )}
+    </>
+  );
+}
 
+function TripSections() {
+  const plan = appData.value.trip;
+  const { goal } = tripOverview.value;
+  const [editingCost, setEditingCost] = useState<TripCost | 'new' | null>(null);
+  const [editingOneOff, setEditingOneOff] = useState<OneOffCost | 'new' | null>(null);
+
+  return (
+    <>
       <TripPlanCard />
 
       <section class="card list-card rise" aria-label="Gastos por mês">
@@ -155,13 +188,6 @@ export function TripPage() {
         </dl>
       </section>
 
-      {saving && (
-        <TransactionSheet
-          defaultKind="saving"
-          defaultDate={today()}
-          onClose={() => setSaving(false)}
-        />
-      )}
       {editingCost && (
         <TripCostSheet
           cost={editingCost === 'new' ? undefined : editingCost}
@@ -174,6 +200,36 @@ export function TripPage() {
           onClose={() => setEditingOneOff(null)}
         />
       )}
+    </>
+  );
+}
+
+function AssetSections() {
+  const labels = goalLabels[goalType.value];
+  const plan = appData.value.asset;
+  const goal = assetOverview.value;
+
+  return (
+    <>
+      <AssetPlanCard />
+
+      <section class="card rise" aria-label="Como a meta é calculada">
+        <h2 class="card-title">Como a meta é calculada</h2>
+        <dl class="breakdown">
+          <div>
+            <dt>
+              {plan.payment.kind === 'down'
+                ? `Entrada (${formatPercent(plan.payment.percent)} do valor)`
+                : labels.valueLabel}
+            </dt>
+            <dd class="num">{formatTotals(goal.assetCost)}</dd>
+          </div>
+          <div class="breakdown-total">
+            <dt>Meta</dt>
+            <dd class="num">{formatTotals(goal.total)}</dd>
+          </div>
+        </dl>
+      </section>
     </>
   );
 }
