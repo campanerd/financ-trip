@@ -53,7 +53,7 @@ describe('due confirmations', () => {
     render(<PendingCard />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Outras opções' }));
-    fireEvent.input(screen.getByLabelText('Valor pago'), { target: { value: '120' } });
+    fireEvent.input(screen.getByLabelText('Valor pago'), { target: { value: '12000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar pagamento' }));
 
     expect(appData.value.transactions[0].amount).toEqual(money(12000, 'BRL'));
@@ -75,7 +75,7 @@ describe('due confirmations', () => {
     render(<DuesCard month={thisMonth()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Previsão' }));
-    fireEvent.input(screen.getByLabelText('Valor'), { target: { value: '200' } });
+    fireEvent.input(screen.getByLabelText('Valor'), { target: { value: '20000' } });
     fireEvent.input(screen.getByLabelText('Descrição'), { target: { value: 'Freela' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar previsão' }));
 

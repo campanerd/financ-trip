@@ -26,7 +26,7 @@ describe('MonthPage', () => {
     render(<MonthPage />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Novo lançamento' }));
-    fill('Valor', '50,00');
+    fill('Valor', '5000');
     fill('Descrição', 'Mercado');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
@@ -35,21 +35,23 @@ describe('MonthPage', () => {
     expect(appData.value.transactions[0].amount).toEqual({ cents: 5000, currency: 'BRL' });
   });
 
-  it('shows the error and keeps the sheet open when the amount is invalid', async () => {
+  it('shows the error and keeps the sheet open when there is no amount', async () => {
     render(<MonthPage />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Novo lançamento' }));
+    // Letras não entram no campo, então ele continua vazio
     fill('Valor', 'abc');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect((await screen.findByRole('alert')).textContent).toContain('Use só números');
+    expect((screen.getByLabelText('Valor') as HTMLInputElement).value).toBe('');
+    expect((await screen.findByRole('alert')).textContent).toContain('Digite um valor');
     expect(appData.value.transactions).toHaveLength(0);
   });
 
   it('deletes a transaction after a second tap', async () => {
     render(<MonthPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Novo lançamento' }));
-    fill('Valor', '10');
+    fill('Valor', '1000');
     fill('Descrição', 'Café');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
