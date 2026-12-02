@@ -8,6 +8,7 @@ import {
   parseTripPlan,
   renameTripCost,
   withDepartureMonth,
+  withDestination,
   withMonths,
   withReserve,
 } from '../../../src/features/trip/trip-plan';
@@ -130,5 +131,19 @@ describe('parseTripPlan', () => {
 
   it('falls back to the default plan when nothing is stored', () => {
     expect(parseTripPlan(undefined)).toEqual(defaultTripPlan);
+  });
+});
+
+describe('destination', () => {
+  it('keeps the destination trimmed and removes it when left blank', () => {
+    const plan = withDestination(defaultTripPlan, '  Bragança ');
+
+    expect(plan.destination).toBe('Bragança');
+    expect(withDestination(plan, '  ').destination).toBeUndefined();
+    expect(parseTripPlan(JSON.parse(JSON.stringify(plan))).destination).toBe('Bragança');
+  });
+
+  it('rejects a destination that is too long', () => {
+    expect(() => withDestination(defaultTripPlan, 'x'.repeat(41))).toThrow(DomainError);
   });
 });

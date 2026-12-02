@@ -1,10 +1,15 @@
 import { DomainError } from './domain-error';
 
-// Moedas aceitas pelo app
-export type Currency = 'BRL' | 'EUR';
+// Moedas de fora que o app conhece; a do destino é escolhida entre elas
+export const FOREIGN_CURRENCIES = ['EUR', 'USD', 'GBP', 'CAD', 'AUD', 'CHF'] as const;
+export type ForeignCurrency = (typeof FOREIGN_CURRENCIES)[number];
 
-// Moedas de fora: tudo que não é o real
-export type ForeignCurrency = Exclude<Currency, 'BRL'>;
+// Moedas aceitas pelo app: o real e as de fora
+export type Currency = 'BRL' | ForeignCurrency;
+
+export function isForeignCurrency(value: unknown): value is ForeignCurrency {
+  return FOREIGN_CURRENCIES.includes(value as ForeignCurrency);
+}
 
 // Valor em dinheiro: inteiro em centavos mais a moeda.
 // Inteiros evitam o erro de ponto flutuante (0.1 + 0.2 dá 0.30000000000000004).

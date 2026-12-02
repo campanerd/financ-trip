@@ -1,21 +1,39 @@
 import { DomainError } from '../../shared/domain-error';
 import { type IsoDate, isIsoDate } from '../../shared/iso-date';
-import type { Currency } from '../../shared/money';
-import { isCurrency, isRecord } from '../../shared/parse';
+import { type Currency, type ForeignCurrency, isForeignCurrency } from '../../shared/money';
+import { isRecord } from '../../shared/parse';
 
 export type Settings = {
-  // Moeda em que o app inteiro é mostrado (botão € / R$)
+  // Moeda em que o app inteiro é mostrado (botão € / R$): o real ou a moeda de fora
   readonly displayCurrency: Currency;
+  // Moeda de fora do app (a do destino da viagem): é a única, além do real, nos valores e na cotação
+  readonly foreignCurrency: ForeignCurrency;
   // Taxa de câmbio em % (IOF, corretora, Wise), somada à cotação
   readonly feePercent: number;
   // Dia do último backup exportado (some quando nunca houve)
   readonly lastBackupAt?: IsoDate;
 };
 
-export const defaultSettings: Settings = { displayCurrency: 'BRL', feePercent: 0 };
+export const defaultSettings: Settings = {
+  displayCurrency: 'BRL',
+  foreignCurrency: 'EUR',
+  feePercent: 0,
+};
 
 export function withDisplayCurrency(settings: Settings, currency: Currency): Settings {
+  if (currency !== 'BRL' && currency !== settings.foreignCurrency) {
+    throw new DomainError('O app só mostra valores em reais ou na moeda do destino.');
+  }
   return { ...settings, displayCurrency: currency };
+}
+
+// Troca a moeda de fora; quem via tudo na moeda antiga passa a ver na nova
+export function withForeignCurrency(settings: Settings, currency: ForeignCurrency): Settings {
+  return {
+    ...settings,
+    foreignCurrency: currency,
+    displayCurrency: settings.displayCurrency === 'BRL' ? 'BRL' : currency,
+  };
 }
 
 export function withFeePercent(settings: Settings, feePercent: number): Settings {
@@ -29,16 +47,20 @@ export function withLastBackup(settings: Settings, date: IsoDate): Settings {
   return { ...settings, lastBackupAt: date };
 }
 
-// Ajustes salvos: o que estiver faltando ou estranho volta para o padrão, sem perder o resto
+// Ajustes salvos: o que estiver faltando ou estranho volta para o padrão, sem perder o resto.
+// Dados de antes da escolha da moeda não têm `foreignCurrency`: eram sempre em euro.
 export function parseSettings(raw: unknown): Settings {
   if (!isRecord(raw)) {
     return defaultSettings;
   }
   const fee = raw.feePercent;
+  const foreignCurrency = isForeignCurrency(raw.foreignCurrency)
+    ? raw.foreignCurrency
+    : defaultSettings.foreignCurrency;
   return {
-    displayCurrency: isCurrency(raw.displayCurrency)
-      ? raw.displayCurrency
-      : defaultSettings.displayCurrency,
+    displayCurrency:
+      raw.displayCurrency === foreignCurrency ? foreignCurrency : defaultSettings.displayCurrency,
+    foreignCurrency,
     feePercent:
       typeof fee === 'number' && Number.isFinite(fee) && fee >= 0 && fee <= 100
         ? fee

@@ -12,8 +12,16 @@ export {
   yearMonthOf,
 } from './shared/iso-date';
 export type { IsoDate, YearMonth } from './shared/iso-date';
-export { add, format, money, subtract, zero } from './shared/money';
-export type { Currency, Money } from './shared/money';
+export {
+  add,
+  FOREIGN_CURRENCIES,
+  format,
+  isForeignCurrency,
+  money,
+  subtract,
+  zero,
+} from './shared/money';
+export type { Currency, ForeignCurrency, Money } from './shared/money';
 export { amountToInput, maskAmount, maskPastedAmount, parseAmount } from './shared/money-input';
 
 export { convert, effectiveRate } from './features/rates/exchange-rate';
@@ -80,6 +88,7 @@ export {
   MAX_TRIP_MONTHS,
   renameTripCost,
   withDepartureMonth,
+  withDestination,
   withMonths,
   withReserve,
 } from './features/trip/trip-plan';
@@ -108,8 +117,15 @@ export {
   defaultSettings,
   withDisplayCurrency,
   withFeePercent,
+  withForeignCurrency,
   withLastBackup,
 } from './features/settings/settings';
+export {
+  countForeignValues,
+  crossRate,
+  switchForeignCurrency,
+} from './features/data/foreign-currency';
+export type { CurrencySwitch } from './features/data/foreign-currency';
 export type { Settings } from './features/settings/settings';
 export { APP_DATA_VERSION, emptyAppData } from './features/data/app-data';
 export type { AppData } from './features/data/app-data';

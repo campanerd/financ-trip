@@ -4,13 +4,18 @@ import {
   parseSettings,
   withDisplayCurrency,
   withFeePercent,
+  withForeignCurrency,
   withLastBackup,
 } from '../../../src/features/settings/settings';
 import { DomainError } from '../../../src/shared/domain-error';
 
 describe('settings', () => {
-  it('starts in reais with no fee', () => {
-    expect(defaultSettings).toEqual({ displayCurrency: 'BRL', feePercent: 0 });
+  it('starts in reais, with the euro as the foreign currency and no fee', () => {
+    expect(defaultSettings).toEqual({
+      displayCurrency: 'BRL',
+      foreignCurrency: 'EUR',
+      feePercent: 0,
+    });
   });
 
   it('changes the display currency without touching the fee', () => {
@@ -18,7 +23,25 @@ describe('settings', () => {
 
     expect(withDisplayCurrency(settings, 'EUR')).toEqual({
       displayCurrency: 'EUR',
+      foreignCurrency: 'EUR',
       feePercent: 3.5,
+    });
+  });
+
+  it('only shows values in reais or in the foreign currency', () => {
+    expect(() => withDisplayCurrency(defaultSettings, 'USD')).toThrow(DomainError);
+  });
+
+  it('moves the display to the new foreign currency when it was showing the old one', () => {
+    const inEuros = withDisplayCurrency(defaultSettings, 'EUR');
+
+    expect(withForeignCurrency(inEuros, 'USD')).toMatchObject({
+      displayCurrency: 'USD',
+      foreignCurrency: 'USD',
+    });
+    expect(withForeignCurrency(defaultSettings, 'USD')).toMatchObject({
+      displayCurrency: 'BRL',
+      foreignCurrency: 'USD',
     });
   });
 
@@ -30,16 +53,27 @@ describe('settings', () => {
 
 describe('parseSettings', () => {
   it('reads stored settings', () => {
+    expect(
+      parseSettings({ displayCurrency: 'USD', foreignCurrency: 'USD', feePercent: 2 }),
+    ).toEqual({ displayCurrency: 'USD', foreignCurrency: 'USD', feePercent: 2 });
+  });
+
+  it('treats settings saved before the currency choice as euros', () => {
     expect(parseSettings({ displayCurrency: 'EUR', feePercent: 2 })).toEqual({
       displayCurrency: 'EUR',
+      foreignCurrency: 'EUR',
       feePercent: 2,
     });
   });
 
   it('falls back to the defaults field by field', () => {
-    expect(parseSettings({ displayCurrency: 'USD', feePercent: 2 })).toEqual({
+    expect(
+      parseSettings({ displayCurrency: 'XYZ', foreignCurrency: 'XYZ', feePercent: 2 }),
+    ).toEqual({ ...defaultSettings, feePercent: 2 });
+    // Mostrar numa moeda que não é a de fora não faz sentido: volta para reais
+    expect(parseSettings({ displayCurrency: 'GBP', foreignCurrency: 'USD' })).toMatchObject({
       displayCurrency: 'BRL',
-      feePercent: 2,
+      foreignCurrency: 'USD',
     });
     expect(parseSettings(undefined)).toEqual(defaultSettings);
   });

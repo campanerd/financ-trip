@@ -35,6 +35,8 @@ export type Reserve =
   | { readonly kind: 'percent'; readonly percent: number };
 
 export type TripPlan = {
+  // Para onde vai (ex.: "Bragança"); aparece nos textos da viagem
+  readonly destination?: string;
   // Quantos meses de estadia
   readonly months: number;
   // Mês da ida (opcional): só serve para mostrar os meses com nome
@@ -87,6 +89,21 @@ export function withDepartureMonth(plan: TripPlan, month: YearMonth | undefined)
     throw new DomainError('Mês da ida inválido.');
   }
   return { ...plan, departureMonth: month };
+}
+
+export const MAX_DESTINATION_LENGTH = 40;
+
+// Texto em branco tira o destino; os textos voltam a falar só em "viagem"
+export function withDestination(plan: TripPlan, destination: string | undefined): TripPlan {
+  const text = destination?.trim() ?? '';
+  if (!text) {
+    const { destination: _removed, ...rest } = plan;
+    return rest;
+  }
+  if (text.length > MAX_DESTINATION_LENGTH) {
+    throw new DomainError(`O destino pode ter até ${MAX_DESTINATION_LENGTH} letras.`);
+  }
+  return { ...plan, destination: text };
 }
 
 // Serve para qualquer plano com reserva (viagem ou bem), por isso é genérico
@@ -193,6 +210,9 @@ export function parseTripPlan(raw: unknown): TripPlan {
   }
   if (typeof raw.departureMonth === 'string') {
     plan = withDepartureMonth(plan, raw.departureMonth);
+  }
+  if (typeof raw.destination === 'string') {
+    plan = withDestination(plan, raw.destination.slice(0, MAX_DESTINATION_LENGTH));
   }
   return withReserve(plan, parseReserve(raw.reserve));
 }

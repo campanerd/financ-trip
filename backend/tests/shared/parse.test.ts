@@ -17,8 +17,13 @@ describe('readMoney', () => {
     expect(readMoney({ cents: 500, currency: 'EUR' }, 'amount')).toEqual(money(500, 'EUR'));
   });
 
+  it('reads values in the other foreign currencies', () => {
+    expect(readMoney({ cents: 500, currency: 'USD' }, 'amount')).toEqual(money(500, 'USD'));
+    expect(readMoney({ cents: 500, currency: 'GBP' }, 'amount')).toEqual(money(500, 'GBP'));
+  });
+
   it('rejects an unknown currency, naming the field', () => {
-    expect(() => readMoney({ cents: 500, currency: 'USD' }, 'amount')).toThrow('"amount"');
+    expect(() => readMoney({ cents: 500, currency: 'XYZ' }, 'amount')).toThrow('"amount"');
   });
 
   it('rejects cents that are not an integer', () => {
