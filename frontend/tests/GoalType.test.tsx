@@ -18,6 +18,11 @@ import {
 const fill = (label: string, value: string) =>
   fireEvent.input(screen.getByLabelText(label), { target: { value } });
 const choose = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+// Toda troca de tipo pede confirmação
+const switchTo = (type: string) => {
+  choose(type);
+  choose('Trocar');
+};
 
 describe('goal type', () => {
   beforeEach(() => {
@@ -43,10 +48,15 @@ describe('goal type', () => {
     expect(picker.getByRole('button', { name: 'Outra' })).toBeTruthy();
   });
 
-  it('switches right away while nothing was filled in', () => {
+  it('asks before switching even while nothing was filled in', () => {
     render(<GoalPage />);
 
     choose('Carro');
+
+    expect(goalType.value).toBe('trip');
+    expect(screen.getByRole('alert').textContent).toContain('Trocar para Carro');
+
+    choose('Trocar');
 
     expect(goalType.value).toBe('car');
     expect(screen.queryByRole('alert')).toBeNull();
@@ -58,11 +68,11 @@ describe('goal type', () => {
   it('follows the type in the texts of each goal', () => {
     render(<GoalPage />);
 
-    choose('Imóvel');
+    switchTo('Imóvel');
     expect(screen.getByLabelText('Valor do imóvel')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Guardar pro imóvel' })).toBeTruthy();
 
-    choose('Outra');
+    switchTo('Outra');
     expect(screen.getByLabelText('Valor da meta')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Guardar pra meta' })).toBeTruthy();
   });
@@ -86,7 +96,7 @@ describe('goal type', () => {
     // O plano da viagem continua guardado
     expect(appData.value.trip.oneOffCosts).toHaveLength(1);
 
-    choose('Viagem');
+    switchTo('Viagem');
 
     expect(goalType.value).toBe('trip');
     expect(tripOverview.value.goal.total.EUR).toBe(100000);
@@ -106,57 +116,66 @@ describe('goal type', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('moves between a car and a property without asking, since they share the plan', () => {
+  it('keeps a plan of its own for each asset type', () => {
     render(<GoalPage />);
-    choose('Carro');
+    switchTo('Carro');
     fill('Valor do carro', '5000000');
 
     choose('Imóvel');
+    expect(screen.getByRole('alert').textContent).toContain('plano do carro fica guardado');
+    choose('Trocar');
 
-    expect(goalType.value).toBe('property');
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect((screen.getByLabelText('Valor do imóvel') as HTMLInputElement).value).toBe('50.000,00');
+    const propertyValue = () => screen.getByLabelText('Valor do imóvel') as HTMLInputElement;
+    expect(propertyValue().value).toBe('');
+    fill('Valor do imóvel', '30000000');
+
+    switchTo('Carro');
+
+    expect((screen.getByLabelText('Valor do carro') as HTMLInputElement).value).toBe('50.000,00');
+    expect(appData.value.assets.car.value).toEqual(money(5_000_000, 'EUR'));
+    expect(appData.value.assets.property.value).toEqual(money(30_000_000, 'EUR'));
+    expect(appData.value.assets.other.value).toBeUndefined();
   });
 
   it('builds a car goal from the value, paid in full', () => {
     render(<GoalPage />);
-    choose('Carro');
+    switchTo('Carro');
 
     fill('Valor do carro', '8000000');
 
-    expect(appData.value.asset.value).toEqual(money(8_000_000, 'EUR'));
+    expect(appData.value.assets.car.value).toEqual(money(8_000_000, 'EUR'));
     expect(goalOverview.value.total).toEqual({ EUR: 8_000_000 });
   });
 
   it('asks only for the down payment when paying with an entry', () => {
     render(<GoalPage />);
-    choose('Carro');
+    switchTo('Carro');
     fill('Valor do carro', '8000000');
 
     choose('Com entrada');
     fill('Percentual da entrada', '20');
 
-    expect(appData.value.asset.payment).toEqual({ kind: 'down', percent: 20 });
+    expect(appData.value.assets.car.payment).toEqual({ kind: 'down', percent: 20 });
     expect(goalOverview.value.total).toEqual({ EUR: 1_600_000 });
     expect(screen.getByText(/Entrada de/).textContent).toContain('16.000,00');
   });
 
   it('goes back to paying in full', () => {
     render(<GoalPage />);
-    choose('Carro');
+    switchTo('Carro');
     fill('Valor do carro', '8000000');
     choose('Com entrada');
     fill('Percentual da entrada', '20');
 
     choose('À vista');
 
-    expect(appData.value.asset.payment).toEqual({ kind: 'full' });
+    expect(appData.value.assets.car.payment).toEqual({ kind: 'full' });
     expect(goalOverview.value.total.EUR).toBe(8_000_000);
   });
 
   it('shows an error for an entry out of range and keeps the last valid one', () => {
     render(<GoalPage />);
-    choose('Carro');
+    switchTo('Carro');
     fill('Valor do carro', '8000000');
     choose('Com entrada');
     fill('Percentual da entrada', '20');
@@ -164,23 +183,23 @@ describe('goal type', () => {
     fill('Percentual da entrada', '150');
 
     expect(screen.getByRole('alert').textContent).toContain('entre 0% e 100%');
-    expect(appData.value.asset.payment).toEqual({ kind: 'down', percent: 20 });
+    expect(appData.value.assets.car.payment).toEqual({ kind: 'down', percent: 20 });
   });
 
   it('clears the value of the asset when the field is emptied', () => {
     render(<GoalPage />);
-    choose('Carro');
+    switchTo('Carro');
     fill('Valor do carro', '8000000');
 
     fill('Valor do carro', '');
 
-    expect(appData.value.asset.value).toBeUndefined();
+    expect(appData.value.assets.car.value).toBeUndefined();
     expect(goalOverview.value.total).toEqual({});
   });
 
   it('fills the ring with what was saved toward the asset', () => {
     render(<GoalPage />);
-    choose('Carro');
+    switchTo('Carro');
     fill('Valor do carro', '8000000');
     saveTransaction({
       id: 's1',
@@ -206,7 +225,7 @@ describe('asset extras and reserve', () => {
 
   const startCar = () => {
     render(<GoalPage />);
-    choose('Carro');
+    switchTo('Carro');
     fill('Valor do carro', '8000000');
   };
 
@@ -218,7 +237,7 @@ describe('asset extras and reserve', () => {
     fill('Valor', '250000');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(appData.value.asset.extraCosts).toHaveLength(1);
+    expect(appData.value.assets.car.extraCosts).toHaveLength(1);
     expect(appData.value.trip.oneOffCosts).toHaveLength(0);
     expect(goalOverview.value.total).toEqual({ EUR: 8_250_000 });
     expect(within(screen.getByLabelText('Custos extras')).getByText('Documentação')).toBeTruthy();
@@ -240,7 +259,7 @@ describe('asset extras and reserve', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Excluir custo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Toque de novo para excluir' }));
 
-    expect(appData.value.asset.extraCosts).toHaveLength(0);
+    expect(appData.value.assets.car.extraCosts).toHaveLength(0);
     expect(goalOverview.value.total.EUR).toBe(8_000_000);
   });
 
@@ -257,7 +276,7 @@ describe('asset extras and reserve', () => {
     fill('Percentual da reserva', '10');
 
     // entrada 16.000 + extras 4.000 = 20.000; reserva de 10% = 2.000
-    expect(appData.value.asset.reserve).toEqual({ kind: 'percent', percent: 10 });
+    expect(appData.value.assets.car.reserve).toEqual({ kind: 'percent', percent: 10 });
     expect(goalOverview.value.total).toEqual({ EUR: 2_200_000 });
     expect(screen.getByText(/a mais sobre a entrada e os custos extras/)).toBeTruthy();
   });

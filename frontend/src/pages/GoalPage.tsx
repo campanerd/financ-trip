@@ -1,6 +1,9 @@
 import {
+  assetGoal,
+  type AssetGoalType,
   costForMonth,
   format,
+  type GoalType,
   isZeroTotals,
   type OneOffCost,
   type TripCost,
@@ -20,7 +23,6 @@ import { formatPercent, formatShortMonth } from '../format';
 import { goalLabels } from '../goalLabels';
 import {
   appData,
-  assetOverview,
   formatDisplay,
   formatTotals,
   confirmGoalPlan,
@@ -38,9 +40,15 @@ export function GoalPage() {
     <>
       <GoalHero />
       <GoalTypePicker />
-      {goalType.value === 'trip' ? <TripSections /> : <AssetSections />}
+      <GoalSections type={goalType.value} />
     </>
   );
+}
+
+// O plano do tipo escolhido. Cada tipo de bem tem o seu plano, então trocar de um bem para outro
+// monta a parte de baixo de novo (`key`), com os campos já preenchidos com o plano do novo tipo.
+function GoalSections({ type }: { type: GoalType }) {
+  return type === 'trip' ? <TripSections /> : <AssetSections key={type} type={type} />;
 }
 
 function GoalHero() {
@@ -210,12 +218,12 @@ function TripSections() {
   );
 }
 
-function AssetSections() {
-  const labels = goalLabels[goalType.value];
-  const plan = appData.value.asset;
-  const goal = assetOverview.value;
+function AssetSections({ type }: { type: AssetGoalType }) {
+  const labels = goalLabels[type];
+  const plan = appData.value.assets[type];
+  const goal = assetGoal(plan);
   const { planAtEnd, planCardProps } = useGoalPlanCard();
-  const planCard = <AssetPlanCard {...planCardProps} />;
+  const planCard = <AssetPlanCard type={type} {...planCardProps} />;
 
   return (
     <>

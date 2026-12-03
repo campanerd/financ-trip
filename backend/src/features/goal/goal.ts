@@ -1,8 +1,13 @@
 import { DomainError } from '../../shared/domain-error';
 import { isRecord } from '../../shared/parse';
 
+// Tipos de meta que são um bem (com valor, entrada e custos extras): todos menos a viagem
+export const ASSET_GOAL_TYPES = ['car', 'property', 'other'] as const;
+
+export type AssetGoalType = (typeof ASSET_GOAL_TYPES)[number];
+
 // Para que serve o dinheiro guardado. Uma meta por vez.
-export const GOAL_TYPES = ['trip', 'car', 'property', 'other'] as const;
+export const GOAL_TYPES = ['trip', ...ASSET_GOAL_TYPES] as const;
 
 export type GoalType = (typeof GOAL_TYPES)[number];
 

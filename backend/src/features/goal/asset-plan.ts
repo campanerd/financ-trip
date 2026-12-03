@@ -3,6 +3,7 @@ import type { Money } from '../../shared/money';
 import { isRecord, readArray, readMoney, readNumber } from '../../shared/parse';
 import { addToTotals, combineTotals, emptyTotals, sumMoney, type Totals } from '../rates/totals';
 import { reserveTotals } from '../trip/trip-goal';
+import type { AssetGoalType } from './goal';
 import { readConfirmed } from './plan-confirmation';
 import {
   type OneOffCost,
@@ -45,6 +46,15 @@ export function assetPlanFilled(plan: AssetPlan): boolean {
     plan.reserve.kind !== 'none'
   );
 }
+
+// Um plano para cada tipo de bem: carro, imóvel e outra guardam os seus valores separados
+export type AssetPlans = Readonly<Record<AssetGoalType, AssetPlan>>;
+
+export const defaultAssetPlans: AssetPlans = {
+  car: defaultAssetPlan,
+  property: defaultAssetPlan,
+  other: defaultAssetPlan,
+};
 
 export function withAssetValue(plan: AssetPlan, value: Money | undefined): AssetPlan {
   if (value === undefined) {
@@ -105,6 +115,20 @@ export function parseAssetPlan(raw: unknown): AssetPlan {
   plan = withPayment(plan, parsePayment(raw.payment));
   plan = withReserve(plan, parseReserve(raw.reserve));
   return { ...plan, confirmed: readConfirmed(raw.confirmed, assetPlanFilled(plan)) };
+}
+
+// Lê os planos dos bens. Até a versão 5 havia um plano só (`asset`), dividido por carro, imóvel
+// e outra: ele é copiado para os três, então nada muda até a pessoa mexer em um deles.
+export function parseAssetPlans(raw: unknown, sharedPlan: unknown): AssetPlans {
+  if (!isRecord(raw)) {
+    const shared = parseAssetPlan(sharedPlan);
+    return { car: shared, property: shared, other: shared };
+  }
+  return {
+    car: parseAssetPlan(raw.car),
+    property: parseAssetPlan(raw.property),
+    other: parseAssetPlan(raw.other),
+  };
 }
 
 function parsePayment(raw: unknown): Payment {

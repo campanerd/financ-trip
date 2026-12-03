@@ -1,5 +1,6 @@
 import {
   type AppData,
+  ASSET_GOAL_TYPES,
   effectiveRate,
   emptyAppData,
   importBackup,
@@ -92,11 +93,15 @@ function FeeCard() {
 }
 
 function describe(data: AppData): string {
+  const assetCosts = ASSET_GOAL_TYPES.reduce(
+    (count, type) => count + data.assets[type].extraCosts.length,
+    0,
+  );
   const parts = [
     `${data.transactions.length} lançamentos`,
     `${data.plannedEntries.length} previsões`,
     `${data.recurringItems.length} fixos`,
-    `${data.trip.monthlyCosts.length + data.trip.oneOffCosts.length + data.asset.extraCosts.length} gastos nos planos`,
+    `${data.trip.monthlyCosts.length + data.trip.oneOffCosts.length + assetCosts} gastos nos planos`,
   ];
   return parts.join(', ');
 }
