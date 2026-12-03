@@ -87,6 +87,7 @@ export {
   defaultTripPlan,
   MAX_TRIP_MONTHS,
   renameTripCost,
+  tripPlanFilled,
   withDepartureMonth,
   withDestination,
   withMonths,
@@ -107,10 +108,13 @@ export { defaultGoal, GOAL_TYPES, isGoalType, withGoalType } from './features/go
 export type { Goal, GoalType } from './features/goal/goal';
 export {
   assetGoal,
+  assetPlanFilled,
   defaultAssetPlan,
   withAssetValue,
   withPayment,
 } from './features/goal/asset-plan';
+export { confirmPlan } from './features/goal/plan-confirmation';
+export type { ConfirmablePlan } from './features/goal/plan-confirmation';
 export type { AssetGoal, AssetPlan, Payment } from './features/goal/asset-plan';
 
 export {
