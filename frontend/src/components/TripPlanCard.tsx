@@ -5,11 +5,12 @@ import { describeTripPlan } from '../planSummary';
 import { appData, foreignCurrency, updateTrip } from '../state/store';
 import { CollapsibleCard } from './CollapsibleCard';
 import { DestinationFields } from './DestinationFields';
+import type { PlanCardProps } from './PlanCardProps';
 import { ReserveField } from './ReserveField';
 
 // Para onde vai, quantos meses, quando vai e a reserva de emergência. Cada mudança salva na hora.
 // Com o plano já configurado, abre recolhido, mostrando só o resumo.
-export function TripPlanCard({ startCollapsed }: { startCollapsed: boolean }) {
+export function TripPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
   const plan = appData.value.trip;
   const [error, setError] = useState<string>();
 
@@ -19,6 +20,7 @@ export function TripPlanCard({ startCollapsed }: { startCollapsed: boolean }) {
       title="Plano"
       summary={describeTripPlan(plan, foreignCurrency.value)}
       startCollapsed={startCollapsed}
+      onCollapse={onCollapse}
     >
       <DestinationFields />
 

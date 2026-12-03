@@ -22,6 +22,7 @@ import {
 import { type Choice, ChoiceRow } from './ChoiceRow';
 import { CollapsibleCard } from './CollapsibleCard';
 import { MoneyField } from './MoneyField';
+import type { PlanCardProps } from './PlanCardProps';
 import { ReserveField } from './ReserveField';
 
 type PaymentKind = 'full' | 'down';
@@ -33,7 +34,7 @@ const paymentKinds: Choice<PaymentKind>[] = [
 
 // Plano de carro, imóvel ou outra meta: quanto custa, como vai ser pago e a reserva.
 // Os custos extras ficam numa lista própria. Com o plano já configurado, abre recolhido.
-export function AssetPlanCard({ startCollapsed }: { startCollapsed: boolean }) {
+export function AssetPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
   const labels = goalLabels[goalType.value];
   const plan = appData.value.asset;
   const [amount, setAmount] = useState(plan.value ? amountToInput(plan.value.cents) : '');
@@ -86,6 +87,7 @@ export function AssetPlanCard({ startCollapsed }: { startCollapsed: boolean }) {
       title="Plano"
       summary={describeAssetPlan(plan)}
       startCollapsed={startCollapsed}
+      onCollapse={onCollapse}
     >
       <MoneyField
         id="asset-value"

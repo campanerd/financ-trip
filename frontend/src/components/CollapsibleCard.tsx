@@ -8,15 +8,31 @@ type Props = {
   // Linha mostrada no lugar do conteúdo enquanto o cartão está recolhido
   summary: string;
   startCollapsed: boolean;
+  // Chamado quando a pessoa recolhe o cartão
+  onCollapse?: () => void;
   children: ComponentChildren;
 };
 
 // Cartão que pode ficar recolhido, mostrando só um resumo. "Editar" abre o conteúdo e "Fechar"
 // recolhe de novo. O conteúdo recolhido fica escondido, não desmontado: campos em edição
 // mantêm o que foi digitado.
-export function CollapsibleCard({ label, title, summary, startCollapsed, children }: Props) {
+export function CollapsibleCard({
+  label,
+  title,
+  summary,
+  startCollapsed,
+  onCollapse,
+  children,
+}: Props) {
   const [expanded, setExpanded] = useState(!startCollapsed);
   const contentId = useId();
+
+  const toggle = () => {
+    if (expanded) {
+      onCollapse?.();
+    }
+    setExpanded(!expanded);
+  };
 
   return (
     <section class="card rise" aria-label={label}>
@@ -27,7 +43,7 @@ export function CollapsibleCard({ label, title, summary, startCollapsed, childre
           class="chip-button"
           aria-expanded={expanded}
           aria-controls={contentId}
-          onClick={() => setExpanded((current) => !current)}
+          onClick={toggle}
         >
           {expanded ? 'Fechar' : 'Editar'}
         </button>
