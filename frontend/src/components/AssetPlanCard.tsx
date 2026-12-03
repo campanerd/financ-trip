@@ -10,16 +10,19 @@ import {
 import { useState } from 'preact/hooks';
 import { goalLabels } from '../goalLabels';
 import { messageOf } from '../id';
+import { describeAssetPlan } from '../planSummary';
 import {
   appData,
   assetOverview,
   displayCurrency,
+  editAssetPlan,
   formatTotals,
   goalType,
-  updateAsset,
 } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
+import { CollapsibleCard } from './CollapsibleCard';
 import { MoneyField } from './MoneyField';
+import type { PlanCardProps } from './PlanCardProps';
 import { ReserveField } from './ReserveField';
 
 type PaymentKind = 'full' | 'down';
@@ -30,8 +33,8 @@ const paymentKinds: Choice<PaymentKind>[] = [
 ];
 
 // Plano de carro, imóvel ou outra meta: quanto custa, como vai ser pago e a reserva.
-// Os custos extras ficam numa lista própria, logo abaixo.
-export function AssetPlanCard() {
+// Os custos extras ficam numa lista própria. Depois de confirmado, abre recolhido.
+export function AssetPlanCard(cardProps: PlanCardProps) {
   const labels = goalLabels[goalType.value];
   const plan = appData.value.asset;
   const [amount, setAmount] = useState(plan.value ? amountToInput(plan.value.cents) : '');
@@ -55,14 +58,14 @@ export function AssetPlanCard() {
   // Campo vazio tira o valor do plano; a máscara garante que o resto é sempre um valor válido
   const saveValue = (text: string, from: Currency) =>
     attempt(() =>
-      updateAsset((current) =>
+      editAssetPlan((current) =>
         withAssetValue(current, text.trim() ? money(parseAmount(text), from) : undefined),
       ),
     );
 
   const savePercent = (text: string) =>
     attempt(() =>
-      updateAsset((current) =>
+      editAssetPlan((current) =>
         withPayment(current, { kind: 'down', percent: Number(text.replace(',', '.')) }),
       ),
     );
@@ -70,7 +73,7 @@ export function AssetPlanCard() {
   const changeKind = (next: PaymentKind) => {
     setKind(next);
     if (next === 'full') {
-      attempt(() => updateAsset((current) => withPayment(current, { kind: 'full' })));
+      attempt(() => editAssetPlan((current) => withPayment(current, { kind: 'full' })));
     } else {
       savePercent(percent);
     }
@@ -79,9 +82,12 @@ export function AssetPlanCard() {
   const { assetCost } = assetOverview.value;
 
   return (
-    <section class="card rise" aria-label="Plano da meta">
-      <h2 class="card-title">Plano</h2>
-
+    <CollapsibleCard
+      label="Plano da meta"
+      title="Plano"
+      summary={describeAssetPlan(plan)}
+      {...cardProps}
+    >
       <MoneyField
         id="asset-value"
         label={labels.valueLabel}
@@ -140,8 +146,8 @@ export function AssetPlanCard() {
             : 'o valor e os custos extras'
         }
         reserve={plan.reserve}
-        onChange={(reserve) => updateAsset((current) => withReserve(current, reserve))}
+        onChange={(reserve) => editAssetPlan((current) => withReserve(current, reserve))}
       />
-    </section>
+    </CollapsibleCard>
   );
 }

@@ -211,6 +211,20 @@ textarea {
   margin: 0;
 }
 
+/* Resumo de uma linha de um cartão recolhido (ex.: o plano da meta) */
+.collapsible-summary {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* Botão que fecha o cartão ao confirmar (ex.: o plano da meta, antes da primeira confirmação) */
+.collapsible-confirm {
+  width: 100%;
+  margin-top: 20px;
+}
+
 .icon-button {
   display: grid;
   place-items: center;

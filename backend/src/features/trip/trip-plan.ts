@@ -2,6 +2,7 @@ import { DomainError } from '../../shared/domain-error';
 import { isYearMonth, type YearMonth } from '../../shared/iso-date';
 import type { Money } from '../../shared/money';
 import { isRecord, readArray, readMoney, readNumber, readString } from '../../shared/parse';
+import { readConfirmed } from '../goal/plan-confirmation';
 
 export const MAX_TRIP_MONTHS = 60;
 
@@ -44,6 +45,8 @@ export type TripPlan = {
   readonly monthlyCosts: readonly TripCost[];
   readonly oneOffCosts: readonly OneOffCost[];
   readonly reserve: Reserve;
+  // A pessoa já tocou em Confirmar no plano
+  readonly confirmed: boolean;
 };
 
 export const defaultTripPlan: TripPlan = {
@@ -51,7 +54,19 @@ export const defaultTripPlan: TripPlan = {
   monthlyCosts: [],
   oneOffCosts: [],
   reserve: { kind: 'none' },
+  confirmed: false,
 };
+
+// Algo do plano já foi preenchido? Vale também o que não muda o valor da meta (destino, mês da ida)
+export function tripPlanFilled(plan: TripPlan): boolean {
+  return (
+    plan.destination !== undefined ||
+    plan.departureMonth !== undefined ||
+    plan.monthlyCosts.length > 0 ||
+    plan.oneOffCosts.length > 0 ||
+    plan.reserve.kind !== 'none'
+  );
+}
 
 function assertMonthIndex(value: number, label: string): void {
   if (!Number.isInteger(value) || value < 1 || value > MAX_TRIP_MONTHS) {
@@ -214,7 +229,8 @@ export function parseTripPlan(raw: unknown): TripPlan {
   if (typeof raw.destination === 'string') {
     plan = withDestination(plan, raw.destination.slice(0, MAX_DESTINATION_LENGTH));
   }
-  return withReserve(plan, parseReserve(raw.reserve));
+  plan = withReserve(plan, parseReserve(raw.reserve));
+  return { ...plan, confirmed: readConfirmed(raw.confirmed, tripPlanFilled(plan)) };
 }
 
 export function parseOneOffCost(raw: unknown): OneOffCost {

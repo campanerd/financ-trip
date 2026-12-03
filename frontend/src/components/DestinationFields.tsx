@@ -2,7 +2,7 @@ import { countForeignValues, type ForeignCurrency, withDestination } from '@fina
 import { useState } from 'preact/hooks';
 import { currencyInfo, foreignCurrencies } from '../currencies';
 import { messageOf } from '../id';
-import { appData, changeForeignCurrency, foreignCurrency, updateTrip } from '../state/store';
+import { appData, changeForeignCurrency, editTripPlan, foreignCurrency } from '../state/store';
 
 // Para onde vai e qual a moeda de lá. Trocar a moeda com valores já digitados pergunta
 // se eles são convertidos pela cotação de hoje ou mantêm os números.
@@ -17,7 +17,7 @@ export function DestinationFields() {
   const saveDestination = (text: string) => {
     setDestination(text);
     try {
-      updateTrip((trip) => withDestination(trip, text));
+      editTripPlan((trip) => withDestination(trip, text));
       setError(undefined);
     } catch (failure) {
       setError(messageOf(failure));

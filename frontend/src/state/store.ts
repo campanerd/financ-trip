@@ -4,11 +4,13 @@ import {
   assetGoal,
   combineTotals,
   confirmDue,
+  confirmPlan,
   convert,
   createPlannedEntry,
   createRecurringItem,
   createTransaction,
   type Currency,
+  type CurrencySwitch,
   dateInMonth,
   dismissDue,
   type DueItem,
@@ -38,6 +40,7 @@ import {
   tripFund,
   tripGoal,
   type TripPlan,
+  unconfirmPlan,
   tripStatus,
   upsertById,
   upsertTransaction,
@@ -141,6 +144,11 @@ export function updateTrip(change: (plan: TripPlan) => TripPlan): void {
   updateData((data) => ({ ...data, trip: change(data.trip) }));
 }
 
+// Mudança feita no cartão do plano da viagem: tira a confirmação, para a pessoa confirmar de novo
+export function editTripPlan(change: (plan: TripPlan) => TripPlan): void {
+  updateTrip((plan) => unconfirmPlan(change(plan)));
+}
+
 export function saveTripCost(cost: TripCost): void {
   updateTrip((plan) => ({ ...plan, monthlyCosts: upsertById(plan.monthlyCosts, cost) }));
 }
@@ -169,6 +177,11 @@ export function updateAsset(change: (plan: AssetPlan) => AssetPlan): void {
   updateData((data) => ({ ...data, asset: change(data.asset) }));
 }
 
+// Mudança feita no cartão do plano de um bem: tira a confirmação, para a pessoa confirmar de novo
+export function editAssetPlan(change: (plan: AssetPlan) => AssetPlan): void {
+  updateAsset((plan) => unconfirmPlan(change(plan)));
+}
+
 export function saveAssetExtraCost(cost: OneOffCost): void {
   updateAsset((plan) => ({ ...plan, extraCosts: upsertById(plan.extraCosts, cost) }));
 }
@@ -187,6 +200,20 @@ export function goalHasData(data: AppData): boolean {
   }
   const plan = data.asset;
   return plan.value !== undefined || plan.extraCosts.length > 0 || plan.reserve.kind !== 'none';
+}
+
+// A pessoa já confirmou o plano do tipo atual da meta?
+export function goalPlanConfirmed(data: AppData): boolean {
+  return data.goal.type === 'trip' ? data.trip.confirmed : data.asset.confirmed;
+}
+
+// Confirma o plano do tipo atual da meta
+export function confirmGoalPlan(): void {
+  updateData((data) =>
+    data.goal.type === 'trip'
+      ? { ...data, trip: confirmPlan(data.trip) }
+      : { ...data, asset: confirmPlan(data.asset) },
+  );
 }
 
 // ---- Cotação ----
@@ -222,17 +249,23 @@ export const currentRate = computed(() => {
 
 // Troca a moeda do destino. "convert": os valores na moeda antiga são convertidos pela cotação
 // de hoje das duas moedas; "keep": ficam com os mesmos números. Sem cotação, nada muda (erro).
+// A moeda do destino faz parte do plano da viagem: trocá-la pede para confirmar o plano de novo
 export async function changeForeignCurrency(
   next: ForeignCurrency,
   mode: 'convert' | 'keep',
 ): Promise<void> {
+  const switchAndUnconfirm = (data: AppData, currencySwitch: CurrencySwitch): AppData => {
+    const switched = switchForeignCurrency(data, next, currencySwitch);
+    return { ...switched, trip: unconfirmPlan(switched.trip) };
+  };
+
   if (mode === 'keep') {
-    updateData((data) => switchForeignCurrency(data, next, { kind: 'keep' }));
+    updateData((data) => switchAndUnconfirm(data, { kind: 'keep' }));
     return;
   }
   const from = (await rateService.getRate({ currency: foreignCurrency.value })).rate;
   const to = (await rateService.getRate({ currency: next })).rate;
-  updateData((data) => switchForeignCurrency(data, next, { kind: 'convert', from, to }));
+  updateData((data) => switchAndUnconfirm(data, { kind: 'convert', from, to }));
 }
 
 let fetching: ForeignCurrency | undefined;

@@ -11,6 +11,7 @@ import { AssetPlanCard } from '../components/AssetPlanCard';
 import { GoalTypePicker } from '../components/GoalTypePicker';
 import { Icon } from '../components/Icon';
 import { OneOffSheet } from '../components/OneOffSheet';
+import type { PlanCardProps } from '../components/PlanCardProps';
 import { ProgressRing } from '../components/ProgressRing';
 import { TransactionSheet } from '../components/TransactionSheet';
 import { TripCostSheet } from '../components/TripCostSheet';
@@ -22,7 +23,9 @@ import {
   assetOverview,
   formatDisplay,
   formatTotals,
+  confirmGoalPlan,
   goalOverview,
+  goalPlanConfirmed,
   goalType,
   today,
   totalsToDisplay,
@@ -87,14 +90,39 @@ function GoalHero() {
   );
 }
 
+const CONFIRM_PLAN_LABEL = 'Confirmar';
+
+// Onde fica e como fecha o cartão do plano. Antes de confirmado: aberto, no topo, porque é por ele
+// que se começa, e só fecha pelo botão Confirmar. Ao confirmar, recolhe e vai para o fim da tela,
+// deixando em cima o que se acompanha no dia a dia; daí em diante abre e fecha por Editar e Fechar.
+// Muda de lugar só ao abrir a tela ou ao fechar o plano, nunca enquanto a pessoa digita.
+function useGoalPlanCard(): { planAtEnd: boolean; planCardProps: PlanCardProps } {
+  const [planAtEnd, setPlanAtEnd] = useState(() => goalPlanConfirmed(appData.value));
+  const closeAndConfirmPlan = () => {
+    confirmGoalPlan();
+    setPlanAtEnd(true);
+  };
+
+  return {
+    planAtEnd,
+    planCardProps: {
+      startCollapsed: planAtEnd,
+      confirmLabel: goalPlanConfirmed(appData.value) ? undefined : CONFIRM_PLAN_LABEL,
+      onCollapse: closeAndConfirmPlan,
+    },
+  };
+}
+
 function TripSections() {
   const plan = appData.value.trip;
   const { goal } = tripOverview.value;
   const [editingCost, setEditingCost] = useState<TripCost | 'new' | null>(null);
+  const { planAtEnd, planCardProps } = useGoalPlanCard();
+  const planCard = <TripPlanCard {...planCardProps} />;
 
   return (
     <>
-      <TripPlanCard />
+      {!planAtEnd && planCard}
 
       <section class="card list-card rise" aria-label="Gastos por mês">
         <div class="card-head card-head-padded">
@@ -170,6 +198,8 @@ function TripSections() {
         </dl>
       </section>
 
+      {planAtEnd && planCard}
+
       {editingCost && (
         <TripCostSheet
           cost={editingCost === 'new' ? undefined : editingCost}
@@ -184,10 +214,12 @@ function AssetSections() {
   const labels = goalLabels[goalType.value];
   const plan = appData.value.asset;
   const goal = assetOverview.value;
+  const { planAtEnd, planCardProps } = useGoalPlanCard();
+  const planCard = <AssetPlanCard {...planCardProps} />;
 
   return (
     <>
-      <AssetPlanCard />
+      {!planAtEnd && planCard}
 
       <OneOffCard
         plan="asset"
@@ -221,6 +253,8 @@ function AssetSections() {
           </div>
         </dl>
       </section>
+
+      {planAtEnd && planCard}
     </>
   );
 }
