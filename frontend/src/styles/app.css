@@ -1012,6 +1012,11 @@ textarea {
   transition: stroke-dashoffset 900ms var(--ease);
 }
 
+/* A cor do anel muda junto com o progresso */
+.ring stop {
+  transition: stop-color 900ms var(--ease);
+}
+
 .ring-center {
   position: absolute;
   inset: 0;
