@@ -1,7 +1,7 @@
 import { GOAL_TYPES, type GoalType } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { goalLabels } from '../goalLabels';
-import { goalType, selectGoalType } from '../state/store';
+import { selectGoalType } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 
 const options: Choice<GoalType>[] = GOAL_TYPES.map((type) => ({
@@ -9,10 +9,9 @@ const options: Choice<GoalType>[] = GOAL_TYPES.map((type) => ({
   label: goalLabels[type].option,
 }));
 
-// Escolha do tipo da meta. Toda troca pede confirmação: cada tipo tem o seu plano, e o plano do tipo
-// de antes fica guardado para quando a pessoa escolher esse tipo de novo.
-export function GoalTypePicker() {
-  const current = goalType.value;
+// Troca do tipo da meta, em Ajustes, depois da primeira escolha. Toda troca pede confirmação: cada
+// tipo tem o seu plano, e o plano do tipo de antes fica guardado para quando a pessoa voltar a ele.
+export function GoalTypePicker({ current }: { current: GoalType }) {
   const [pending, setPending] = useState<GoalType>();
 
   const choose = (type: GoalType) => {

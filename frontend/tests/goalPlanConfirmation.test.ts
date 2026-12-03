@@ -23,7 +23,7 @@ const chooseCar = () => updateData((data) => ({ ...data, goal: withGoalType(data
 
 describe('confirmation of the goal plan', () => {
   beforeEach(() => {
-    updateData(() => emptyAppData());
+    updateData(() => ({ ...emptyAppData(), goal: { type: 'trip' } }));
   });
 
   it('is not confirmed just because something was filled in', () => {

@@ -13,6 +13,7 @@ describe('GoalPage', () => {
     // Tudo em euros e sem cotação: as contas ficam exatas
     updateData(() => ({
       ...emptyAppData(),
+      goal: { type: 'trip' },
       settings: withDisplayCurrency(emptyAppData().settings, 'EUR'),
     }));
     rateState.value = { loading: false };

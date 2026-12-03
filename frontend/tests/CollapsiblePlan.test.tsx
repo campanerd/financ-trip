@@ -30,7 +30,7 @@ const chooseCar = () => updateData((data) => ({ ...data, goal: withGoalType(data
 
 describe('plan card of the goal', () => {
   beforeEach(() => {
-    updateData(() => emptyAppData());
+    updateData(() => ({ ...emptyAppData(), goal: { type: 'trip' } }));
     rateState.value = { loading: false };
   });
 

@@ -7,6 +7,7 @@ import {
   withFeePercent,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
+import { GoalTypePicker } from '../components/GoalTypePicker';
 import { Icon } from '../components/Icon';
 import { exportBackupFile } from '../backup';
 import { currencyInfo } from '../currencies';
@@ -14,9 +15,11 @@ import { isInstalled } from '../device';
 import { formatRate, formatShortDate } from '../format';
 import { messageOf } from '../id';
 import { storageIsPersistent } from '../state/services';
-import { appData, currentRate, foreignCurrency, updateData } from '../state/store';
+import { appData, currentRate, foreignCurrency, goalType, updateData } from '../state/store';
 
 export function SettingsPage() {
+  const type = goalType.value;
+
   return (
     <>
       {!storageIsPersistent && (
@@ -27,6 +30,8 @@ export function SettingsPage() {
           </p>
         </section>
       )}
+      {/* Trocar o tipo da meta fica aqui, depois da primeira escolha na aba da meta */}
+      {type !== 'unchosen' && <GoalTypePicker current={type} />}
       <FeeCard />
       <BackupCard />
       <InstallCard />

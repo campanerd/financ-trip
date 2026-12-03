@@ -12,11 +12,15 @@ export const GOAL_TYPES = ['trip', ...ASSET_GOAL_TYPES] as const;
 export type GoalType = (typeof GOAL_TYPES)[number];
 
 export type Goal = {
-  readonly type: GoalType;
+  // Vazio enquanto a pessoa ainda não escolheu para que está juntando dinheiro
+  readonly type?: GoalType;
 };
 
-// Quem já usava o app antes dos tipos de meta estava sempre planejando a viagem
-export const defaultGoal: Goal = { type: 'trip' };
+// Meta nova: sem tipo, até a pessoa escolher
+export const defaultGoal: Goal = {};
+
+// Quem já usava o app antes da escolha do tipo existir estava planejando uma viagem
+export const legacyGoal: Goal = { type: 'trip' };
 
 export function isGoalType(value: unknown): value is GoalType {
   return typeof value === 'string' && (GOAL_TYPES as readonly string[]).includes(value);
@@ -29,9 +33,10 @@ export function withGoalType(goal: Goal, type: GoalType): Goal {
   return { ...goal, type };
 }
 
-export function parseGoal(raw: unknown): Goal {
+// `whenMissing`: a meta usada quando os dados não dizem o tipo
+export function parseGoal(raw: unknown, whenMissing: Goal = defaultGoal): Goal {
   if (!isRecord(raw) || raw.type === undefined) {
-    return defaultGoal;
+    return whenMissing;
   }
   if (!isGoalType(raw.type)) {
     throw new DomainError('Tipo de meta inválido.');

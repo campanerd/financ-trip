@@ -11,7 +11,7 @@ import {
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { AssetPlanCard } from '../components/AssetPlanCard';
-import { GoalTypePicker } from '../components/GoalTypePicker';
+import { GoalTypeChoice } from '../components/GoalTypeChoice';
 import { Icon } from '../components/Icon';
 import { OneOffSheet } from '../components/OneOffSheet';
 import type { PlanCardProps } from '../components/PlanCardProps';
@@ -34,13 +34,17 @@ import {
   tripOverview,
 } from '../state/store';
 
-// A tela da meta: o topo é igual para qualquer tipo, e o plano muda com o tipo escolhido
+// A tela da meta: antes de tudo, a escolha do tipo. Depois, o topo é igual para qualquer tipo e o
+// plano muda com o tipo escolhido (trocar o tipo fica em Ajustes).
 export function GoalPage() {
+  const type = goalType.value;
+  if (type === 'unchosen') {
+    return <GoalTypeChoice />;
+  }
   return (
     <>
       <GoalHero />
-      <GoalTypePicker />
-      <GoalSections type={goalType.value} />
+      <GoalSections type={type} />
     </>
   );
 }
