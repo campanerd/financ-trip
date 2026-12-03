@@ -9,11 +9,11 @@ import { DomainError } from '../../../src/shared/domain-error';
 import { dataFromVersion1 } from '../../fixtures/data-from-version-1';
 
 describe('parseAppData', () => {
-  it('starts with a trip goal and an empty plan for each asset type', () => {
+  it('starts without a goal type and with an empty plan for each asset type', () => {
     const data = emptyAppData();
 
     expect(data.version).toBe(APP_DATA_VERSION);
-    expect(data.goal).toEqual({ type: 'trip' });
+    expect(data.goal).toEqual({});
     expect(data.assets.car.value).toBeUndefined();
     expect(data.assets.property.value).toBeUndefined();
     expect(data.assets.other.value).toBeUndefined();
@@ -72,6 +72,15 @@ describe('parseAppData', () => {
       expect(plan.reserve).toEqual({ kind: 'percent', percent: 10 });
       expect(plan.confirmed).toBe(true);
     }
+  });
+
+  it('keeps a trip for data saved before the goal type could be left unchosen', () => {
+    expect(parseAppData({ version: 6 }).goal).toEqual({ type: 'trip' });
+    expect(parseAppData({ version: 6, goal: { type: 'car' } }).goal).toEqual({ type: 'car' });
+  });
+
+  it('keeps the goal without a type once the type can be left unchosen', () => {
+    expect(parseAppData({ version: APP_DATA_VERSION, goal: {} }).goal).toEqual({});
   });
 
   it('rejects an unknown goal type instead of silently changing it', () => {

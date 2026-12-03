@@ -1,4 +1,4 @@
-import { emptyAppData } from '@financ-trip/backend';
+import { emptyAppData, GOAL_TYPES } from '@financ-trip/backend';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { selectGoalType, updateData } from '../src/state/store';
 import { followGoalTheme, statusBarColors } from '../src/theme';
@@ -17,7 +17,7 @@ describe('color of each goal type', () => {
   let dark: HTMLMetaElement;
 
   beforeEach(() => {
-    updateData(() => emptyAppData());
+    updateData(() => ({ ...emptyAppData(), goal: { type: 'trip' } }));
     light = meta('(prefers-color-scheme: light)');
     dark = meta('(prefers-color-scheme: dark)');
     stop = followGoalTheme();
@@ -45,8 +45,12 @@ describe('color of each goal type', () => {
   });
 
   it('gives each goal type a color of its own', () => {
-    const colors = Object.values(statusBarColors).map((color) => color.light);
+    const colors = GOAL_TYPES.map((type) => statusBarColors[type].light);
 
     expect(new Set(colors).size).toBe(colors.length);
+  });
+
+  it('keeps the usual blue while no goal type was chosen', () => {
+    expect(statusBarColors.unchosen).toEqual(statusBarColors.trip);
   });
 });

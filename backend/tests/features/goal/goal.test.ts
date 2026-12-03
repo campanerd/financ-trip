@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultGoal,
   GOAL_TYPES,
+  legacyGoal,
   isGoalType,
   parseGoal,
   withGoalType,
@@ -13,8 +14,8 @@ describe('goal', () => {
     expect(GOAL_TYPES).toEqual(['trip', 'car', 'property', 'other']);
   });
 
-  it('starts as a trip, which is what everyone planned before goal types existed', () => {
-    expect(defaultGoal).toEqual({ type: 'trip' });
+  it('starts without a type, until the person chooses one', () => {
+    expect(defaultGoal).toEqual({});
   });
 
   it('recognizes only valid types', () => {
@@ -33,9 +34,14 @@ describe('goal', () => {
 });
 
 describe('parseGoal', () => {
-  it('falls back to a trip when there is no goal (data saved by the first version)', () => {
-    expect(parseGoal(undefined)).toEqual({ type: 'trip' });
-    expect(parseGoal({})).toEqual({ type: 'trip' });
+  it('has no type when none was saved', () => {
+    expect(parseGoal(undefined)).toEqual({});
+    expect(parseGoal({})).toEqual({});
+  });
+
+  it('uses the given goal when none was saved (old data is a trip)', () => {
+    expect(parseGoal(undefined, legacyGoal)).toEqual({ type: 'trip' });
+    expect(parseGoal({ type: 'car' }, legacyGoal)).toEqual({ type: 'car' });
   });
 
   it('reads a stored type', () => {

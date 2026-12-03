@@ -28,6 +28,7 @@ describe('SummaryPage', () => {
   beforeEach(() => {
     updateData(() => ({
       ...emptyAppData(),
+      goal: { type: 'trip' },
       settings: withDisplayCurrency(emptyAppData().settings, 'EUR'),
     }));
     rateState.value = { loading: false };

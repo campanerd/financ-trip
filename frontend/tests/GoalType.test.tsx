@@ -1,6 +1,7 @@
 import { emptyAppData, money, withDisplayCurrency } from '@financ-trip/backend';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GoalTypePicker } from '../src/components/GoalTypePicker';
 import { TabBar } from '../src/components/TabBar';
 import { GoalPage } from '../src/pages/GoalPage';
 import { MonthPage } from '../src/pages/MonthPage';
@@ -14,6 +15,17 @@ import {
   tripOverview,
   updateData,
 } from '../src/state/store';
+
+// A troca do tipo fica em Ajustes; aqui ela vem junto da tela da meta para testar as duas juntas
+function GoalScreens() {
+  const type = goalType.value;
+  return (
+    <>
+      {type !== 'unchosen' && <GoalTypePicker current={type} />}
+      <GoalPage />
+    </>
+  );
+}
 
 const fill = (label: string, value: string) =>
   fireEvent.input(screen.getByLabelText(label), { target: { value } });
@@ -29,6 +41,7 @@ describe('goal type', () => {
     // Tudo em euros e sem cotação: as contas ficam exatas
     updateData(() => ({
       ...emptyAppData(),
+      goal: { type: 'trip' },
       settings: withDisplayCurrency(emptyAppData().settings, 'EUR'),
     }));
     rateState.value = { loading: false };
@@ -37,7 +50,7 @@ describe('goal type', () => {
   afterEach(cleanup);
 
   it('starts as a trip and offers the four types', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
 
     const picker = within(screen.getByRole('group', { name: 'Tipo de meta' }));
     expect(picker.getByRole('button', { name: 'Viagem' }).getAttribute('aria-pressed')).toBe(
@@ -49,7 +62,7 @@ describe('goal type', () => {
   });
 
   it('asks before switching even while nothing was filled in', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
 
     choose('Carro');
 
@@ -66,7 +79,7 @@ describe('goal type', () => {
   });
 
   it('follows the type in the texts of each goal', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
 
     switchTo('Imóvel');
     expect(screen.getByLabelText('Valor do imóvel')).toBeTruthy();
@@ -78,7 +91,7 @@ describe('goal type', () => {
   });
 
   it('asks before leaving a trip plan that has data, and keeps that plan', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
     fireEvent.click(within(screen.getByLabelText('Gastos únicos')).getByText('Gasto'));
     fill('Nome', 'Seguro');
     fill('Valor', '100000');
@@ -103,7 +116,7 @@ describe('goal type', () => {
   });
 
   it('stays on the current type when the change is cancelled', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
     fireEvent.click(within(screen.getByLabelText('Gastos únicos')).getByText('Gasto'));
     fill('Nome', 'Seguro');
     fill('Valor', '100000');
@@ -117,7 +130,7 @@ describe('goal type', () => {
   });
 
   it('keeps a plan of its own for each asset type', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
     switchTo('Carro');
     fill('Valor do carro', '5000000');
 
@@ -138,7 +151,7 @@ describe('goal type', () => {
   });
 
   it('builds a car goal from the value, paid in full', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
     switchTo('Carro');
 
     fill('Valor do carro', '8000000');
@@ -148,7 +161,7 @@ describe('goal type', () => {
   });
 
   it('asks only for the down payment when paying with an entry', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
     switchTo('Carro');
     fill('Valor do carro', '8000000');
 
@@ -161,7 +174,7 @@ describe('goal type', () => {
   });
 
   it('goes back to paying in full', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
     switchTo('Carro');
     fill('Valor do carro', '8000000');
     choose('Com entrada');
@@ -174,7 +187,7 @@ describe('goal type', () => {
   });
 
   it('shows an error for an entry out of range and keeps the last valid one', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
     switchTo('Carro');
     fill('Valor do carro', '8000000');
     choose('Com entrada');
@@ -187,7 +200,7 @@ describe('goal type', () => {
   });
 
   it('clears the value of the asset when the field is emptied', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
     switchTo('Carro');
     fill('Valor do carro', '8000000');
 
@@ -198,7 +211,7 @@ describe('goal type', () => {
   });
 
   it('fills the ring with what was saved toward the asset', () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
     switchTo('Carro');
     fill('Valor do carro', '8000000');
     saveTransaction({
@@ -216,6 +229,7 @@ describe('asset extras and reserve', () => {
   beforeEach(() => {
     updateData(() => ({
       ...emptyAppData(),
+      goal: { type: 'trip' },
       settings: withDisplayCurrency(emptyAppData().settings, 'EUR'),
     }));
     rateState.value = { loading: false };
@@ -224,7 +238,7 @@ describe('asset extras and reserve', () => {
   afterEach(cleanup);
 
   const startCar = () => {
-    render(<GoalPage />);
+    render(<GoalScreens />);
     switchTo('Carro');
     fill('Valor do carro', '8000000');
   };
@@ -307,6 +321,39 @@ describe('asset extras and reserve', () => {
   });
 });
 
+describe('first choice of the goal type', () => {
+  beforeEach(() => {
+    updateData(() => emptyAppData());
+    rateState.value = { loading: false };
+  });
+
+  afterEach(cleanup);
+
+  it('shows only the choice of the type until one is chosen', () => {
+    render(<GoalPage />);
+
+    expect(screen.getByRole('heading', { name: 'Qual é a sua meta?' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Tipo de meta' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Plano da viagem' })).toBeNull();
+  });
+
+  it('chooses the type right away, without asking, and opens its plan', () => {
+    render(<GoalPage />);
+
+    choose('Carro');
+
+    expect(goalType.value).toBe('car');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByLabelText('Valor do carro')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Qual é a sua meta?' })).toBeNull();
+  });
+
+  it('has no goal to reach before the type is chosen', () => {
+    expect(goalOverview.value.total).toEqual({});
+    expect(goalOverview.value.status?.goal.cents ?? 0).toBe(0);
+  });
+});
+
 describe('tab bar', () => {
   beforeEach(() => {
     updateData(() => emptyAppData());
@@ -315,6 +362,11 @@ describe('tab bar', () => {
   afterEach(cleanup);
 
   it('names the goal tab after the chosen type', () => {
+    render(<TabBar active="summary" />);
+    expect(screen.getByText('Meta')).toBeTruthy();
+
+    updateData((data) => ({ ...data, goal: { type: 'trip' } }));
+    cleanup();
     render(<TabBar active="summary" />);
     expect(screen.getByText('Viagem')).toBeTruthy();
 
