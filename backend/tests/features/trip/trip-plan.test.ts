@@ -24,6 +24,7 @@ describe('trip plan settings', () => {
       monthlyCosts: [],
       oneOffCosts: [],
       reserve: { kind: 'none' },
+      confirmed: false,
     });
   });
 

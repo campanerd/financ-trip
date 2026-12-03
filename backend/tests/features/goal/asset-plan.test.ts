@@ -18,6 +18,7 @@ describe('asset plan', () => {
       payment: { kind: 'full' },
       extraCosts: [],
       reserve: { kind: 'none' },
+      confirmed: false,
     });
   });
 
