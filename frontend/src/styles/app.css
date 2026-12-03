@@ -681,6 +681,34 @@ textarea {
   font-weight: 700;
 }
 
+/* Primeira escolha do tipo da meta: os quatro tipos em botões grandes, dois por linha */
+.goal-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.goal-choice-option {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 8px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  cursor: pointer;
+  transition: transform 140ms var(--ease);
+}
+
+.goal-choice-option:active {
+  transform: scale(0.97);
+}
+
 .choice-row {
   display: grid;
   grid-auto-columns: 1fr;
