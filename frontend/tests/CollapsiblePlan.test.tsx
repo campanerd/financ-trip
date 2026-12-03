@@ -123,6 +123,6 @@ describe('plan card of the goal', () => {
 
     expect(screen.getByText(/50\.000,00 · à vista/)).toBeTruthy();
     expect(planIsAtEnd('Plano da meta')).toBe(true);
-    expect(appData.value.asset.confirmed).toBe(true);
+    expect(appData.value.assets.car.confirmed).toBe(true);
   });
 });

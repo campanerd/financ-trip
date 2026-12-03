@@ -57,7 +57,7 @@ describe('SummaryPage', () => {
     updateData((data) => ({
       ...data,
       goal: { type: 'car' },
-      asset: withAssetValue(defaultAssetPlan, money(4000000, 'EUR')),
+      assets: { ...data.assets, car: withAssetValue(defaultAssetPlan, money(4000000, 'EUR')) },
     }));
     render(<SummaryPage />);
 

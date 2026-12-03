@@ -9,12 +9,14 @@ import { DomainError } from '../../../src/shared/domain-error';
 import { dataFromVersion1 } from '../../fixtures/data-from-version-1';
 
 describe('parseAppData', () => {
-  it('starts with a trip goal and an empty asset plan', () => {
+  it('starts with a trip goal and an empty plan for each asset type', () => {
     const data = emptyAppData();
 
     expect(data.version).toBe(APP_DATA_VERSION);
     expect(data.goal).toEqual({ type: 'trip' });
-    expect(data.asset.value).toBeUndefined();
+    expect(data.assets.car.value).toBeUndefined();
+    expect(data.assets.property.value).toBeUndefined();
+    expect(data.assets.other.value).toBeUndefined();
   });
 
   it('turns data from the first version into a trip goal without losing anything', () => {
@@ -32,21 +34,44 @@ describe('parseAppData', () => {
     expect(data.trip.monthlyCosts[0].name).toBe('Aluguel');
     expect(data.trip.oneOffCosts[0].amount.cents).toBe(80000);
     expect(data.trip.reserve).toEqual({ kind: 'percent', percent: 10 });
-    expect(data.asset).toEqual(emptyAppData().asset);
+    expect(data.assets).toEqual(emptyAppData().assets);
   });
 
-  it('reads a stored goal and asset plan', () => {
+  it('reads a stored goal and a plan for each asset type', () => {
     const data = parseAppData({
       goal: { type: 'car' },
-      asset: {
-        value: { cents: 8000000, currency: 'BRL' },
-        payment: { kind: 'down', percent: 30 },
+      assets: {
+        car: {
+          value: { cents: 8000000, currency: 'BRL' },
+          payment: { kind: 'down', percent: 30 },
+        },
+        property: { value: { cents: 50000000, currency: 'BRL' } },
       },
     });
 
     expect(data.goal.type).toBe('car');
-    expect(data.asset.value).toEqual({ cents: 8000000, currency: 'BRL' });
-    expect(data.asset.payment).toEqual({ kind: 'down', percent: 30 });
+    expect(data.assets.car.value).toEqual({ cents: 8000000, currency: 'BRL' });
+    expect(data.assets.car.payment).toEqual({ kind: 'down', percent: 30 });
+    expect(data.assets.property.value).toEqual({ cents: 50000000, currency: 'BRL' });
+    expect(data.assets.other.value).toBeUndefined();
+  });
+
+  it('copies the plan that car, property and other used to share into each of them', () => {
+    const data = parseAppData({
+      version: 5,
+      goal: { type: 'property' },
+      asset: {
+        value: { cents: 8000000, currency: 'BRL' },
+        reserve: { kind: 'percent', percent: 10 },
+        confirmed: true,
+      },
+    });
+
+    for (const plan of [data.assets.car, data.assets.property, data.assets.other]) {
+      expect(plan.value).toEqual({ cents: 8000000, currency: 'BRL' });
+      expect(plan.reserve).toEqual({ kind: 'percent', percent: 10 });
+      expect(plan.confirmed).toBe(true);
+    }
   });
 
   it('rejects an unknown goal type instead of silently changing it', () => {

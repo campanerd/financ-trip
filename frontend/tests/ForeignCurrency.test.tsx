@@ -102,7 +102,7 @@ describe('destination of the trip', () => {
   const withEuroValue = () =>
     updateData((data) => ({
       ...data,
-      asset: withAssetValue(defaultAssetPlan, money(10000, 'EUR')),
+      assets: { ...data.assets, car: withAssetValue(defaultAssetPlan, money(10000, 'EUR')) },
     }));
   const currencies = () => within(screen.getByRole('group', { name: 'Moeda do destino' }));
 
@@ -156,7 +156,7 @@ describe('destination of the trip', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Manter os números' }));
 
     await waitFor(() => expect(appData.value.settings.foreignCurrency).toBe('GBP'));
-    expect(appData.value.asset.value).toEqual(money(10000, 'GBP'));
+    expect(appData.value.assets.car.value).toEqual(money(10000, 'GBP'));
   });
 
   it('converts by the rates of today', async () => {
@@ -171,7 +171,7 @@ describe('destination of the trip', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Converter pela cotação de hoje' }));
 
     await waitFor(() => expect(appData.value.settings.foreignCurrency).toBe('USD'));
-    expect(appData.value.asset.value).toEqual(money(12000, 'USD'));
+    expect(appData.value.assets.car.value).toEqual(money(12000, 'USD'));
   });
 
   it('changes nothing when the rate cannot be fetched', async () => {
@@ -184,6 +184,6 @@ describe('destination of the trip', () => {
 
     expect(await screen.findByText(/Não deu para buscar a cotação/)).toBeTruthy();
     expect(appData.value.settings.foreignCurrency).toBe('EUR');
-    expect(appData.value.asset.value).toEqual(money(10000, 'EUR'));
+    expect(appData.value.assets.car.value).toEqual(money(10000, 'EUR'));
   });
 });

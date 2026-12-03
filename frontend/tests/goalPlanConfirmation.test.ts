@@ -36,7 +36,7 @@ describe('confirmation of the goal plan', () => {
     chooseCar();
     confirmGoalPlan();
 
-    expect(appData.value.asset.confirmed).toBe(true);
+    expect(appData.value.assets.car.confirmed).toBe(true);
     expect(appData.value.trip.confirmed).toBe(false);
     expect(goalPlanConfirmed(appData.value)).toBe(true);
   });
