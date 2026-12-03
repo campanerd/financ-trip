@@ -634,6 +634,7 @@ textarea {
 
 .input {
   width: 100%;
+  min-width: 0;
   min-height: 50px;
   padding: 12px 14px;
   border: 1px solid var(--border);
@@ -921,10 +922,17 @@ textarea {
   gap: 8px;
 }
 
+/* Dois campos lado a lado quando cabem, um embaixo do outro em tela estreita (celular).
+   Cada coluna precisa de 180px para mostrar uma data inteira; "min(100%, ...)" e "min-width: 0"
+   impedem que campos de data e mês, com largura mínima grande, empurrem a folha para fora da tela. */
 .field-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 10px;
+}
+
+.field-pair > * {
+  min-width: 0;
 }
 
 /* Viagem: cartão principal em degradê com o anel da meta */
@@ -1376,9 +1384,11 @@ textarea {
   color: var(--text-muted);
 }
 
-/* Entrada suave dos cartões, desligada com "reduzir movimento" */
+/* Entrada suave dos cartões, desligada com "reduzir movimento".
+   "backwards" e não "both": ao terminar, o cartão fica sem transformação. Com uma transformação
+   mantida, tudo que é fixo dentro dele (como uma folha de baixo) ficaria preso ao cartão. */
 .rise {
-  animation: rise 420ms var(--ease) both;
+  animation: rise 420ms var(--ease) backwards;
 }
 
 @keyframes rise {
