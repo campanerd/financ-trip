@@ -91,4 +91,40 @@ describe('plan card of the goal', () => {
     expect(screen.getByText(/50\.000,00 · à vista/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Editar' })).toBeTruthy();
   });
+
+  it('counts a trip with only a destination as configured', () => {
+    updateData((data) => ({ ...data, trip: withDestination(data.trip, 'Testal') }));
+    render(<GoalPage />);
+
+    expect(screen.getByText('Testal · € · 6 meses')).toBeTruthy();
+    expect(comesBefore(planCard('Como a meta é calculada'), planCard('Plano da viagem'))).toBe(
+      true,
+    );
+  });
+
+  it('moves the plan to the end, collapsed, when it is closed', () => {
+    render(<GoalPage />);
+
+    fireEvent.input(screen.getByLabelText('Destino (opcional)'), { target: { value: 'Testal' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+
+    expect(screen.getByText('Testal · € · 6 meses')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeTruthy();
+    expect(comesBefore(planCard('Como a meta é calculada'), planCard('Plano da viagem'))).toBe(
+      true,
+    );
+  });
+
+  it('stays at the end when it is opened and closed again', () => {
+    configureTrip();
+    render(<GoalPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeTruthy();
+    expect(comesBefore(planCard('Como a meta é calculada'), planCard('Plano da viagem'))).toBe(
+      true,
+    );
+  });
 });
