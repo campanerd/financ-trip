@@ -24,6 +24,18 @@ describe('AppDataRepository', () => {
     expect(new AppDataRepository(store, clock).load()).toEqual(data);
   });
 
+  it('tells whether anything was saved on this device yet', () => {
+    const store = new MemoryStore();
+    const repository = new AppDataRepository(store, clock);
+    repository.load();
+
+    expect(repository.hasSavedData()).toBe(false);
+
+    repository.save(emptyAppData());
+
+    expect(repository.hasSavedData()).toBe(true);
+  });
+
   describe('data saved by an earlier version', () => {
     const oldText = JSON.stringify(dataFromVersion1);
     const storeWith = (text: string) => {
