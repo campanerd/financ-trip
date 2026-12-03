@@ -1,7 +1,7 @@
 import { GOAL_TYPES, type GoalType } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { goalLabels } from '../goalLabels';
-import { appData, goalHasData, goalType, selectGoalType } from '../state/store';
+import { goalType, selectGoalType } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 
 const options: Choice<GoalType>[] = GOAL_TYPES.map((type) => ({
@@ -9,11 +9,8 @@ const options: Choice<GoalType>[] = GOAL_TYPES.map((type) => ({
   label: goalLabels[type].option,
 }));
 
-// Viagem tem um plano próprio; carro, imóvel e outra dividem o plano de bem
-const hasOwnPlan = (type: GoalType) => type === 'trip';
-
-// Escolha do tipo da meta. Trocar entre a viagem e um bem pede confirmação (o plano do outro
-// lado fica guardado), mas só quando já existe algo preenchido.
+// Escolha do tipo da meta. Toda troca pede confirmação: cada tipo tem o seu plano, e o plano do tipo
+// de antes fica guardado para quando a pessoa escolher esse tipo de novo.
 export function GoalTypePicker() {
   const current = goalType.value;
   const [pending, setPending] = useState<GoalType>();
@@ -23,13 +20,7 @@ export function GoalTypePicker() {
       setPending(undefined);
       return;
     }
-    const switchesPlan = hasOwnPlan(type) !== hasOwnPlan(current);
-    if (switchesPlan && goalHasData(appData.value)) {
-      setPending(type);
-      return;
-    }
-    selectGoalType(type);
-    setPending(undefined);
+    setPending(type);
   };
 
   const confirm = () => {
