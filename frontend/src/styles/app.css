@@ -211,6 +211,14 @@ textarea {
   margin: 0;
 }
 
+/* Resumo de uma linha de um cartão recolhido (ex.: o plano da meta) */
+.collapsible-summary {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 .icon-button {
   display: grid;
   place-items: center;
