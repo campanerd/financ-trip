@@ -48,6 +48,12 @@ export class AppDataRepository {
     this.store.setItem(DATA_KEY, JSON.stringify(data));
   }
 
+  // Se o app já guardou dados neste aparelho: o app só grava depois da primeira mudança, então
+  // quem acabou de instalar ainda não tem nada guardado
+  hasSavedData(): boolean {
+    return this.store.getItem(DATA_KEY) !== null;
+  }
+
   // Guarda uma cópia dos dados antigos (só a primeira, que é a original) e então grava os atualizados.
   // Se não der para guardar a cópia, os dados antigos continuam onde estavam e a atualização
   // é tentada de novo na próxima abertura; o app segue funcionando com os dados já lidos.

@@ -624,6 +624,190 @@ textarea {
   }
 }
 
+/* Carta de novidades: a folha vira uma carta antiga, com papel envelhecido, letra de livro,
+   assinatura à mão e lacre de cera. Compacta, para caber inteira na tela do iPhone sem rolar.
+   As cores são as do papel, nos temas claro e escuro. */
+.letter {
+  --paper: #f4e8cb;
+  --paper-shade: rgb(128 88 38 / 0.3);
+  --ink: #3b2a19;
+  --ink-soft: #6e5434;
+  --ink-pen: #1f2d5c;
+  --wax: #8f1d1d;
+  --font-serif:
+    'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif', serif;
+  --font-script: 'Snell Roundhand', 'Apple Chancery', 'Segoe Script', 'Brush Script MT', cursive;
+
+  padding: 8px 14px calc(env(safe-area-inset-bottom) + 14px);
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+  background:
+    radial-gradient(130% 70% at 50% 0%, rgb(255 251 240 / 0.6), transparent 65%),
+    radial-gradient(160% 110% at 50% 40%, transparent 55%, var(--paper-shade)), var(--paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Papel um pouco mais apagado, para não ofuscar no escuro */
+  .letter {
+    --paper: #e2d2ac;
+  }
+}
+
+.letter .sheet-grabber {
+  margin-bottom: 8px;
+  background: var(--ink-soft);
+}
+
+.letter-paper {
+  position: relative;
+  padding: 14px 16px 24px;
+  border: 1px solid rgb(110 84 52 / 0.4);
+  border-radius: 6px;
+  outline: 1px solid rgb(110 84 52 / 0.22);
+  outline-offset: -5px;
+}
+
+.letter-date {
+  font-size: 13px;
+  font-style: italic;
+  text-align: right;
+  color: var(--ink-soft);
+}
+
+.letter-title {
+  margin-top: 2px;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant: small-caps;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Floreio entre duas linhas, embaixo do título */
+.letter-ornament {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 56%;
+  margin: 2px auto 8px;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.letter-ornament::before,
+.letter-ornament::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.letter-greeting {
+  font-style: italic;
+}
+
+.letter-text {
+  margin-top: 6px;
+  text-indent: 1.2em;
+  text-wrap: pretty;
+}
+
+/* Letra capitular no primeiro parágrafo, como nas cartas de antigamente */
+.letter-greeting + .letter-text {
+  text-indent: 0;
+}
+
+.letter-greeting + .letter-text::first-letter {
+  float: left;
+  padding: 4px 5px 0 0;
+  font-size: 2.85em;
+  font-weight: 600;
+  line-height: 0.8;
+  color: var(--wax);
+}
+
+.letter-list {
+  display: grid;
+  gap: 1px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.letter-list li {
+  position: relative;
+  padding-left: 20px;
+}
+
+.letter-list li::before {
+  content: '❧';
+  position: absolute;
+  top: 0;
+  left: 1px;
+  color: var(--wax);
+}
+
+.letter-signature {
+  margin-top: 8px;
+  line-height: 1.25;
+  text-align: right;
+}
+
+.letter-name {
+  display: block;
+  font-family: var(--font-script);
+  font-size: clamp(22px, 7vw, 26px);
+  line-height: 1.2;
+  color: var(--ink-pen);
+}
+
+.letter-role {
+  display: block;
+  font-size: 13px;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+/* Lacre de cera com a inicial na borda de baixo da carta, meio torto, como carimbado à mão */
+.letter-seal {
+  position: absolute;
+  bottom: -20px;
+  left: 14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 700;
+  color: rgb(255 226 214 / 0.82);
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.35);
+  background: radial-gradient(circle at 35% 30%, #c8443a, var(--wax) 55%, #5a0d0d);
+  box-shadow:
+    0 2px 5px rgb(60 10 10 / 0.45),
+    inset 0 0 0 3px rgb(0 0 0 / 0.12),
+    inset 0 -3px 6px rgb(0 0 0 / 0.3);
+  transform: rotate(-12deg);
+}
+
+.letter-button {
+  width: 100%;
+  margin-top: 30px;
+  font-family: var(--font-serif);
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  color: var(--paper);
+  background: linear-gradient(150deg, #5c3f24, #3a2614);
+  box-shadow: 0 10px 24px rgb(58 38 20 / 0.35);
+}
+
 /* Formulários */
 .form {
   display: grid;
