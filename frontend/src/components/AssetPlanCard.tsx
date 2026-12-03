@@ -10,6 +10,7 @@ import {
 import { useState } from 'preact/hooks';
 import { goalLabels } from '../goalLabels';
 import { messageOf } from '../id';
+import { describeAssetPlan } from '../planSummary';
 import {
   appData,
   assetOverview,
@@ -19,6 +20,7 @@ import {
   updateAsset,
 } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
+import { CollapsibleCard } from './CollapsibleCard';
 import { MoneyField } from './MoneyField';
 import { ReserveField } from './ReserveField';
 
@@ -30,8 +32,8 @@ const paymentKinds: Choice<PaymentKind>[] = [
 ];
 
 // Plano de carro, imóvel ou outra meta: quanto custa, como vai ser pago e a reserva.
-// Os custos extras ficam numa lista própria, logo abaixo.
-export function AssetPlanCard() {
+// Os custos extras ficam numa lista própria. Com o plano já configurado, abre recolhido.
+export function AssetPlanCard({ startCollapsed }: { startCollapsed: boolean }) {
   const labels = goalLabels[goalType.value];
   const plan = appData.value.asset;
   const [amount, setAmount] = useState(plan.value ? amountToInput(plan.value.cents) : '');
@@ -79,9 +81,12 @@ export function AssetPlanCard() {
   const { assetCost } = assetOverview.value;
 
   return (
-    <section class="card rise" aria-label="Plano da meta">
-      <h2 class="card-title">Plano</h2>
-
+    <CollapsibleCard
+      label="Plano da meta"
+      title="Plano"
+      summary={describeAssetPlan(plan)}
+      startCollapsed={startCollapsed}
+    >
       <MoneyField
         id="asset-value"
         label={labels.valueLabel}
@@ -142,6 +147,6 @@ export function AssetPlanCard() {
         reserve={plan.reserve}
         onChange={(reserve) => updateAsset((current) => withReserve(current, reserve))}
       />
-    </section>
+    </CollapsibleCard>
   );
 }

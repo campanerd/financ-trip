@@ -1,19 +1,25 @@
 import { MAX_TRIP_MONTHS, withDepartureMonth, withMonths, withReserve } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { messageOf } from '../id';
+import { describeTripPlan } from '../planSummary';
 import { appData, foreignCurrency, updateTrip } from '../state/store';
+import { CollapsibleCard } from './CollapsibleCard';
 import { DestinationFields } from './DestinationFields';
 import { ReserveField } from './ReserveField';
 
 // Para onde vai, quantos meses, quando vai e a reserva de emergência. Cada mudança salva na hora.
-export function TripPlanCard() {
+// Com o plano já configurado, abre recolhido, mostrando só o resumo.
+export function TripPlanCard({ startCollapsed }: { startCollapsed: boolean }) {
   const plan = appData.value.trip;
   const [error, setError] = useState<string>();
 
   return (
-    <section class="card rise" aria-label="Plano da viagem">
-      <h2 class="card-title">Plano</h2>
-
+    <CollapsibleCard
+      label="Plano da viagem"
+      title="Plano"
+      summary={describeTripPlan(plan, foreignCurrency.value)}
+      startCollapsed={startCollapsed}
+    >
       <DestinationFields />
 
       <div class="setting-row setting-block">
@@ -80,6 +86,6 @@ export function TripPlanCard() {
         reserve={plan.reserve}
         onChange={(reserve) => updateTrip((current) => withReserve(current, reserve))}
       />
-    </section>
+    </CollapsibleCard>
   );
 }

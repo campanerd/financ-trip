@@ -22,6 +22,7 @@ import {
   assetOverview,
   formatDisplay,
   formatTotals,
+  goalHasData,
   goalOverview,
   goalType,
   today,
@@ -87,14 +88,25 @@ function GoalHero() {
   );
 }
 
+// O plano já tinha algo preenchido quando a tela abriu? Decidido uma vez só, ao abrir: assim o
+// cartão do plano não recolhe nem muda de lugar enquanto a pessoa ainda está preenchendo.
+function usePlanConfiguredOnOpen(): boolean {
+  const [configured] = useState(() => goalHasData(appData.value));
+  return configured;
+}
+
+// Plano ainda vazio: aberto, no topo, porque é por ele que se começa. Já configurado: recolhido,
+// no fim da tela, deixando em cima o que se acompanha no dia a dia.
 function TripSections() {
   const plan = appData.value.trip;
   const { goal } = tripOverview.value;
   const [editingCost, setEditingCost] = useState<TripCost | 'new' | null>(null);
+  const planConfigured = usePlanConfiguredOnOpen();
+  const planCard = <TripPlanCard startCollapsed={planConfigured} />;
 
   return (
     <>
-      <TripPlanCard />
+      {!planConfigured && planCard}
 
       <section class="card list-card rise" aria-label="Gastos por mês">
         <div class="card-head card-head-padded">
@@ -170,6 +182,8 @@ function TripSections() {
         </dl>
       </section>
 
+      {planConfigured && planCard}
+
       {editingCost && (
         <TripCostSheet
           cost={editingCost === 'new' ? undefined : editingCost}
@@ -184,10 +198,12 @@ function AssetSections() {
   const labels = goalLabels[goalType.value];
   const plan = appData.value.asset;
   const goal = assetOverview.value;
+  const planConfigured = usePlanConfiguredOnOpen();
+  const planCard = <AssetPlanCard startCollapsed={planConfigured} />;
 
   return (
     <>
-      <AssetPlanCard />
+      {!planConfigured && planCard}
 
       <OneOffCard
         plan="asset"
@@ -221,6 +237,8 @@ function AssetSections() {
           </div>
         </dl>
       </section>
+
+      {planConfigured && planCard}
     </>
   );
 }
