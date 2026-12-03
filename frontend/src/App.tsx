@@ -3,6 +3,7 @@ import { useEffect } from 'preact/hooks';
 import { AppHeader } from './components/AppHeader';
 import { CurrencyToggle } from './components/CurrencyToggle';
 import { TabBar } from './components/TabBar';
+import { UpdateNotice } from './components/UpdateNotice';
 import { MonthPage } from './pages/MonthPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SummaryPage } from './pages/SummaryPage';
@@ -76,6 +77,8 @@ export function App() {
         {page.render()}
       </main>
       <TabBar active={current} />
+      {/* Fora do <main>: trocar de aba não reabre a carta de novidades */}
+      <UpdateNotice />
     </>
   );
 }

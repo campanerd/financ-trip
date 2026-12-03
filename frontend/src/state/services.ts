@@ -44,6 +44,8 @@ function browserStore(): { store: KeyValueStore; persistent: boolean } {
 const { store, persistent } = browserStore();
 
 export const storageIsPersistent = persistent;
+// O mesmo armazenamento, para o que fica fora dos dados do app (a última carta de novidades vista)
+export const deviceStore = store;
 export const repository = new AppDataRepository(store, systemClock);
 export const rateCache = new KeyValueRateCache(store);
 export const rateService = new RateService(
