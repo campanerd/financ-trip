@@ -1,5 +1,5 @@
-import type { GoalType } from '@financ-trip/backend';
 import type { IconName } from './components/Icon';
+import type { GoalChoice } from './state/store';
 
 // Textos e ícone de cada tipo de meta: o app inteiro (aba, Resumo, botões) segue o tipo escolhido
 export type GoalLabels = {
@@ -28,7 +28,25 @@ export type GoalLabels = {
   valueLabel: string;
 };
 
-export const goalLabels: Record<GoalType, GoalLabels> = {
+export const goalLabels: Record<GoalChoice, GoalLabels> = {
+  // Antes de a pessoa escolher o tipo: textos neutros, só "Meta"
+  unchosen: {
+    option: 'Meta',
+    tab: 'Meta',
+    icon: 'flag',
+    subtitle: 'Escolha a sua meta',
+    journey: 'Rumo à meta',
+    planOf: 'da meta',
+    open: 'Escolher a meta',
+    setup: 'Escolha a sua meta',
+    setupHint: 'Viagem, carro, imóvel ou outra: comece por aqui.',
+    missing: 'Falta para a meta',
+    hero: 'Meta',
+    save: 'Guardar pra meta',
+    fund: 'Caixinha da meta',
+    saveFor: 'para a meta',
+    valueLabel: 'Valor da meta',
+  },
   trip: {
     option: 'Viagem',
     tab: 'Viagem',
@@ -100,6 +118,6 @@ export const goalLabels: Record<GoalType, GoalLabels> = {
 };
 
 // Subtítulo do Resumo: numa viagem com destino, "Rumo a Bragança"
-export function journeyOf(type: GoalType, destination: string | undefined): string {
+export function journeyOf(type: GoalChoice, destination: string | undefined): string {
   return type === 'trip' && destination ? `Rumo a ${destination}` : goalLabels[type].journey;
 }

@@ -15,6 +15,7 @@ import {
   dismissDue,
   type DueItem,
   type DuesState,
+  emptyTotals,
   expectedTotals,
   type ForeignCurrency,
   format,
@@ -167,7 +168,10 @@ export function deleteOneOffCost(id: string): void {
 
 // ---- Tipo da meta e plano de bem (carro, imóvel, outra) ----
 
-export const goalType = computed<GoalType>(() => appData.value.goal.type);
+// O tipo da meta, ou 'unchosen' enquanto a pessoa ainda não escolheu
+export type GoalChoice = GoalType | 'unchosen';
+
+export const goalType = computed<GoalChoice>(() => appData.value.goal.type ?? 'unchosen');
 
 export function selectGoalType(type: GoalType): void {
   updateData((data) => ({ ...data, goal: withGoalType(data.goal, type) }));
@@ -177,7 +181,7 @@ export function selectGoalType(type: GoalType): void {
 export function updateAsset(change: (plan: AssetPlan) => AssetPlan): void {
   updateData((data) => {
     const type = data.goal.type;
-    if (type === 'trip') {
+    if (type === undefined || type === 'trip') {
       return data;
     }
     return { ...data, assets: { ...data.assets, [type]: change(data.assets[type]) } };
@@ -200,6 +204,9 @@ export function deleteAssetExtraCost(id: string): void {
 // A pessoa já confirmou o plano do tipo atual da meta?
 export function goalPlanConfirmed(data: AppData): boolean {
   const type = data.goal.type;
+  if (type === undefined) {
+    return false;
+  }
   return type === 'trip' ? data.trip.confirmed : data.assets[type].confirmed;
 }
 
@@ -351,10 +358,18 @@ export const tripOverview = computed(() => {
   return { goal, ...statusOf(goal.total) };
 });
 
+// Quanto precisa juntar para a meta escolhida. Sem tipo escolhido, ainda não há meta.
+function goalTotal(data: AppData): Totals {
+  const type = data.goal.type;
+  if (type === undefined) {
+    return emptyTotals;
+  }
+  return type === 'trip' ? tripGoal(data.trip).total : assetGoal(data.assets[type]).total;
+}
+
 // A meta do tipo escolhido, seja viagem ou bem: é o que o Resumo e o topo da tela mostram
 export const goalOverview = computed(() => {
   const data = appData.value;
-  const type = data.goal.type;
-  const total = type === 'trip' ? tripGoal(data.trip).total : assetGoal(data.assets[type]).total;
+  const total = goalTotal(data);
   return { total, ...statusOf(total) };
 });

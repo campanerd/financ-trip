@@ -1,7 +1,7 @@
 import { DomainError } from '../../shared/domain-error';
 import { isRecord, readArray } from '../../shared/parse';
 import { type AssetPlans, defaultAssetPlans, parseAssetPlans } from '../goal/asset-plan';
-import { defaultGoal, type Goal, parseGoal } from '../goal/goal';
+import { defaultGoal, type Goal, legacyGoal, parseGoal } from '../goal/goal';
 import { parseRecurringOverrides, type RecurringOverride } from '../dues/dues';
 import { type PlannedEntry, parsePlannedEntry } from '../dues/planned-entry';
 import { parseRecurringItem, type RecurringItem } from '../dues/recurring-item';
@@ -19,7 +19,11 @@ import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan
 // - 5: confirmação do plano da meta (`trip.confirmed` e `asset.confirmed`).
 // - 6: um plano para cada tipo de bem (`assets.car`, `assets.property`, `assets.other`) no lugar
 //   do plano único `asset`.
-export const APP_DATA_VERSION = 6;
+// - 7: tipo da meta opcional (`goal.type`): uma meta nova fica sem tipo até a pessoa escolher.
+export const APP_DATA_VERSION = 7;
+
+// Primeira versão em que a meta pode estar sem tipo. Antes dela, sem tipo salvo era uma viagem.
+const GOAL_TYPE_CHOICE_VERSION = 7;
 
 // Tudo que o usuário cadastra fica aqui. É o que vai para o backup.
 export type AppData = {
@@ -75,8 +79,8 @@ export function parseAppData(raw: unknown): AppData {
     plannedEntries: readArray(raw.plannedEntries, 'plannedEntries').map(parsePlannedEntry),
     recurringItems: readArray(raw.recurringItems, 'recurringItems').map(parseRecurringItem),
     recurringOverrides: parseRecurringOverrides(raw.recurringOverrides),
-    // Dados da versão 1 não têm meta nem plano de bem: viram uma meta de viagem, com o plano de sempre
-    goal: parseGoal(raw.goal),
+    // Dados antigos sem tipo de meta (a versão 1 nem tinha meta) viram uma viagem, como sempre foram
+    goal: parseGoal(raw.goal, version < GOAL_TYPE_CHOICE_VERSION ? legacyGoal : defaultGoal),
     trip: parseTripPlan(raw.trip),
     assets: parseAssetPlans(raw.assets, raw.asset),
   };
