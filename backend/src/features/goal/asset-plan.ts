@@ -3,6 +3,7 @@ import type { Money } from '../../shared/money';
 import { isRecord, readArray, readMoney, readNumber } from '../../shared/parse';
 import { addToTotals, combineTotals, emptyTotals, sumMoney, type Totals } from '../rates/totals';
 import { reserveTotals } from '../trip/trip-goal';
+import { readConfirmed } from './plan-confirmation';
 import {
   type OneOffCost,
   parseOneOffCost,
@@ -24,13 +25,26 @@ export type AssetPlan = {
   // Custos de uma vez só além do bem (documentação, ITBI, escritura, mudança...)
   readonly extraCosts: readonly OneOffCost[];
   readonly reserve: Reserve;
+  // A pessoa já tocou em Confirmar no plano
+  readonly confirmed: boolean;
 };
 
 export const defaultAssetPlan: AssetPlan = {
   payment: { kind: 'full' },
   extraCosts: [],
   reserve: { kind: 'none' },
+  confirmed: false,
 };
+
+// Algo do plano já foi preenchido? Vale também pagar com entrada, mesmo sem o valor do bem
+export function assetPlanFilled(plan: AssetPlan): boolean {
+  return (
+    plan.value !== undefined ||
+    plan.payment.kind === 'down' ||
+    plan.extraCosts.length > 0 ||
+    plan.reserve.kind !== 'none'
+  );
+}
 
 export function withAssetValue(plan: AssetPlan, value: Money | undefined): AssetPlan {
   if (value === undefined) {
@@ -89,7 +103,8 @@ export function parseAssetPlan(raw: unknown): AssetPlan {
     plan = withAssetValue(plan, readMoney(raw.value, 'value'));
   }
   plan = withPayment(plan, parsePayment(raw.payment));
-  return withReserve(plan, parseReserve(raw.reserve));
+  plan = withReserve(plan, parseReserve(raw.reserve));
+  return { ...plan, confirmed: readConfirmed(raw.confirmed, assetPlanFilled(plan)) };
 }
 
 function parsePayment(raw: unknown): Payment {
