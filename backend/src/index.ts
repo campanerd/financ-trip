@@ -104,18 +104,25 @@ export type {
 export { monthTotals, tripGoal, tripSchedule, tripStatus } from './features/trip/trip-goal';
 export type { TripGoal, TripMonth, TripStatus } from './features/trip/trip-goal';
 
-export { defaultGoal, GOAL_TYPES, isGoalType, withGoalType } from './features/goal/goal';
-export type { Goal, GoalType } from './features/goal/goal';
+export {
+  ASSET_GOAL_TYPES,
+  defaultGoal,
+  GOAL_TYPES,
+  isGoalType,
+  withGoalType,
+} from './features/goal/goal';
+export type { AssetGoalType, Goal, GoalType } from './features/goal/goal';
 export {
   assetGoal,
   assetPlanFilled,
   defaultAssetPlan,
+  defaultAssetPlans,
   withAssetValue,
   withPayment,
 } from './features/goal/asset-plan';
 export { confirmPlan, unconfirmPlan } from './features/goal/plan-confirmation';
 export type { ConfirmablePlan } from './features/goal/plan-confirmation';
-export type { AssetGoal, AssetPlan, Payment } from './features/goal/asset-plan';
+export type { AssetGoal, AssetPlan, AssetPlans, Payment } from './features/goal/asset-plan';
 
 export {
   defaultSettings,

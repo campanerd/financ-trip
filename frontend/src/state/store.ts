@@ -173,8 +173,15 @@ export function selectGoalType(type: GoalType): void {
   updateData((data) => ({ ...data, goal: withGoalType(data.goal, type) }));
 }
 
+// Muda o plano do bem escolhido como meta (carro, imóvel ou outra), sem tocar nos dos outros tipos
 export function updateAsset(change: (plan: AssetPlan) => AssetPlan): void {
-  updateData((data) => ({ ...data, asset: change(data.asset) }));
+  updateData((data) => {
+    const type = data.goal.type;
+    if (type === 'trip') {
+      return data;
+    }
+    return { ...data, assets: { ...data.assets, [type]: change(data.assets[type]) } };
+  });
 }
 
 // Mudança feita no cartão do plano de um bem: tira a confirmação, para a pessoa confirmar de novo
@@ -190,30 +197,19 @@ export function deleteAssetExtraCost(id: string): void {
   updateAsset((plan) => ({ ...plan, extraCosts: removeById(plan.extraCosts, id) }));
 }
 
-// O plano do tipo atual já tem algo preenchido? Só então vale pedir confirmação ao trocar de plano.
-export function goalHasData(data: AppData): boolean {
-  if (data.goal.type === 'trip') {
-    const plan = data.trip;
-    return (
-      plan.monthlyCosts.length > 0 || plan.oneOffCosts.length > 0 || plan.reserve.kind !== 'none'
-    );
-  }
-  const plan = data.asset;
-  return plan.value !== undefined || plan.extraCosts.length > 0 || plan.reserve.kind !== 'none';
-}
-
 // A pessoa já confirmou o plano do tipo atual da meta?
 export function goalPlanConfirmed(data: AppData): boolean {
-  return data.goal.type === 'trip' ? data.trip.confirmed : data.asset.confirmed;
+  const type = data.goal.type;
+  return type === 'trip' ? data.trip.confirmed : data.assets[type].confirmed;
 }
 
 // Confirma o plano do tipo atual da meta
 export function confirmGoalPlan(): void {
-  updateData((data) =>
-    data.goal.type === 'trip'
-      ? { ...data, trip: confirmPlan(data.trip) }
-      : { ...data, asset: confirmPlan(data.asset) },
-  );
+  if (goalType.value === 'trip') {
+    updateTrip(confirmPlan);
+  } else {
+    updateAsset(confirmPlan);
+  }
 }
 
 // ---- Cotação ----
@@ -358,9 +354,7 @@ export const tripOverview = computed(() => {
 // A meta do tipo escolhido, seja viagem ou bem: é o que o Resumo e o topo da tela mostram
 export const goalOverview = computed(() => {
   const data = appData.value;
-  const total = data.goal.type === 'trip' ? tripGoal(data.trip).total : assetGoal(data.asset).total;
+  const type = data.goal.type;
+  const total = type === 'trip' ? tripGoal(data.trip).total : assetGoal(data.assets[type]).total;
   return { total, ...statusOf(total) };
 });
-
-// Detalhes do plano de bem (valor, custos extras, reserva)
-export const assetOverview = computed(() => assetGoal(appData.value.asset));

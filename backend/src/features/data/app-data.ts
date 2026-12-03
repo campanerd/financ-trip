@@ -1,6 +1,6 @@
 import { DomainError } from '../../shared/domain-error';
 import { isRecord, readArray } from '../../shared/parse';
-import { type AssetPlan, defaultAssetPlan, parseAssetPlan } from '../goal/asset-plan';
+import { type AssetPlans, defaultAssetPlans, parseAssetPlans } from '../goal/asset-plan';
 import { defaultGoal, type Goal, parseGoal } from '../goal/goal';
 import { parseRecurringOverrides, type RecurringOverride } from '../dues/dues';
 import { type PlannedEntry, parsePlannedEntry } from '../dues/planned-entry';
@@ -17,7 +17,9 @@ import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan
 // - 3: categoria em lançamentos, previstas e fixos.
 // - 4: moeda do destino (`settings.foreignCurrency`), com valores em dólar, libra etc., e destino da viagem.
 // - 5: confirmação do plano da meta (`trip.confirmed` e `asset.confirmed`).
-export const APP_DATA_VERSION = 5;
+// - 6: um plano para cada tipo de bem (`assets.car`, `assets.property`, `assets.other`) no lugar
+//   do plano único `asset`.
+export const APP_DATA_VERSION = 6;
 
 // Tudo que o usuário cadastra fica aqui. É o que vai para o backup.
 export type AppData = {
@@ -31,8 +33,8 @@ export type AppData = {
   readonly goal: Goal;
   // Plano da viagem (vale quando a meta é uma viagem)
   readonly trip: TripPlan;
-  // Plano de carro, imóvel ou outra meta (vale quando a meta não é uma viagem)
-  readonly asset: AssetPlan;
+  // Planos de carro, imóvel e outra, um para cada tipo (vale o do tipo escolhido)
+  readonly assets: AssetPlans;
 };
 
 export function emptyAppData(): AppData {
@@ -45,7 +47,7 @@ export function emptyAppData(): AppData {
     recurringOverrides: {},
     goal: defaultGoal,
     trip: defaultTripPlan,
-    asset: defaultAssetPlan,
+    assets: defaultAssetPlans,
   };
 }
 
@@ -76,6 +78,6 @@ export function parseAppData(raw: unknown): AppData {
     // Dados da versão 1 não têm meta nem plano de bem: viram uma meta de viagem, com o plano de sempre
     goal: parseGoal(raw.goal),
     trip: parseTripPlan(raw.trip),
-    asset: parseAssetPlan(raw.asset),
+    assets: parseAssetPlans(raw.assets, raw.asset),
   };
 }
