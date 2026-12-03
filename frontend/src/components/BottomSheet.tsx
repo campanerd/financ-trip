@@ -1,5 +1,8 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useId } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
+import { useId } from 'preact/hooks';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 type Props = {
   title: string;
@@ -8,26 +11,14 @@ type Props = {
 };
 
 // Folha que sobe de baixo, como nos formulários do iOS. Fecha no fundo escuro, no Cancelar ou no Esc.
+// É desenhada direto no <body>: dentro de um cartão com animação ou transformação, a folha ficaria
+// presa ao cartão em vez de cobrir a tela.
 export function BottomSheet({ title, onClose, children }: Props) {
   const titleId = useId();
+  useBodyScrollLock();
+  useEscapeKey(onClose);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    // Trava a rolagem da página por trás enquanto a folha está aberta
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
-
-  return (
+  return createPortal(
     <>
       <div class="sheet-backdrop" onClick={onClose} />
       <div class="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
@@ -42,6 +33,7 @@ export function BottomSheet({ title, onClose, children }: Props) {
         </div>
         {children}
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
