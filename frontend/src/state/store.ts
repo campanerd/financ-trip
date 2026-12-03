@@ -189,6 +189,18 @@ export function goalHasData(data: AppData): boolean {
   return plan.value !== undefined || plan.extraCosts.length > 0 || plan.reserve.kind !== 'none';
 }
 
+// O plano da meta já foi configurado? Vale qualquer coisa preenchida no plano, inclusive o que não
+// muda o valor da meta: o destino e o mês da ida da viagem, ou pagar um bem com entrada.
+export function goalPlanConfigured(data: AppData): boolean {
+  if (goalHasData(data)) {
+    return true;
+  }
+  if (data.goal.type === 'trip') {
+    return data.trip.destination !== undefined || data.trip.departureMonth !== undefined;
+  }
+  return data.asset.payment.kind === 'down';
+}
+
 // ---- Cotação ----
 
 export type RateState = {
