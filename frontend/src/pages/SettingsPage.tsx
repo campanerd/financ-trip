@@ -7,6 +7,7 @@ import {
   withFeePercent,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
+import { AboutCard } from '../components/AboutCard';
 import { GoalTypePicker } from '../components/GoalTypePicker';
 import { Icon } from '../components/Icon';
 import { exportBackupFile } from '../backup';
@@ -36,6 +37,7 @@ export function SettingsPage() {
       <BackupCard />
       <InstallCard />
       <DangerCard />
+      <AboutCard />
       <p class="about">
         MetaTrip · seus dados ficam só neste aparelho
         <br />
