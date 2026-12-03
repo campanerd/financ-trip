@@ -1,18 +1,29 @@
-import { emptyAppData, withDestination, withGoalType, withReserve } from '@financ-trip/backend';
+import {
+  confirmPlan,
+  emptyAppData,
+  withDestination,
+  withGoalType,
+  withReserve,
+} from '@financ-trip/backend';
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GoalPage } from '../src/pages/GoalPage';
-import { rateState, updateData } from '../src/state/store';
+import { appData, rateState, updateData } from '../src/state/store';
 
 const planCard = (name: string) => screen.getByRole('region', { name });
 const comesBefore = (first: Element, second: Element) =>
   !!(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+const planIsAtEnd = (name: string) =>
+  comesBefore(planCard('Como a meta é calculada'), planCard(name));
+const button = (name: string) => screen.queryByRole('button', { name });
 
-// Viagem com destino e reserva: o plano já está configurado
-const configureTrip = () =>
+// Viagem com destino e reserva, já confirmada
+const confirmTrip = () =>
   updateData((data) => ({
     ...data,
-    trip: withReserve(withDestination(data.trip, 'Bragança'), { kind: 'percent', percent: 10 }),
+    trip: confirmPlan(
+      withReserve(withDestination(data.trip, 'Bragança'), { kind: 'percent', percent: 10 }),
+    ),
   }));
 
 const chooseCar = () => updateData((data) => ({ ...data, goal: withGoalType(data.goal, 'car') }));
@@ -25,48 +36,72 @@ describe('plan card of the goal', () => {
 
   afterEach(cleanup);
 
-  it('opens on top, with its fields, while the plan is still empty', () => {
+  it('opens on top, with its fields and only Confirmar to close it, before it is confirmed', () => {
     render(<GoalPage />);
 
-    const plan = planCard('Plano da viagem');
     expect(screen.getByRole('textbox', { name: 'Destino (opcional)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Fechar' }).getAttribute('aria-expanded')).toBe(
-      'true',
-    );
-    expect(comesBefore(plan, planCard('Gastos por mês'))).toBe(true);
+    expect(button('Confirmar')).toBeTruthy();
+    expect(button('Fechar')).toBeNull();
+    expect(comesBefore(planCard('Plano da viagem'), planCard('Gastos por mês'))).toBe(true);
   });
 
-  it('opens collapsed at the end, with a summary, once the plan is configured', () => {
-    configureTrip();
+  it('stays open on top while values are filled in without confirming', () => {
+    updateData((data) => ({ ...data, trip: withDestination(data.trip, 'Testal') }));
     render(<GoalPage />);
 
-    const plan = planCard('Plano da viagem');
+    expect(screen.getByRole('textbox', { name: 'Destino (opcional)' })).toBeTruthy();
+    expect(comesBefore(planCard('Plano da viagem'), planCard('Gastos por mês'))).toBe(true);
+  });
+
+  it('collapses and moves to the end when it is confirmed', () => {
+    render(<GoalPage />);
+
+    fireEvent.input(screen.getByLabelText('Destino (opcional)'), { target: { value: 'Testal' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+
+    expect(screen.getByText('Testal · € · 6 meses')).toBeTruthy();
+    expect(button('Editar')).toBeTruthy();
+    expect(planIsAtEnd('Plano da viagem')).toBe(true);
+    expect(appData.value.trip.confirmed).toBe(true);
+  });
+
+  it('opens collapsed at the end, with a summary, once the plan is confirmed', () => {
+    confirmTrip();
+    render(<GoalPage />);
+
     expect(screen.getByText('Bragança · € · 6 meses · reserva de 10%')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Destino (opcional)' })).toBeNull();
-    expect(comesBefore(planCard('Como a meta é calculada'), plan)).toBe(true);
+    expect(planIsAtEnd('Plano da viagem')).toBe(true);
   });
 
-  it('opens the fields on Editar and collapses them again on Fechar', () => {
-    configureTrip();
+  it('opens on Editar and closes on Fechar, without Confirmar, after the first confirmation', () => {
+    confirmTrip();
     render(<GoalPage />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     expect(screen.getByRole('textbox', { name: 'Destino (opcional)' })).toBeTruthy();
-    expect(screen.queryByText('Bragança · € · 6 meses · reserva de 10%')).toBeNull();
+    expect(button('Confirmar')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(screen.queryByRole('textbox', { name: 'Destino (opcional)' })).toBeNull();
+    expect(planIsAtEnd('Plano da viagem')).toBe(true);
   });
 
-  it('keeps the summary in step with the plan', () => {
-    configureTrip();
+  it('asks for Confirmar again once something in the plan changes', () => {
+    confirmTrip();
     render(<GoalPage />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mais um mês' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+
+    expect(button('Fechar')).toBeNull();
+    expect(appData.value.trip.confirmed).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
 
     expect(screen.getByText('Bragança · € · 7 meses · reserva de 10%')).toBeTruthy();
+    expect(planIsAtEnd('Plano da viagem')).toBe(true);
+    expect(appData.value.trip.confirmed).toBe(true);
   });
 
   it('does not collapse or move while the first values are typed', () => {
@@ -75,56 +110,19 @@ describe('plan card of the goal', () => {
 
     fireEvent.input(screen.getByLabelText('Valor do carro'), { target: { value: '5000000' } });
 
-    const plan = planCard('Plano da meta');
-    expect(screen.getByRole('button', { name: 'Fechar' })).toBeTruthy();
-    expect(comesBefore(plan, planCard('Custos extras'))).toBe(true);
+    expect(button('Confirmar')).toBeTruthy();
+    expect(comesBefore(planCard('Plano da meta'), planCard('Custos extras'))).toBe(true);
   });
 
-  it('summarizes the plan of a car', () => {
+  it('confirms and summarizes the plan of a car', () => {
     chooseCar();
     render(<GoalPage />);
-    fireEvent.input(screen.getByLabelText('Valor do carro'), { target: { value: '5000000' } });
-    cleanup();
 
-    render(<GoalPage />);
+    fireEvent.input(screen.getByLabelText('Valor do carro'), { target: { value: '5000000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
 
     expect(screen.getByText(/50\.000,00 · à vista/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Editar' })).toBeTruthy();
-  });
-
-  it('counts a trip with only a destination as configured', () => {
-    updateData((data) => ({ ...data, trip: withDestination(data.trip, 'Testal') }));
-    render(<GoalPage />);
-
-    expect(screen.getByText('Testal · € · 6 meses')).toBeTruthy();
-    expect(comesBefore(planCard('Como a meta é calculada'), planCard('Plano da viagem'))).toBe(
-      true,
-    );
-  });
-
-  it('moves the plan to the end, collapsed, when it is closed', () => {
-    render(<GoalPage />);
-
-    fireEvent.input(screen.getByLabelText('Destino (opcional)'), { target: { value: 'Testal' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
-
-    expect(screen.getByText('Testal · € · 6 meses')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Editar' })).toBeTruthy();
-    expect(comesBefore(planCard('Como a meta é calculada'), planCard('Plano da viagem'))).toBe(
-      true,
-    );
-  });
-
-  it('stays at the end when it is opened and closed again', () => {
-    configureTrip();
-    render(<GoalPage />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
-
-    expect(screen.getByRole('button', { name: 'Editar' })).toBeTruthy();
-    expect(comesBefore(planCard('Como a meta é calculada'), planCard('Plano da viagem'))).toBe(
-      true,
-    );
+    expect(planIsAtEnd('Plano da meta')).toBe(true);
+    expect(appData.value.asset.confirmed).toBe(true);
   });
 });
