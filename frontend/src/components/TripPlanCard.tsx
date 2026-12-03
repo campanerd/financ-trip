@@ -2,15 +2,15 @@ import { MAX_TRIP_MONTHS, withDepartureMonth, withMonths, withReserve } from '@f
 import { useState } from 'preact/hooks';
 import { messageOf } from '../id';
 import { describeTripPlan } from '../planSummary';
-import { appData, foreignCurrency, updateTrip } from '../state/store';
+import { appData, editTripPlan, foreignCurrency } from '../state/store';
 import { CollapsibleCard } from './CollapsibleCard';
 import { DestinationFields } from './DestinationFields';
 import type { PlanCardProps } from './PlanCardProps';
 import { ReserveField } from './ReserveField';
 
 // Para onde vai, quantos meses, quando vai e a reserva de emergência. Cada mudança salva na hora.
-// Com o plano já configurado, abre recolhido, mostrando só o resumo.
-export function TripPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
+// Depois de confirmado, abre recolhido, mostrando só o resumo.
+export function TripPlanCard(cardProps: PlanCardProps) {
   const plan = appData.value.trip;
   const [error, setError] = useState<string>();
 
@@ -19,8 +19,7 @@ export function TripPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
       label="Plano da viagem"
       title="Plano"
       summary={describeTripPlan(plan, foreignCurrency.value)}
-      startCollapsed={startCollapsed}
-      onCollapse={onCollapse}
+      {...cardProps}
     >
       <DestinationFields />
 
@@ -36,7 +35,7 @@ export function TripPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
             type="button"
             aria-label="Menos um mês"
             disabled={plan.months <= 1}
-            onClick={() => updateTrip((current) => withMonths(current, current.months - 1))}
+            onClick={() => editTripPlan((current) => withMonths(current, current.months - 1))}
           >
             −
           </button>
@@ -47,7 +46,7 @@ export function TripPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
             type="button"
             aria-label="Mais um mês"
             disabled={plan.months >= MAX_TRIP_MONTHS}
-            onClick={() => updateTrip((current) => withMonths(current, current.months + 1))}
+            onClick={() => editTripPlan((current) => withMonths(current, current.months + 1))}
           >
             +
           </button>
@@ -66,7 +65,7 @@ export function TripPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
           onInput={(event) => {
             const value = event.currentTarget.value;
             try {
-              updateTrip((current) => withDepartureMonth(current, value || undefined));
+              editTripPlan((current) => withDepartureMonth(current, value || undefined));
               setError(undefined);
             } catch (failure) {
               setError(messageOf(failure));
@@ -86,7 +85,7 @@ export function TripPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
         id="trip-reserve"
         base="os gastos mensais e únicos"
         reserve={plan.reserve}
-        onChange={(reserve) => updateTrip((current) => withReserve(current, reserve))}
+        onChange={(reserve) => editTripPlan((current) => withReserve(current, reserve))}
       />
     </CollapsibleCard>
   );

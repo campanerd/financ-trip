@@ -11,6 +11,7 @@ import { AssetPlanCard } from '../components/AssetPlanCard';
 import { GoalTypePicker } from '../components/GoalTypePicker';
 import { Icon } from '../components/Icon';
 import { OneOffSheet } from '../components/OneOffSheet';
+import type { PlanCardProps } from '../components/PlanCardProps';
 import { ProgressRing } from '../components/ProgressRing';
 import { TransactionSheet } from '../components/TransactionSheet';
 import { TripCostSheet } from '../components/TripCostSheet';
@@ -22,8 +23,9 @@ import {
   assetOverview,
   formatDisplay,
   formatTotals,
+  confirmGoalPlan,
   goalOverview,
-  goalPlanConfigured,
+  goalPlanConfirmed,
   goalType,
   today,
   totalsToDisplay,
@@ -88,20 +90,35 @@ function GoalHero() {
   );
 }
 
-// Onde fica o cartão do plano. No topo e aberto enquanto não foi configurado, porque é por ele
-// que se começa; no fim e recolhido depois, deixando em cima o que se acompanha no dia a dia.
-// Muda de lugar só ao abrir a tela ou quando a pessoa fecha o plano, nunca enquanto ela digita.
-function usePlanPlacement() {
-  const [planAtEnd, setPlanAtEnd] = useState(() => goalPlanConfigured(appData.value));
-  return { planAtEnd, movePlanToEnd: () => setPlanAtEnd(true) };
+const CONFIRM_PLAN_LABEL = 'Confirmar';
+
+// Onde fica e como fecha o cartão do plano. Antes de confirmado: aberto, no topo, porque é por ele
+// que se começa, e só fecha pelo botão Confirmar. Ao confirmar, recolhe e vai para o fim da tela,
+// deixando em cima o que se acompanha no dia a dia; daí em diante abre e fecha por Editar e Fechar.
+// Muda de lugar só ao abrir a tela ou ao fechar o plano, nunca enquanto a pessoa digita.
+function useGoalPlanCard(): { planAtEnd: boolean; planCardProps: PlanCardProps } {
+  const [planAtEnd, setPlanAtEnd] = useState(() => goalPlanConfirmed(appData.value));
+  const closeAndConfirmPlan = () => {
+    confirmGoalPlan();
+    setPlanAtEnd(true);
+  };
+
+  return {
+    planAtEnd,
+    planCardProps: {
+      startCollapsed: planAtEnd,
+      confirmLabel: goalPlanConfirmed(appData.value) ? undefined : CONFIRM_PLAN_LABEL,
+      onCollapse: closeAndConfirmPlan,
+    },
+  };
 }
 
 function TripSections() {
   const plan = appData.value.trip;
   const { goal } = tripOverview.value;
   const [editingCost, setEditingCost] = useState<TripCost | 'new' | null>(null);
-  const { planAtEnd, movePlanToEnd } = usePlanPlacement();
-  const planCard = <TripPlanCard startCollapsed={planAtEnd} onCollapse={movePlanToEnd} />;
+  const { planAtEnd, planCardProps } = useGoalPlanCard();
+  const planCard = <TripPlanCard {...planCardProps} />;
 
   return (
     <>
@@ -197,8 +214,8 @@ function AssetSections() {
   const labels = goalLabels[goalType.value];
   const plan = appData.value.asset;
   const goal = assetOverview.value;
-  const { planAtEnd, movePlanToEnd } = usePlanPlacement();
-  const planCard = <AssetPlanCard startCollapsed={planAtEnd} onCollapse={movePlanToEnd} />;
+  const { planAtEnd, planCardProps } = useGoalPlanCard();
+  const planCard = <AssetPlanCard {...planCardProps} />;
 
   return (
     <>

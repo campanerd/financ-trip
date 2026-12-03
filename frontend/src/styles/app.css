@@ -219,6 +219,12 @@ textarea {
   color: var(--text-muted);
 }
 
+/* Botão que fecha o cartão ao confirmar (ex.: o plano da meta, antes da primeira confirmação) */
+.collapsible-confirm {
+  width: 100%;
+  margin-top: 20px;
+}
+
 .icon-button {
   display: grid;
   place-items: center;

@@ -15,9 +15,9 @@ import {
   appData,
   assetOverview,
   displayCurrency,
+  editAssetPlan,
   formatTotals,
   goalType,
-  updateAsset,
 } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 import { CollapsibleCard } from './CollapsibleCard';
@@ -33,8 +33,8 @@ const paymentKinds: Choice<PaymentKind>[] = [
 ];
 
 // Plano de carro, imóvel ou outra meta: quanto custa, como vai ser pago e a reserva.
-// Os custos extras ficam numa lista própria. Com o plano já configurado, abre recolhido.
-export function AssetPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
+// Os custos extras ficam numa lista própria. Depois de confirmado, abre recolhido.
+export function AssetPlanCard(cardProps: PlanCardProps) {
   const labels = goalLabels[goalType.value];
   const plan = appData.value.asset;
   const [amount, setAmount] = useState(plan.value ? amountToInput(plan.value.cents) : '');
@@ -58,14 +58,14 @@ export function AssetPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
   // Campo vazio tira o valor do plano; a máscara garante que o resto é sempre um valor válido
   const saveValue = (text: string, from: Currency) =>
     attempt(() =>
-      updateAsset((current) =>
+      editAssetPlan((current) =>
         withAssetValue(current, text.trim() ? money(parseAmount(text), from) : undefined),
       ),
     );
 
   const savePercent = (text: string) =>
     attempt(() =>
-      updateAsset((current) =>
+      editAssetPlan((current) =>
         withPayment(current, { kind: 'down', percent: Number(text.replace(',', '.')) }),
       ),
     );
@@ -73,7 +73,7 @@ export function AssetPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
   const changeKind = (next: PaymentKind) => {
     setKind(next);
     if (next === 'full') {
-      attempt(() => updateAsset((current) => withPayment(current, { kind: 'full' })));
+      attempt(() => editAssetPlan((current) => withPayment(current, { kind: 'full' })));
     } else {
       savePercent(percent);
     }
@@ -86,8 +86,7 @@ export function AssetPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
       label="Plano da meta"
       title="Plano"
       summary={describeAssetPlan(plan)}
-      startCollapsed={startCollapsed}
-      onCollapse={onCollapse}
+      {...cardProps}
     >
       <MoneyField
         id="asset-value"
@@ -147,7 +146,7 @@ export function AssetPlanCard({ startCollapsed, onCollapse }: PlanCardProps) {
             : 'o valor e os custos extras'
         }
         reserve={plan.reserve}
-        onChange={(reserve) => updateAsset((current) => withReserve(current, reserve))}
+        onChange={(reserve) => editAssetPlan((current) => withReserve(current, reserve))}
       />
     </CollapsibleCard>
   );
