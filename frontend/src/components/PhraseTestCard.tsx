@@ -1,6 +1,6 @@
 import { readPhrase, type ReadItem } from '@financ-trip/backend';
-import { useState } from 'preact/hooks';
-import { amountText, describeItem, sameAmounts } from '../phrase/describe';
+import { useRef, useState } from 'preact/hooks';
+import { amountText, sameAmounts } from '../phrase/describe';
 import {
   aiSupport,
   MODEL_DOWNLOAD_MB,
@@ -21,11 +21,11 @@ import {
 } from '../phrase/samples';
 import { messageOf } from '../id';
 import { deviceStore } from '../state/services';
-import { today } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
+import { PhraseReview } from './PhraseReview';
 
 // Beta (v1.2.1): lançar por frase. O código lê a frase na hora; a IA, que roda dentro do aparelho,
-// é opcional e serve para conferir o código. Por enquanto só mostra o que achou, não salva nada.
+// é opcional e serve para conferir o código. Cada item só é salvo quando a pessoa toca em "Lançar".
 // Desligado de fábrica: enquanto estiver desligado, nada é baixado.
 
 const SWITCH: readonly Choice<'off' | 'on'>[] = [
@@ -44,7 +44,8 @@ type Phase =
   { name: 'idle' } | { name: 'loading'; fraction: number; text: string } | { name: 'ready' };
 
 type AiSingle = { entries: PhraseEntry[]; ms: number } | { error: string; ms: number };
-type Single = { items: ReadItem[]; ai?: AiSingle };
+// `run` muda a cada leitura, para a revisão dos itens começar do zero
+type Single = { items: ReadItem[]; run: number; ai?: AiSingle };
 type AiRow = { reading: Reading; ms: number };
 type BatteryRow = { id: string; label: string; code: CodeReading; ai?: AiRow };
 
@@ -60,7 +61,7 @@ export function PhraseTestCard() {
       <h2 class="card-title">Lançar por frase (beta)</h2>
       <p class="card-note">
         Experimento: escreva uma frase como "gastei R$45 no mercado" e o app acha o valor, o tipo, a
-        data e a categoria. Por enquanto só mostra o que achou, não salva nada.
+        data e a categoria. Você confere o que ele achou e toca em "Lançar" para salvar.
       </p>
       <div class="field phrase-switch">
         <ChoiceRow
@@ -131,22 +132,29 @@ function PhraseTest() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [single, setSingle] = useState<Single>();
+  const runs = useRef(0);
   const [battery, setBattery] = useState<BatteryRow[]>();
 
   const readOne = async () => {
     const phrase = text.trim();
     const items = readPhrase(phrase);
     setBattery(undefined);
-    setSingle({ items });
+    runs.current += 1;
+    const run = runs.current;
+    setSingle({ items, run });
     if (!aiReady) {
       return;
     }
     setBusy(true);
     const started = performance.now();
     try {
-      setSingle({ items, ai: await readWithAi(phrase) });
+      setSingle({ items, run, ai: await readWithAi(phrase) });
     } catch (failure) {
-      setSingle({ items, ai: { error: failureText(failure), ms: performance.now() - started } });
+      setSingle({
+        items,
+        run,
+        ai: { error: failureText(failure), ms: performance.now() - started },
+      });
     } finally {
       setBusy(false);
     }
@@ -189,7 +197,7 @@ function PhraseTest() {
   const removeAi = async () => {
     setBusy(true);
     if (await ai.remove()) {
-      setSingle((current) => current && { items: current.items });
+      setSingle((current) => current && { items: current.items, run: current.run });
       setBattery((current) => current?.map(({ ai: _ai, ...row }) => row));
     }
     setBusy(false);
@@ -234,32 +242,15 @@ function PhraseTest() {
   );
 }
 
-function ItemList({ items }: { items: readonly ReadItem[] }) {
-  const day = today();
-  return (
-    <ul class="phrase-list" aria-label="Código leu">
-      {items.map((item, index) => (
-        <li key={index}>
-          <strong>{describeItem(item, day)}</strong>
-          <span class="field-hint">
-            {item.excerpt}
-            {item.fuzzy && ' · conferir: o valor tinha erro de escrita'}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function SingleResult({ single }: { single: Single }) {
-  const { items, ai } = single;
+  const { items, ai, run } = single;
   return (
     <div class="confirm-box confirm-box-soft" role="status">
       <p class="field-label">Código leu</p>
       {items.length === 0 ? (
         <p>O código não achou nenhum valor nesta frase.</p>
       ) : (
-        <ItemList items={items} />
+        <PhraseReview key={run} items={items} />
       )}
       {ai && (
         <>

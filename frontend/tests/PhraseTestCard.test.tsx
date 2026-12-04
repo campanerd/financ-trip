@@ -1,8 +1,10 @@
+import { emptyAppData } from '@financ-trip/backend';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhraseTestCard } from '../src/components/PhraseTestCard';
 import { type PhraseModel, usePhraseModel } from '../src/phrase/phraseModel';
 import { SAMPLES } from '../src/phrase/samples';
+import { appData, updateData } from '../src/state/store';
 
 // A resposta perfeita da IA para uma lista de valores
 const perfect = (amounts: readonly number[]) =>
@@ -157,6 +159,25 @@ describe('phrase test card', () => {
     expect(text).toContain('5,00');
     expect(text).toContain('previsão para sexta');
     expect(text).toContain('conferir');
+  });
+
+  it('launches what the code read from the card, and starts over on the next phrase', () => {
+    usePhraseModel(fakeModel(answerBattery));
+    render(<PhraseTestCard />);
+    turnOn();
+    updateData(() => emptyAppData());
+
+    fireEvent.input(screen.getByLabelText('Frase'), {
+      target: { value: 'gastei R$45 no mercado' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ler frase' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lançar' }));
+
+    expect(appData.value.transactions).toMatchObject([{ amount: { cents: 4500 } }]);
+    expect(screen.getByText('Lançado ✓')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ler frase' }));
+    expect(screen.getByRole('button', { name: 'Lançar' })).toBeTruthy();
   });
 
   it('says so when the code finds no amount in the phrase', () => {
