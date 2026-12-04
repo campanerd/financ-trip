@@ -11,6 +11,18 @@ export default defineConfig({
       // Atualiza o app sozinho quando uma versão nova é publicada
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
+      workbox: {
+        // A biblioteca da IA (cerca de 6 MB) fica fora do que o app guarda ao instalar: só baixa
+        // quando a pessoa liga o teste de lançar por frase. Depois de baixada, fica guardada.
+        globIgnores: ['**/webllm-*.js'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/webllm-.*\.js$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'phrase-ai', expiration: { maxEntries: 2 } },
+          },
+        ],
+      },
       manifest: {
         name: 'MetaTrip',
         short_name: 'MetaTrip',
