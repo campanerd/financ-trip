@@ -60,6 +60,19 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
   return Math.round((toUtc(to) - toUtc(from)) / 86_400_000);
 }
 
+// Soma dias a uma data (negativo volta no tempo)
+export function addDays(date: IsoDate, amount: number): IsoDate {
+  const [year, month, day] = date.split('-').map(Number);
+  const result = new Date(Date.UTC(year, month - 1, day + amount));
+  return `${result.getUTCFullYear()}-${pad(result.getUTCMonth() + 1)}-${pad(result.getUTCDate())}`;
+}
+
+// Dia da semana: 0 = domingo, 1 = segunda ... 6 = sábado
+export function weekdayOf(date: IsoDate): number {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
 // Dia do mês limitado ao último dia: dia 31 em fevereiro vira 28 (ou 29)
 export function dateInMonth(month: YearMonth, day: number): IsoDate {
   const safeDay = Math.min(Math.max(1, Math.trunc(day)), daysInMonth(month));

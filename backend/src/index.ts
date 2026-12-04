@@ -3,12 +3,14 @@ export { systemClock } from './shared/clock';
 export type { Clock } from './shared/clock';
 export { DomainError } from './shared/domain-error';
 export {
+  addDays,
   addMonths,
   dateInMonth,
   daysInMonth,
   isIsoDate,
   monthsBetween,
   todayIso,
+  weekdayOf,
   yearMonthOf,
 } from './shared/iso-date';
 export type { IsoDate, YearMonth } from './shared/iso-date';
@@ -62,6 +64,10 @@ export {
   tripFund,
 } from './features/ledger/month-summary';
 export type { CategoryTotal, MonthSummary } from './features/ledger/month-summary';
+
+export { phraseDate } from './features/phrase/phrase-date';
+export { readPhrase } from './features/phrase/phrase-reader';
+export type { PhraseDay, PhraseWeek, PhraseWhen, ReadItem } from './features/phrase/phrase-reader';
 
 export { removeById, upsertById } from './shared/collections';
 export { createPlannedEntry } from './features/dues/planned-entry';
