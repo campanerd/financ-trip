@@ -103,14 +103,43 @@ parênteses.
 Os critérios (500 MB, 5 s por frase, 8 de 10 certas) são a minha proposta e ainda não foram
 confirmados.
 
+## O leitor por código (PR2)
+
+Depois das rodadas acima, o código passou a ler a frase sozinho, sem IA: acha os valores (dígitos e
+números por extenso, mesmo com erro de digitação ou palavras coladas), separa a frase em itens e
+decide tipo, data e categoria por vocabulário fechado. Ele roda na hora, sem baixar nada. No cartão
+de Ajustes aparece como "Código leu", ao lado do "IA leu" quando a IA está carregada.
+
+| O que o código lê | Como                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| Valor             | Dígitos ("45", "12,50", "R$ 1.200,00") e extenso ("cinco", "mil e duzentos", "cento cinquenta") |
+| Tipo              | Verbo da frase: gastei/paguei (saída), recebi/ganhei (entrada), guardei (guardar)               |
+| Data              | Hoje, ontem, anteontem, amanhã, dia da semana, "que vem", "passada", "da semana que vem"        |
+| Categoria         | Palavras da frase: mercado, uber, aluguel, conta de luz, salário, freela, farmácia...           |
+| Dúvida            | Valor com erro de escrita ("sinco") ou palavras coladas ("gastei35") aparece como "conferir"    |
+
+|                                            | Código       | Llama 1B, só valor |
+| ------------------------------------------ | ------------ | ------------------ |
+| Frases com os valores certos               | **15 de 15** | 11 de 15           |
+| Tudo certo (valor, tipo, data e categoria) | **15 de 15** | não se aplica      |
+| Tempo por frase                            | instantâneo  | 5,0 s              |
+| Download                                   | nenhum       | 705 MB             |
+
+> **Cuidado com esse 15 de 15:** as regras do código foram escritas olhando estas mesmas 15 frases
+> (e a mensagem longa que você mandou). É o mínimo esperado, não uma prova de que o código acerta
+> frases novas. Só o uso de verdade vai mostrar onde ele erra. Para isso o cartão aceita qualquer
+> frase digitada.
+
+Limites conhecidos: dia do mês ("dia 10") e quantidades ("2 pizzas de 30") ainda não são lidos.
+
 ## O que aprendemos
 
 - **Tipo, data e categoria:** o modelo pequeno erra quase tudo. Marca "futuro" e um dia da semana
   aleatório até para "gastei R$45 no mercado". Por isso a IA passou a ler só o valor, e esses
   campos ficam com o código (vocabulário fechado: "gastei", "ontem", "quarta"...).
 - **O que a IA erra no valor:** número escrito por extenso ("mil e duzentos", "sinco", "cento e
-  cinquenta") e mensagens com vários valores. O código lê esses números com certeza, então o
-  leitor por código (PR2) deve resolver a maior parte.
+  cinquenta") e mensagens com vários valores. O leitor por código (PR2) resolve esses casos na
+  bateria.
 - **Llama contra Qwen:** o Llama entende melhor os casos difíceis (acertou a mensagem longa e o
   "sinco" quando lia os 8 campos), mas pesa 2,4 vezes mais e demora mais. Lendo só o valor, o
   tempo caiu para menos da metade, mas a mensagem longa piorou: sem os campos extras, a IA
@@ -129,7 +158,6 @@ confirmados.
 
 ## Próximos passos
 
-1. **PR2:** leitor de valores por código (dígitos e números por extenso, com tolerância a erro de
-   digitação e palavras coladas) e a coluna "código leu" ao lado da "IA leu" no cartão.
+1. ~~**PR2:** leitor de valores por código e a coluna "código leu" no cartão.~~ Feito.
 2. Medir no iPhone depois do deploy e registrar aqui.
 3. **PR3:** salvar o lançamento (com Desfazer e Editar); itens no futuro viram previsões.
