@@ -160,4 +160,5 @@ Limites conhecidos: dia do mês ("dia 10") e quantidades ("2 pizzas de 30") aind
 
 1. ~~**PR2:** leitor de valores por código e a coluna "código leu" no cartão.~~ Feito.
 2. Medir no iPhone depois do deploy e registrar aqui.
-3. **PR3:** salvar o lançamento (com Desfazer e Editar); itens no futuro viram previsões.
+3. ~~**PR3:** salvar o lançamento (com Desfazer e Editar); itens no futuro viram previsões.~~ Feito:
+   cada item tem "Lançar" (ou "Criar previsão", se for no futuro), e depois "Desfazer" e "Editar".
