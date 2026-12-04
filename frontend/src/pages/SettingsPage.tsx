@@ -10,6 +10,7 @@ import { useState } from 'preact/hooks';
 import { AboutCard } from '../components/AboutCard';
 import { GoalTypePicker } from '../components/GoalTypePicker';
 import { Icon } from '../components/Icon';
+import { PhraseTestCard } from '../components/PhraseTestCard';
 import { exportBackupFile } from '../backup';
 import { currencyInfo } from '../currencies';
 import { isInstalled } from '../device';
@@ -36,6 +37,7 @@ export function SettingsPage() {
       <FeeCard />
       <BackupCard />
       <InstallCard />
+      <PhraseTestCard />
       <DangerCard />
       <AboutCard />
       <p class="about">

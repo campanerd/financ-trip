@@ -1628,6 +1628,57 @@ textarea {
   opacity: 0.6;
 }
 
+/* Lançar por frase (teste) */
+.phrase-switch {
+  margin: 12px 0;
+}
+
+.phrase-text {
+  resize: vertical;
+  min-height: 84px;
+  line-height: 1.4;
+}
+
+.phrase-progress {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.phrase-progress progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--primary);
+}
+
+.phrase-battery {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.phrase-summary {
+  font-size: 15px;
+}
+
+.phrase-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.phrase-list li {
+  display: grid;
+  gap: 2px;
+}
+
+.phrase-field {
+  margin-top: 12px;
+}
+
 .about-link + .card-note {
   margin-top: 6px;
 }
