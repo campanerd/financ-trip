@@ -15,7 +15,7 @@ import { messageOf } from '../id';
 import { deviceStore } from '../state/services';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 
-// Teste (v1.2.1): lançar por frase com uma IA que roda dentro do aparelho. Só mede o peso e a
+// Beta (v1.2.1): lançar por frase com uma IA que roda dentro do aparelho. Só mede o peso e a
 // qualidade do português; nada é salvo nos dados do app. Desligado de fábrica: enquanto estiver
 // desligado, nada é baixado.
 
@@ -42,8 +42,8 @@ export function PhraseTestCard() {
   };
 
   return (
-    <section class="card rise" aria-label="Lançar por frase (teste)">
-      <h2 class="card-title">Lançar por frase (teste)</h2>
+    <section class="card rise" aria-label="Lançar por frase (beta)">
+      <h2 class="card-title">Lançar por frase (beta)</h2>
       <p class="card-note">
         Experimento: escreva uma frase como "gastei R$45 no mercado" e uma IA que roda dentro do seu
         aparelho acha o valor. Por enquanto só mostra o que achou, não salva nada.
