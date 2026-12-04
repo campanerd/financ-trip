@@ -100,6 +100,10 @@ export function savePlannedEntry(input: PlannedEntryInput): void {
   updateData((data) => ({ ...data, plannedEntries: upsertById(data.plannedEntries, entry) }));
 }
 
+export function deletePlannedEntry(id: string): void {
+  updateData((data) => ({ ...data, plannedEntries: removeById(data.plannedEntries, id) }));
+}
+
 export function saveRecurringItem(input: RecurringItemInput): void {
   const item = createRecurringItem(input);
   updateData((data) => ({ ...data, recurringItems: upsertById(data.recurringItems, item) }));
