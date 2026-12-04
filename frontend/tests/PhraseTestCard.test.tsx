@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhraseTestCard } from '../src/components/PhraseTestCard';
 import { type PhraseModel, usePhraseModel } from '../src/phrase/phraseModel';
@@ -117,30 +117,83 @@ describe('phrase test card', () => {
     expect(screen.getByRole('button', { name: 'Carregar a IA' })).toBeTruthy();
   });
 
-  it('reads a phrase and shows each amount the AI found, with the time it took', async () => {
-    const model = fakeModel(() =>
-      JSON.stringify({
-        lancamentos: [
-          { trecho: 'gastei 45 no mercado', valor: 45 },
-          { trecho: 'cento cinquenta na taxa', valor: 150 },
-        ],
-      }),
-    );
-    await loaded(model);
+  it('reads a phrase with the code alone, without loading the AI', () => {
+    const model = fakeModel(answerBattery);
+    usePhraseModel(model);
+    render(<PhraseTestCard />);
+    turnOn();
 
     const button = screen.getByRole('button', { name: 'Ler frase' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    fireEvent.input(screen.getByLabelText('Frase'), { target: { value: 'gastei 45 no mercado' } });
+    fireEvent.input(screen.getByLabelText('Frase'), {
+      target: { value: 'paguei 120 na conta de luz' },
+    });
     fireEvent.click(button);
+
+    const [item] = within(screen.getByRole('list', { name: 'Código leu' })).getAllByRole(
+      'listitem',
+    );
+    expect(item!.textContent).toContain('120,00');
+    expect(item!.textContent).toContain('Saída');
+    expect(item!.textContent).toContain('Hoje');
+    expect(item!.textContent).toContain('Contas');
+    expect(item!.textContent).toContain('paguei 120 na conta de luz');
+    expect(screen.queryByText('IA leu')).toBeNull();
+    expect(model.loads).toBe(0);
+    expect(model.asked).toEqual([]);
+  });
+
+  it('shows a future item as a forecast and warns about an amount with a typo', () => {
+    usePhraseModel(fakeModel(answerBattery));
+    render(<PhraseTestCard />);
+    turnOn();
+
+    fireEvent.input(screen.getByLabelText('Frase'), {
+      target: { value: 'sexta que vem vou pagar sinco reais de aluguel' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ler frase' }));
+
+    const text = screen.getByRole('list', { name: 'Código leu' }).textContent!;
+    expect(text).toContain('5,00');
+    expect(text).toContain('previsão para sexta');
+    expect(text).toContain('conferir');
+  });
+
+  it('says so when the code finds no amount in the phrase', () => {
+    usePhraseModel(fakeModel(answerBattery));
+    render(<PhraseTestCard />);
+    turnOn();
+    fireEvent.input(screen.getByLabelText('Frase'), { target: { value: 'bom dia' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ler frase' }));
+
+    expect(screen.getByText(/O código não achou nenhum valor/)).toBeTruthy();
+  });
+
+  it('reads a phrase with both, shows each one and says they agree', async () => {
+    const model = fakeModel(() => perfect([45]));
+    await loaded(model);
+    fireEvent.input(screen.getByLabelText('Frase'), { target: { value: 'gastei 45 no mercado' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ler frase' }));
 
     const result = await screen.findByText(/Levou/);
     expect(model.asked).toEqual(['gastei 45 no mercado']);
-    const box = result.closest('.confirm-box')!;
-    const items = [...box.querySelectorAll('li')].map((item) => item.textContent);
-    expect(items).toHaveLength(2);
-    expect(items[0]).toContain('45,00');
-    expect(items[0]).toContain('gastei 45 no mercado');
-    expect(items[1]).toContain('150,00');
+    expect(result.textContent).toContain('mesmos valores');
+    const code = within(screen.getByRole('list', { name: 'Código leu' })).getAllByRole('listitem');
+    const ai = within(screen.getByRole('list', { name: 'IA leu' })).getAllByRole('listitem');
+    expect(code[0]!.textContent).toContain('45,00');
+    expect(ai).toHaveLength(1);
+    expect(ai[0]!.textContent).toContain('45,00');
+  });
+
+  it('warns when the code and the AI found different amounts', async () => {
+    await loaded(fakeModel(() => perfect([54])));
+    fireEvent.input(screen.getByLabelText('Frase'), { target: { value: 'gastei 45 no mercado' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ler frase' }));
+
+    expect((await screen.findByText(/Levou/)).textContent).toContain('divergem');
   });
 
   it('says so when the AI finds no amount in the phrase', async () => {
@@ -149,7 +202,7 @@ describe('phrase test card', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ler frase' }));
 
-    expect(await screen.findByText(/nenhum valor/)).toBeTruthy();
+    expect(await screen.findByText(/A IA não achou nenhum valor/)).toBeTruthy();
   });
 
   it('tells when the AI answered something that cannot be read', async () => {
@@ -161,7 +214,25 @@ describe('phrase test card', () => {
     expect((await screen.findByText(/não é JSON/)).textContent).toContain('A IA respondeu');
   });
 
-  it('runs the whole battery and sums up how many phrases came out right', async () => {
+  it('runs the battery with the code alone, right away and without the AI', () => {
+    const model = fakeModel(answerBattery);
+    usePhraseModel(model);
+    render(<PhraseTestCard />);
+    turnOn();
+
+    fireEvent.click(screen.getByRole('button', { name: /Rodar a bateria/ }));
+
+    const summary = screen.getByText(/Código: valores certos/);
+    expect(summary.textContent).toContain(`${SAMPLES.length} de ${SAMPLES.length} frases`);
+    expect(summary.textContent).toContain(`${SAMPLES.length} de ${SAMPLES.length}.`);
+    expect(document.querySelectorAll('.phrase-battery li')).toHaveLength(SAMPLES.length);
+    expect(screen.getByText(/Mensagem longa, com erros/)).toBeTruthy();
+    expect(screen.queryByText(/Tempo médio por frase/)).toBeNull();
+    expect(model.loads).toBe(0);
+    expect(model.asked).toEqual([]);
+  });
+
+  it('runs the whole battery with both and sums up how many phrases came out right', async () => {
     const model = fakeModel(answerBattery);
     await loaded(model);
 
@@ -171,7 +242,7 @@ describe('phrase test card', () => {
     expect(model.asked).toEqual(SAMPLES.map((sample) => sample.text));
     expect(summary.textContent).toContain(`${SAMPLES.length} de ${SAMPLES.length}`);
     expect(document.querySelectorAll('.phrase-battery li')).toHaveLength(SAMPLES.length);
-    expect(screen.getByText(/Mensagem longa, com erros/)).toBeTruthy();
+    expect(screen.getAllByText(/Código ✓ · IA ✓/)).toHaveLength(SAMPLES.length);
   });
 
   it('points at what the AI got wrong in the battery', async () => {
@@ -205,6 +276,18 @@ describe('phrase test card', () => {
     expect(screen.getByRole('button', { name: 'Carregar a IA' })).toBeTruthy();
   });
 
+  it('drops the AI column from the results when the AI is deleted, keeping the code', async () => {
+    await loaded(fakeModel(answerBattery));
+    fireEvent.click(screen.getByRole('button', { name: /Rodar a bateria/ }));
+    await screen.findByText(/Tempo médio por frase/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar a IA do aparelho' }));
+
+    await screen.findByText('IA apagada do aparelho.');
+    expect(screen.queryByText(/Tempo médio por frase/)).toBeNull();
+    expect(screen.getByText(/Código: valores certos/)).toBeTruthy();
+  });
+
   it('explains when the browser does not allow the AI, without offering to load it', () => {
     usePhraseModel(fakeModel(answerBattery));
     vi.stubGlobal('isSecureContext', false);
@@ -213,6 +296,8 @@ describe('phrase test card', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('conexão segura');
     expect(screen.queryByRole('button', { name: 'Carregar a IA' })).toBeNull();
+    // O código continua lendo, só a IA fica de fora
+    expect(screen.getByRole('button', { name: 'Ler frase' })).toBeTruthy();
     act(() => insecure.unmount());
 
     vi.stubGlobal('isSecureContext', true);
