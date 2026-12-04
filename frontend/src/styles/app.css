@@ -1714,3 +1714,17 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+.phrase-done {
+  display: grid;
+  gap: 6px;
+}
+
+.phrase-actions {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+.phrase-review li {
+  gap: 6px;
+}
