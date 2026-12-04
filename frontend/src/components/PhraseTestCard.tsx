@@ -1,5 +1,6 @@
-import { format, money } from '@financ-trip/backend';
-import { useState } from 'preact/hooks';
+import { readPhrase, type ReadItem } from '@financ-trip/backend';
+import { useRef, useState } from 'preact/hooks';
+import { amountText, sameAmounts } from '../phrase/describe';
 import {
   aiSupport,
   MODEL_DOWNLOAD_MB,
@@ -10,29 +11,43 @@ import {
 } from '../phrase/phraseModel';
 import { buildPhraseRequest } from '../phrase/prompt';
 import { parsePhraseReply, PhraseReplyError, type PhraseEntry } from '../phrase/reply';
-import { type Reading, SAMPLES, scoreReading, summarize } from '../phrase/samples';
+import {
+  type CodeReading,
+  type Reading,
+  SAMPLES,
+  scoreCode,
+  scoreReading,
+  summarize,
+} from '../phrase/samples';
 import { messageOf } from '../id';
 import { deviceStore } from '../state/services';
 import { type Choice, ChoiceRow } from './ChoiceRow';
+import { PhraseReview } from './PhraseReview';
 
-// Beta (v1.2.1): lançar por frase com uma IA que roda dentro do aparelho. Só mede o peso e a
-// qualidade do português; nada é salvo nos dados do app. Desligado de fábrica: enquanto estiver
-// desligado, nada é baixado.
+// Beta (v1.2.1): lançar por frase. O código lê a frase na hora; a IA, que roda dentro do aparelho,
+// é opcional e serve para conferir o código. Cada item só é salvo quando a pessoa toca em "Lançar".
+// Desligado de fábrica: enquanto estiver desligado, nada é baixado.
 
 const SWITCH: readonly Choice<'off' | 'on'>[] = [
   { value: 'off', label: 'Desligado' },
   { value: 'on', label: 'Ligado' },
 ];
-const amountText = (entry: PhraseEntry): string =>
-  entry.amount === null ? 'sem valor' : format(money(Math.round(entry.amount * 100), 'BRL'));
+const entryText = (entry: PhraseEntry): string =>
+  entry.amount === null ? 'sem valor' : amountText(Math.round(entry.amount * 100));
 
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
+const mark = (right: boolean): string => (right ? '✓' : '✗');
+const failureText = (failure: unknown): string =>
+  failure instanceof PhraseReplyError ? failure.message : messageOf(failure);
 
 type Phase =
   { name: 'idle' } | { name: 'loading'; fraction: number; text: string } | { name: 'ready' };
 
-type SingleResult = { entries: PhraseEntry[]; ms: number } | { error: string; ms: number };
-type BatteryRow = { id: string; label: string; reading: Reading; ms: number; error?: string };
+type AiSingle = { entries: PhraseEntry[]; ms: number } | { error: string; ms: number };
+// `run` muda a cada leitura, para a revisão dos itens começar do zero
+type Single = { items: ReadItem[]; run: number; ai?: AiSingle };
+type AiRow = { reading: Reading; ms: number };
+type BatteryRow = { id: string; label: string; code: CodeReading; ai?: AiRow };
 
 export function PhraseTestCard() {
   const [on, setOn] = useState(() => phraseTestOn(deviceStore));
@@ -45,8 +60,8 @@ export function PhraseTestCard() {
     <section class="card rise" aria-label="Lançar por frase (beta)">
       <h2 class="card-title">Lançar por frase (beta)</h2>
       <p class="card-note">
-        Experimento: escreva uma frase como "gastei R$45 no mercado" e uma IA que roda dentro do seu
-        aparelho acha o valor. Por enquanto só mostra o que achou, não salva nada.
+        Experimento: escreva uma frase como "gastei R$45 no mercado" e o app acha o valor, o tipo, a
+        data e a categoria. Você confere o que ele achou e toca em "Lançar" para salvar.
       </p>
       <div class="field phrase-switch">
         <ChoiceRow
@@ -65,35 +80,12 @@ export function PhraseTestCard() {
   );
 }
 
-function PhraseTest() {
-  const support = aiSupport();
-  if (support === 'insecure') {
-    return (
-      <p class="form-error" role="alert">
-        O navegador só libera a IA em conexão segura (https). Abra o app pelo endereço do GitHub
-        Pages, não por um endereço de rede local.
-      </p>
-    );
-  }
-  if (support === 'no-gpu') {
-    return (
-      <p class="form-error" role="alert">
-        Este navegador não tem WebGPU, que a IA precisa. No iPhone, ela exige o iOS 18 ou mais novo.
-      </p>
-    );
-  }
-  return <Runner />;
-}
-
-function Runner() {
+// A IA do aparelho: baixar, ficar pronta e apagar
+function useAi() {
   const [phase, setPhase] = useState<Phase>({ name: 'idle' });
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
   const [loadMs, setLoadMs] = useState<number>();
-  const [single, setSingle] = useState<SingleResult>();
-  const [battery, setBattery] = useState<BatteryRow[]>();
   const [removed, setRemoved] = useState(false);
+  const [error, setError] = useState<string>();
 
   const load = async () => {
     setError(undefined);
@@ -112,24 +104,56 @@ function Runner() {
     }
   };
 
-  const readOne = async (phrase: string) => {
-    const started = performance.now();
-    const request = buildPhraseRequest(phrase);
-    const reply = await phraseModel().read(request);
-    return { entries: parsePhraseReply(reply), ms: performance.now() - started };
+  const remove = async (): Promise<boolean> => {
+    try {
+      await phraseModel().remove();
+      setPhase({ name: 'idle' });
+      setLoadMs(undefined);
+      setRemoved(true);
+      return true;
+    } catch (failure) {
+      setError(messageOf(failure));
+      return false;
+    }
   };
 
-  const readPhrase = async () => {
-    setBusy(true);
-    setError(undefined);
+  return { phase, loadMs, removed, error, load, remove };
+}
+
+async function readWithAi(phrase: string): Promise<{ entries: PhraseEntry[]; ms: number }> {
+  const started = performance.now();
+  const reply = await phraseModel().read(buildPhraseRequest(phrase));
+  return { entries: parsePhraseReply(reply), ms: performance.now() - started };
+}
+
+function PhraseTest() {
+  const ai = useAi();
+  const aiReady = ai.phase.name === 'ready';
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [single, setSingle] = useState<Single>();
+  const runs = useRef(0);
+  const [battery, setBattery] = useState<BatteryRow[]>();
+
+  const readOne = async () => {
+    const phrase = text.trim();
+    const items = readPhrase(phrase);
     setBattery(undefined);
+    runs.current += 1;
+    const run = runs.current;
+    setSingle({ items, run });
+    if (!aiReady) {
+      return;
+    }
+    setBusy(true);
     const started = performance.now();
     try {
-      setSingle(await readOne(text.trim()));
+      setSingle({ items, run, ai: await readWithAi(phrase) });
     } catch (failure) {
       setSingle({
-        error: failure instanceof PhraseReplyError ? failure.message : messageOf(failure),
-        ms: performance.now() - started,
+        items,
+        run,
+        ai: { error: failureText(failure), ms: performance.now() - started },
       });
     } finally {
       setBusy(false);
@@ -137,91 +161,51 @@ function Runner() {
   };
 
   const runBattery = async () => {
-    setBusy(true);
-    setError(undefined);
     setSingle(undefined);
-    setBattery([]);
-    const rows: BatteryRow[] = [];
-    for (const sample of SAMPLES) {
+    const rows: BatteryRow[] = SAMPLES.map((sample) => ({
+      id: sample.id,
+      label: sample.label,
+      code: scoreCode(readPhrase(sample.text), sample.items),
+    }));
+    setBattery([...rows]);
+    if (!aiReady) {
+      return;
+    }
+    setBusy(true);
+    for (const [index, sample] of SAMPLES.entries()) {
       const started = performance.now();
       try {
-        const { entries, ms } = await readOne(sample.text);
-        rows.push({
-          id: sample.id,
-          label: sample.label,
-          reading: scoreReading(entries, sample.amounts),
-          ms,
-        });
+        const { entries, ms } = await readWithAi(sample.text);
+        rows[index] = {
+          ...rows[index]!,
+          ai: { reading: scoreReading(entries, sample.amounts), ms },
+        };
       } catch (failure) {
-        const message = failure instanceof PhraseReplyError ? failure.message : messageOf(failure);
-        rows.push({
-          id: sample.id,
-          label: sample.label,
-          reading: { countRight: false, amountsRight: false, problems: [message] },
-          ms: performance.now() - started,
-          error: message,
-        });
+        rows[index] = {
+          ...rows[index]!,
+          ai: {
+            reading: { countRight: false, amountsRight: false, problems: [failureText(failure)] },
+            ms: performance.now() - started,
+          },
+        };
       }
       setBattery([...rows]);
     }
     setBusy(false);
   };
 
-  const remove = async () => {
+  const removeAi = async () => {
     setBusy(true);
-    try {
-      await phraseModel().remove();
-      setPhase({ name: 'idle' });
-      setSingle(undefined);
-      setBattery(undefined);
-      setLoadMs(undefined);
-      setRemoved(true);
-    } catch (failure) {
-      setError(messageOf(failure));
-    } finally {
-      setBusy(false);
+    if (await ai.remove()) {
+      setSingle((current) => current && { items: current.items, run: current.run });
+      setBattery((current) => current?.map(({ ai: _ai, ...row }) => row));
     }
+    setBusy(false);
   };
 
-  if (phase.name !== 'ready') {
-    const loading = phase.name === 'loading';
-    return (
-      <>
-        <p class="card-note">
-          A IA é o modelo {MODEL_NAME}, de cerca de {MODEL_DOWNLOAD_MB} MB. O download acontece uma
-          vez só e fica guardado no aparelho; use o Wi-Fi.
-        </p>
-        {loading ? (
-          <div class="phrase-progress" role="status">
-            <progress max={1} value={phase.fraction} />
-            <p class="card-note">{phase.text}</p>
-          </div>
-        ) : (
-          <div class="button-stack">
-            <button type="button" class="button button-primary" onClick={load}>
-              Carregar a IA
-            </button>
-          </div>
-        )}
-        {removed && <p class="success-note">IA apagada do aparelho.</p>}
-        {error && (
-          <p class="form-error" role="alert">
-            {error}
-          </p>
-        )}
-      </>
-    );
-  }
-
-  const summary =
-    battery && battery.length === SAMPLES.length
-      ? summarize(battery.map((row) => row.reading))
-      : undefined;
+  const aiDone = battery?.filter((row) => row.ai).length ?? 0;
   return (
     <>
-      <p class="success-note">
-        IA pronta{loadMs !== undefined && ` (carregou em ${seconds(loadMs)})`}.
-      </p>
       <div class="field phrase-field">
         <label class="field-label" for="phrase-text">
           Frase
@@ -240,80 +224,184 @@ function Runner() {
           type="button"
           class="button button-primary"
           disabled={busy || text.trim() === ''}
-          onClick={readPhrase}
+          onClick={readOne}
         >
-          {busy && !battery ? 'Lendo…' : 'Ler frase'}
+          {busy && single ? 'Lendo…' : 'Ler frase'}
         </button>
         <button type="button" class="button button-secondary" disabled={busy} onClick={runBattery}>
           {busy && battery
-            ? `Rodando ${battery.length + 1} de ${SAMPLES.length}…`
+            ? `Rodando ${aiDone + 1} de ${SAMPLES.length}…`
             : `Rodar a bateria (${SAMPLES.length} frases)`}
         </button>
       </div>
 
-      {single && (
-        <div class="confirm-box confirm-box-soft" role="status">
-          {'error' in single ? (
-            <p>{single.error}</p>
-          ) : single.entries.length === 0 ? (
+      {single && <SingleResult single={single} />}
+      {battery && <BatteryResult rows={battery} />}
+      <AiSection ai={ai} busy={busy} onRemove={removeAi} />
+    </>
+  );
+}
+
+function SingleResult({ single }: { single: Single }) {
+  const { items, ai, run } = single;
+  return (
+    <div class="confirm-box confirm-box-soft" role="status">
+      <p class="field-label">Código leu</p>
+      {items.length === 0 ? (
+        <p>O código não achou nenhum valor nesta frase.</p>
+      ) : (
+        <PhraseReview key={run} items={items} />
+      )}
+      {ai && (
+        <>
+          <p class="field-label">IA leu</p>
+          {'error' in ai ? (
+            <p>{ai.error}</p>
+          ) : ai.entries.length === 0 ? (
             <p>A IA não achou nenhum valor nesta frase.</p>
           ) : (
-            <ul class="phrase-list">
-              {single.entries.map((entry, index) => (
+            <ul class="phrase-list" aria-label="IA leu">
+              {ai.entries.map((entry, index) => (
                 <li key={index}>
-                  <strong>{amountText(entry)}</strong>
+                  <strong>{entryText(entry)}</strong>
                   <span class="field-hint">{entry.excerpt}</span>
                 </li>
               ))}
             </ul>
           )}
-          <p class="field-hint">Levou {seconds(single.ms)}.</p>
-        </div>
+          <p class="field-hint">
+            Levou {seconds(ai.ms)}.
+            {'entries' in ai &&
+              (sameAmounts(items, ai.entries)
+                ? ' O código e a IA acharam os mesmos valores.'
+                : ' O código e a IA divergem nos valores: confira.')}
+          </p>
+        </>
       )}
+    </div>
+  );
+}
 
-      {battery && battery.length > 0 && (
-        <div class="phrase-battery" role="status">
-          {summary && (
-            <p class="phrase-summary">
-              Valores certos em{' '}
-              <strong>
-                {summary.amountsRight} de {summary.total}
-              </strong>{' '}
-              frases. Tempo médio por frase:{' '}
-              <strong>
-                {seconds(battery.reduce((sum, row) => sum + row.ms, 0) / battery.length)}
-              </strong>
-              .
-            </p>
-          )}
-          <ul class="phrase-list">
-            {battery.map((row) => (
-              <li key={row.id}>
-                <span>
-                  {row.reading.amountsRight ? '✓' : '✗'} {row.label}{' '}
-                  <span class="field-hint">({seconds(row.ms)})</span>
-                </span>
-                {row.reading.problems.map((problem) => (
-                  <span key={problem} class="field-hint">
-                    {problem}
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {error && (
-        <p class="form-error" role="alert">
-          {error}
+function BatteryResult({ rows }: { rows: readonly BatteryRow[] }) {
+  const code = summarize(rows.map((row) => row.code));
+  const codeAll = rows.filter((row) => row.code.allRight).length;
+  const aiRows = rows.flatMap((row) => (row.ai ? [row.ai] : []));
+  const aiSummary =
+    aiRows.length === rows.length ? summarize(aiRows.map((row) => row.reading)) : undefined;
+  return (
+    <div class="phrase-battery" role="status">
+      <p class="phrase-summary">
+        Código: valores certos em{' '}
+        <strong>
+          {code.amountsRight} de {code.total}
+        </strong>{' '}
+        frases; valor, tipo, data e categoria certos em{' '}
+        <strong>
+          {codeAll} de {code.total}
+        </strong>
+        .
+      </p>
+      {aiSummary && (
+        <p class="phrase-summary">
+          IA: valores certos em{' '}
+          <strong>
+            {aiSummary.amountsRight} de {aiSummary.total}
+          </strong>{' '}
+          frases. Tempo médio por frase:{' '}
+          <strong>{seconds(aiRows.reduce((sum, row) => sum + row.ms, 0) / aiRows.length)}</strong>.
         </p>
       )}
-      <div class="button-stack">
-        <button type="button" class="button button-danger" disabled={busy} onClick={remove}>
-          Apagar a IA do aparelho
-        </button>
-      </div>
+      <ul class="phrase-list">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <span>{row.label}</span>
+            <span class="field-hint">
+              Código {mark(row.code.allRight)}
+              {row.ai && ` · IA ${mark(row.ai.reading.amountsRight)} (${seconds(row.ai.ms)})`}
+            </span>
+            {row.code.problems.map((problem) => (
+              <span key={problem} class="field-hint">
+                {problem}
+              </span>
+            ))}
+            {row.ai?.reading.problems.map((problem) => (
+              <span key={problem} class="field-hint">
+                {problem}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// A IA é opcional: sem ela o código lê do mesmo jeito, só não há a conferência
+function AiSection({
+  ai,
+  busy,
+  onRemove,
+}: {
+  ai: ReturnType<typeof useAi>;
+  busy: boolean;
+  onRemove: () => void;
+}) {
+  const { phase } = ai;
+  const support = aiSupport();
+  if (support === 'insecure') {
+    return (
+      <p class="form-error" role="alert">
+        O navegador só libera a IA em conexão segura (https). Abra o app pelo endereço do GitHub
+        Pages, não por um endereço de rede local.
+      </p>
+    );
+  }
+  if (support === 'no-gpu') {
+    return (
+      <p class="form-error" role="alert">
+        Este navegador não tem WebGPU, que a IA precisa. No iPhone, ela exige o iOS 18 ou mais novo.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <p class="card-note">
+        {phase.name === 'ready'
+          ? 'A IA confere o que o código leu.'
+          : `Opcional: carregue a IA para conferir o código. Ela é o modelo ${MODEL_NAME}, de cerca de ${MODEL_DOWNLOAD_MB} MB; o download acontece uma vez só e fica guardado no aparelho (use o Wi-Fi).`}
+      </p>
+      {phase.name === 'loading' && (
+        <div class="phrase-progress" role="status">
+          <progress max={1} value={phase.fraction} />
+          <p class="card-note">{phase.text}</p>
+        </div>
+      )}
+      {phase.name === 'idle' && (
+        <div class="button-stack">
+          <button type="button" class="button button-secondary" onClick={ai.load}>
+            Carregar a IA
+          </button>
+        </div>
+      )}
+      {phase.name === 'ready' && (
+        <>
+          <p class="success-note">
+            IA pronta{ai.loadMs !== undefined && ` (carregou em ${seconds(ai.loadMs)})`}.
+          </p>
+          <div class="button-stack">
+            <button type="button" class="button button-danger" disabled={busy} onClick={onRemove}>
+              Apagar a IA do aparelho
+            </button>
+          </div>
+        </>
+      )}
+      {ai.removed && <p class="success-note">IA apagada do aparelho.</p>}
+      {ai.error && (
+        <p class="form-error" role="alert">
+          {ai.error}
+        </p>
+      )}
     </>
   );
 }
