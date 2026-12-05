@@ -126,6 +126,8 @@ export {
   withAssetValue,
   withPayment,
 } from './features/goal/asset-plan';
+export { monthlySaving } from './features/goal/monthly-saving';
+export type { MonthlySaving } from './features/goal/monthly-saving';
 export { confirmPlan, unconfirmPlan } from './features/goal/plan-confirmation';
 export type { ConfirmablePlan } from './features/goal/plan-confirmation';
 export type { AssetGoal, AssetPlan, AssetPlans, Payment } from './features/goal/asset-plan';
