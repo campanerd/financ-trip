@@ -371,6 +371,12 @@ function goalTotal(data: AppData): Totals {
   return type === 'trip' ? tripGoal(data.trip).total : assetGoal(data.assets[type]).total;
 }
 
+// Mês em que a meta precisa estar batida: o mês da ida, na viagem. Sem mês, não há prazo.
+export const goalDeadline = computed<YearMonth | undefined>(() => {
+  const data = appData.value;
+  return data.goal.type === 'trip' ? data.trip.departureMonth : undefined;
+});
+
 // A meta do tipo escolhido, seja viagem ou bem: é o que o Resumo e o topo da tela mostram
 export const goalOverview = computed(() => {
   const data = appData.value;

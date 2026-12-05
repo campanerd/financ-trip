@@ -1,8 +1,16 @@
-import { emptyAppData, withDisplayCurrency } from '@financ-trip/backend';
+import {
+  addMonths,
+  createOneOffCost,
+  emptyAppData,
+  money,
+  withDepartureMonth,
+  withDisplayCurrency,
+  yearMonthOf,
+} from '@financ-trip/backend';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GoalPage } from '../src/pages/GoalPage';
-import { appData, rateState, tripOverview, updateData } from '../src/state/store';
+import { appData, rateState, today, tripOverview, updateData } from '../src/state/store';
 
 const text = (value: string | null | undefined) => (value ?? '').replace(/ /g, ' ');
 const fill = (label: string, value: string) =>
@@ -86,5 +94,83 @@ describe('GoalPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '%' }));
 
     expect(tripOverview.value.goal.total.EUR).toBe(110000);
+  });
+});
+
+describe('GoalPage: how much to save per month', () => {
+  const thisMonth = () => yearMonthOf(today());
+
+  // Meta de 4.000 € em gastos únicos, com a ida no mês dado (ou sem mês) e o que já foi guardado
+  function setUp(departure: string | undefined, savedCents = 0) {
+    updateData((data) => ({
+      ...data,
+      trip: {
+        ...withDepartureMonth(data.trip, departure),
+        reserve: { kind: 'none' },
+        oneOffCosts: [
+          createOneOffCost({ id: 'flight', name: 'Passagem', amount: money(400000, 'EUR') }),
+        ],
+      },
+      transactions:
+        savedCents > 0
+          ? [
+              {
+                id: 'saved',
+                kind: 'saving',
+                amount: money(savedCents, 'EUR'),
+                date: today(),
+                description: 'Guardado',
+                external: false,
+              },
+            ]
+          : [],
+    }));
+    render(<GoalPage />);
+  }
+
+  const advice = () => text(document.querySelector('.trip-hero-advice')?.textContent);
+
+  beforeEach(() => {
+    rateState.value = { loading: false };
+  });
+
+  afterEach(cleanup);
+
+  it('shows how much to save each month, counting this month and the month of the trip', () => {
+    setUp(addMonths(thisMonth(), 3));
+
+    // Este mês e os 3 seguintes: 4 meses, 4.000 ÷ 4
+    expect(advice()).toContain('guarde € 1.000,00 por mês (4 meses)');
+  });
+
+  it('only divides what is still missing', () => {
+    setUp(addMonths(thisMonth(), 3), 100000);
+
+    expect(advice()).toContain('guarde € 750,00 por mês (4 meses)');
+  });
+
+  it('has a single month to save when the trip is this month', () => {
+    setUp(thisMonth());
+
+    expect(advice()).toContain('guarde € 4.000,00 por mês (1 mês)');
+  });
+
+  it('says nothing when the month of the trip was not filled in', () => {
+    setUp(undefined);
+
+    expect(document.querySelector('.trip-hero-advice')).toBeNull();
+  });
+
+  it('says the month has passed when it is behind and money is still missing', () => {
+    setUp(addMonths(thisMonth(), -1));
+
+    expect(advice()).toContain('já passou e ainda falta juntar');
+  });
+
+  it('says nothing once the goal is reached', () => {
+    setUp(addMonths(thisMonth(), 3), 400000);
+
+    expect(screen.getByText('Meta batida!')).toBeTruthy();
+    expect(document.querySelector('.trip-hero-advice')).toBeNull();
   });
 });
