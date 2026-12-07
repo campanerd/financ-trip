@@ -373,10 +373,15 @@ function goalTotal(data: AppData): Totals {
   return type === 'trip' ? tripGoal(data.trip).total : assetGoal(data.assets[type]).total;
 }
 
-// Mês em que a meta precisa estar batida: o mês da ida, na viagem. Sem mês, não há prazo.
+// Mês em que a meta precisa estar batida: o mês da ida, na viagem, ou o prazo do plano do bem.
+// Sem mês, não há prazo.
 export const goalDeadline = computed<YearMonth | undefined>(() => {
   const data = appData.value;
-  return data.goal.type === 'trip' ? data.trip.departureMonth : undefined;
+  const type = data.goal.type;
+  if (type === undefined) {
+    return undefined;
+  }
+  return type === 'trip' ? data.trip.departureMonth : data.assets[type].deadline;
 });
 
 // Quanto a pessoa guardou por mês, em média, na moeda do botão € / R$. Sem mês guardado ou sem

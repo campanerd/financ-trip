@@ -3,6 +3,7 @@ import {
   defaultTripPlan,
   money,
   withAssetValue,
+  withAssetDeadline,
   withDepartureMonth,
   withDestination,
   withPayment,
@@ -36,6 +37,16 @@ describe('plan summary', () => {
 
     expect(plain(describeAssetPlan(plan))).toBe(
       'R$ 80.000,00 · entrada de 20% · reserva de R$ 2.000,00',
+    );
+  });
+
+  it('shows the deadline of an asset plan between the payment and the reserve', () => {
+    let plan = withAssetValue(defaultAssetPlan, money(8000000, 'BRL'));
+    plan = withAssetDeadline(plan, '2027-12');
+    plan = withReserve(plan, { kind: 'percent', percent: 10 });
+
+    expect(plain(describeAssetPlan(plan))).toBe(
+      'R$ 80.000,00 · à vista · até dez/27 · reserva de 10%',
     );
   });
 

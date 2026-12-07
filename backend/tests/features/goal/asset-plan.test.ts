@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   assetGoal,
+  assetPlanFilled,
   defaultAssetPlan,
   parseAssetPlan,
+  withAssetDeadline,
   withAssetValue,
   withPayment,
 } from '../../../src/features/goal/asset-plan';
@@ -44,6 +46,44 @@ describe('asset plan', () => {
     expect(() => withPayment(carPlan, { kind: 'down', percent: 0 })).toThrow(DomainError);
     expect(() => withPayment(carPlan, { kind: 'down', percent: 101 })).toThrow(DomainError);
     expect(() => withPayment(carPlan, { kind: 'down', percent: Number.NaN })).toThrow(DomainError);
+  });
+});
+
+describe('asset plan deadline', () => {
+  it('starts without a deadline', () => {
+    expect(defaultAssetPlan.deadline).toBeUndefined();
+  });
+
+  it('sets and clears the month the person wants to reach the goal', () => {
+    const plan = withAssetDeadline(carPlan, '2027-12');
+
+    expect(plan.deadline).toBe('2027-12');
+    expect(plan.value).toEqual(carPlan.value);
+    expect(withAssetDeadline(plan, undefined)).not.toHaveProperty('deadline');
+  });
+
+  it('rejects something that is not a month', () => {
+    expect(() => withAssetDeadline(carPlan, '2027-13')).toThrow(DomainError);
+    expect(() => withAssetDeadline(carPlan, 'dezembro')).toThrow(DomainError);
+  });
+
+  it('counts as a filled plan, even with nothing else', () => {
+    expect(assetPlanFilled(defaultAssetPlan)).toBe(false);
+    expect(assetPlanFilled(withAssetDeadline(defaultAssetPlan, '2027-12'))).toBe(true);
+  });
+
+  it('is read back from what was saved, and plans from before it simply have none', () => {
+    const plan = withAssetDeadline(carPlan, '2028-03');
+
+    expect(parseAssetPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
+    expect(parseAssetPlan({ value: { cents: 100, currency: 'BRL' } })).not.toHaveProperty(
+      'deadline',
+    );
+  });
+
+  it('rejects a broken deadline instead of dropping it', () => {
+    expect(() => parseAssetPlan({ deadline: '2027-13' })).toThrow(DomainError);
+    expect(() => parseAssetPlan({ deadline: 7 })).toThrow(DomainError);
   });
 });
 

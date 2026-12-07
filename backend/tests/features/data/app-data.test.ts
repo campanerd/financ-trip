@@ -74,6 +74,29 @@ describe('parseAppData', () => {
     }
   });
 
+  it('keeps every plan of data saved before the asset deadline, with no deadline', () => {
+    const data = parseAppData({
+      version: 7,
+      goal: { type: 'car' },
+      assets: { car: { value: { cents: 5000000, currency: 'BRL' } } },
+    });
+
+    expect(data.assets.car.value).toEqual({ cents: 5000000, currency: 'BRL' });
+    expect(data.assets.car.deadline).toBeUndefined();
+    expect(data.version).toBe(APP_DATA_VERSION);
+  });
+
+  it('reads the deadline of each asset plan apart from the others', () => {
+    const data = parseAppData({
+      goal: { type: 'car' },
+      assets: { car: { deadline: '2027-12' }, property: { deadline: '2030-06' } },
+    });
+
+    expect(data.assets.car.deadline).toBe('2027-12');
+    expect(data.assets.property.deadline).toBe('2030-06');
+    expect(data.assets.other.deadline).toBeUndefined();
+  });
+
   it('keeps a trip for data saved before the goal type could be left unchosen', () => {
     expect(parseAppData({ version: 6 }).goal).toEqual({ type: 'trip' });
     expect(parseAppData({ version: 6, goal: { type: 'car' } }).goal).toEqual({ type: 'car' });

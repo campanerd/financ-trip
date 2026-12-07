@@ -3,6 +3,7 @@ import {
   createOneOffCost,
   emptyAppData,
   money,
+  withAssetValue,
   withDepartureMonth,
   withDisplayCurrency,
   yearMonthOf,
@@ -11,7 +12,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { formatShortMonth } from '../src/format';
 import { GoalPage } from '../src/pages/GoalPage';
-import { rateState, today, updateData } from '../src/state/store';
+import { appData, rateState, today, updateData } from '../src/state/store';
 
 const thisMonth = () => yearMonthOf(today());
 const text = (value: string | null | undefined) => (value ?? '').replace(/ /g, ' ');
@@ -159,5 +160,71 @@ describe('goal projection', () => {
     render(<GoalPage />);
 
     expect(card()).toBeNull();
+  });
+});
+
+describe('deadline of a car, property or other goal', () => {
+  beforeEach(() => {
+    rateState.value = { loading: false };
+    updateData(() => {
+      const data = emptyAppData();
+      return {
+        ...data,
+        goal: { type: 'car' },
+        settings: withDisplayCurrency(data.settings, 'EUR'),
+        assets: { ...data.assets, car: withAssetValue(data.assets.car, money(400000, 'EUR')) },
+      };
+    });
+    render(<GoalPage />);
+  });
+
+  afterEach(cleanup);
+
+  const setDeadline = (month: string) =>
+    fireEvent.input(screen.getByLabelText('Quero bater a meta até (opcional)'), {
+      target: { value: month },
+    });
+
+  it('saves the deadline in the plan of that type only', () => {
+    setDeadline(addMonths(thisMonth(), 3));
+
+    expect(appData.value.assets.car.deadline).toBe(addMonths(thisMonth(), 3));
+    expect(appData.value.assets.property.deadline).toBeUndefined();
+    expect(appData.value.assets.other.deadline).toBeUndefined();
+  });
+
+  it('shows how much to save per month once there is a deadline', () => {
+    expect(document.querySelector('.trip-hero-advice')).toBeNull();
+
+    setDeadline(addMonths(thisMonth(), 3));
+
+    // Este mês e os 3 seguintes: 4.000 ÷ 4
+    expect(text(document.querySelector('.trip-hero-advice')?.textContent)).toContain(
+      'guarde € 1.000,00 por mês (4 meses)',
+    );
+  });
+
+  it('compares the projection with the deadline', () => {
+    setDeadline(addMonths(thisMonth(), 5));
+
+    typeAmount('100000');
+
+    expect(result()).toContain('(4 meses)');
+    expect(result()).toContain('2 meses antes do prazo');
+  });
+
+  it('takes the deadline away when the field is cleared', () => {
+    setDeadline(addMonths(thisMonth(), 3));
+
+    setDeadline('');
+
+    expect(appData.value.assets.car.deadline).toBeUndefined();
+    expect(document.querySelector('.trip-hero-advice')).toBeNull();
+  });
+
+  it('shows the deadline in the summary of the plan', () => {
+    setDeadline('2027-12');
+
+    expect(text(document.body.textContent)).toContain('até dez/27');
   });
 });

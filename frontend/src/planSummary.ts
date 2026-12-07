@@ -44,11 +44,12 @@ export function describeTripPlan(plan: TripPlan, currency: ForeignCurrency): str
   ]);
 }
 
-// "R$ 80.000,00 · entrada de 20% · reserva de 10%"
+// "R$ 80.000,00 · entrada de 20% · até dez/27 · reserva de 10%"
 export function describeAssetPlan(plan: AssetPlan): string {
   return joinParts([
     plan.value ? format(plan.value) : 'valor a definir',
     plan.payment.kind === 'down' ? `entrada de ${formatPercent(plan.payment.percent)}` : 'à vista',
+    plan.deadline && `até ${formatShortMonth(plan.deadline)}`,
     describeReserve(plan.reserve),
   ]);
 }
