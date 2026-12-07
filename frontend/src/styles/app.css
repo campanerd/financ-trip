@@ -1736,3 +1736,7 @@ textarea {
   font-size: 14px;
   line-height: 1.5;
 }
+
+.projection-result {
+  margin-top: 12px;
+}
