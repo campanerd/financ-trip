@@ -1,6 +1,7 @@
 import { DomainError } from '../../shared/domain-error';
+import { isYearMonth, type YearMonth } from '../../shared/iso-date';
 import type { Money } from '../../shared/money';
-import { isRecord, readArray, readMoney, readNumber } from '../../shared/parse';
+import { isRecord, readArray, readMoney, readNumber, readString } from '../../shared/parse';
 import { addToTotals, combineTotals, emptyTotals, sumMoney, type Totals } from '../rates/totals';
 import { reserveTotals } from '../trip/trip-goal';
 import type { AssetGoalType } from './goal';
@@ -26,6 +27,8 @@ export type AssetPlan = {
   // Custos de uma vez só além do bem (documentação, ITBI, escritura, mudança...)
   readonly extraCosts: readonly OneOffCost[];
   readonly reserve: Reserve;
+  // Mês em que a pessoa quer ter batido a meta; sem ele, não há prazo
+  readonly deadline?: YearMonth;
   // A pessoa já tocou em Confirmar no plano
   readonly confirmed: boolean;
 };
@@ -43,7 +46,8 @@ export function assetPlanFilled(plan: AssetPlan): boolean {
     plan.value !== undefined ||
     plan.payment.kind === 'down' ||
     plan.extraCosts.length > 0 ||
-    plan.reserve.kind !== 'none'
+    plan.reserve.kind !== 'none' ||
+    plan.deadline !== undefined
   );
 }
 
@@ -65,6 +69,18 @@ export function withAssetValue(plan: AssetPlan, value: Money | undefined): Asset
     throw new DomainError('O valor precisa ser maior que zero.');
   }
   return { ...plan, value };
+}
+
+// Sem mês, tira o prazo do plano
+export function withAssetDeadline(plan: AssetPlan, month: YearMonth | undefined): AssetPlan {
+  if (month === undefined) {
+    const { deadline: _removed, ...rest } = plan;
+    return rest;
+  }
+  if (!isYearMonth(month)) {
+    throw new DomainError('Mês do prazo inválido.');
+  }
+  return { ...plan, deadline: month };
 }
 
 export function withPayment(plan: AssetPlan, payment: Payment): AssetPlan {
@@ -114,6 +130,9 @@ export function parseAssetPlan(raw: unknown): AssetPlan {
   }
   plan = withPayment(plan, parsePayment(raw.payment));
   plan = withReserve(plan, parseReserve(raw.reserve));
+  if (raw.deadline !== undefined) {
+    plan = withAssetDeadline(plan, readString(raw.deadline, 'deadline'));
+  }
   return { ...plan, confirmed: readConfirmed(raw.confirmed, assetPlanFilled(plan)) };
 }
 

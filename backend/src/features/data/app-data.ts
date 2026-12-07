@@ -20,7 +20,9 @@ import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan
 // - 6: um plano para cada tipo de bem (`assets.car`, `assets.property`, `assets.other`) no lugar
 //   do plano único `asset`.
 // - 7: tipo da meta opcional (`goal.type`): uma meta nova fica sem tipo até a pessoa escolher.
-export const APP_DATA_VERSION = 7;
+// - 8: prazo do plano de carro, imóvel e outra (`assets.<tipo>.deadline`), o mês em que a pessoa
+//   quer ter batido a meta.
+export const APP_DATA_VERSION = 8;
 
 // Primeira versão em que a meta pode estar sem tipo. Antes dela, sem tipo salvo era uma viagem.
 const GOAL_TYPE_CHOICE_VERSION = 7;

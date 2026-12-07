@@ -67,6 +67,17 @@ describe('AppDataRepository', () => {
       expect(store.getItem('metatrip:data:v2')).toBe(v2);
     });
 
+    it('upgrades data from version 7, before the asset deadline, keeping a copy', () => {
+      const v7 = JSON.stringify({ ...emptyAppData(), version: 7 });
+      const store = storeWith(v7);
+
+      const data = new AppDataRepository(store, clock).load();
+
+      expect(data.version).toBe(APP_DATA_VERSION);
+      expect(store.getItem('metatrip:data:v7')).toBe(v7);
+      expect(JSON.parse(store.getItem('metatrip:data')!).version).toBe(APP_DATA_VERSION);
+    });
+
     it('upgrades only once', () => {
       const store = storeWith(oldText);
 

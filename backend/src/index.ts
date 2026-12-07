@@ -123,6 +123,7 @@ export {
   assetPlanFilled,
   defaultAssetPlan,
   defaultAssetPlans,
+  withAssetDeadline,
   withAssetValue,
   withPayment,
 } from './features/goal/asset-plan';
