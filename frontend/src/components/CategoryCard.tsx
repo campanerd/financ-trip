@@ -1,5 +1,5 @@
 import { CATEGORY_LABELS, categoryTotals, format, type YearMonth } from '@financ-trip/backend';
-import { appData, totalsToDisplay } from '../state/store';
+import { ledgerWithFuture, totalsToDisplay } from '../state/store';
 
 const groups = [
   { kind: 'expense', title: 'Saídas', tone: 'expense' },
@@ -8,7 +8,7 @@ const groups = [
 
 // Na aba Mês: quanto saiu e entrou em cada categoria, da maior para a menor
 export function CategoryCard({ month }: { month: YearMonth }) {
-  const transactions = appData.value.transactions;
+  const transactions = ledgerWithFuture.value;
   const lists = groups
     .map((group) => {
       const rows = categoryTotals(transactions, month, group.kind).map((item) => ({
