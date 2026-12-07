@@ -1740,3 +1740,12 @@ textarea {
 .projection-result {
   margin-top: 12px;
 }
+
+.row:disabled {
+  color: inherit;
+  cursor: default;
+}
+
+.row:disabled:active {
+  opacity: 1;
+}

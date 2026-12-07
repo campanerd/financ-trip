@@ -48,6 +48,7 @@ import {
   unconfirmPlan,
   tripStatus,
   upsertById,
+  withInstallments,
   upsertTransaction,
   withGoalType,
   type YearMonth,
@@ -90,6 +91,19 @@ export function deleteTransaction(id: string): void {
 }
 
 // ---- Compras parceladas ----
+
+// Lançamentos com as parcelas que já entraram (até o mês atual): é o que vale para o saldo
+export const ledger = computed(() => {
+  const data = appData.value;
+  return withInstallments(data.transactions, data.installmentPurchases, yearMonthOf(today()));
+});
+
+// Lançamentos com todas as parcelas, inclusive as dos próximos meses: a aba Mês de um mês que
+// ainda vai chegar já mostra as parcelas dele
+export const ledgerWithFuture = computed(() => {
+  const data = appData.value;
+  return withInstallments(data.transactions, data.installmentPurchases);
+});
 
 // Salva a compra; as parcelas aparecem sozinhas, cada uma no seu mês
 export function saveInstallmentPurchase(input: InstallmentPurchaseInput): void {

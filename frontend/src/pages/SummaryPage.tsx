@@ -20,6 +20,7 @@ import {
   appData,
   goalOverview,
   goalType,
+  ledger,
   today,
   totalsToDisplay,
   upcomingIncome,
@@ -38,8 +39,8 @@ export function SummaryPage() {
   const month = yearMonthOf(today());
   const { status } = goalOverview.value;
   const labels = goalLabels[goalType.value];
-  const balance = totalsToDisplay(availableBalance(data.transactions));
-  const monthResult = totalsToDisplay(summarizeMonth(data.transactions, month).result);
+  const balance = totalsToDisplay(availableBalance(ledger.value));
+  const monthResult = totalsToDisplay(summarizeMonth(ledger.value, month).result);
   const upcoming = totalsToDisplay(upcomingIncome(data, month));
   const [sheet, setSheet] = useState<TransactionKind | null>(null);
 

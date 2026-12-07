@@ -2,6 +2,7 @@ import {
   addMonths,
   CATEGORY_LABELS,
   format,
+  installmentOf,
   type Money,
   summarizeMonth,
   type Transaction,
@@ -17,9 +18,9 @@ import { TransactionSheet } from '../components/TransactionSheet';
 import { formatDayLabel, formatMonthLabel } from '../format';
 import { goalLabels } from '../goalLabels';
 import {
-  appData,
   formatTotals,
   goalType,
+  ledgerWithFuture,
   selectedMonth,
   today,
   toDisplay,
@@ -56,7 +57,8 @@ function byDay(items: Transaction[]): { date: string; items: Transaction[] }[] {
 export function MonthPage() {
   const month = selectedMonth.value;
   const todayDate = today();
-  const { transactions } = appData.value;
+  // Com as parcelas das compras parceladas, inclusive as de meses que ainda vão chegar
+  const transactions = ledgerWithFuture.value;
   const summary = summarizeMonth(transactions, month);
   const items = transactionsOfMonth(transactions, month);
   const result = totalsToDisplay(summary.result);
@@ -125,7 +127,11 @@ export function MonthPage() {
             <div key={group.date} class="list-group">
               <h3 class="list-group-title">{formatDayLabel(group.date, todayDate)}</h3>
               {group.items.map((item) => (
-                <TransactionRow key={item.id} item={item} onOpen={() => setEditing(item)} />
+                <TransactionRow
+                  key={item.id}
+                  item={item}
+                  onOpen={installmentOf(item) ? undefined : () => setEditing(item)}
+                />
               ))}
             </div>
           ))}
@@ -156,7 +162,8 @@ export function MonthPage() {
   );
 }
 
-function TransactionRow({ item, onOpen }: { item: Transaction; onOpen: () => void }) {
+// Sem `onOpen`, a linha só mostra (parcela de compra parcelada, que não se edita sozinha)
+function TransactionRow({ item, onOpen }: { item: Transaction; onOpen?: () => void }) {
   const shown = toDisplay(item.amount);
   const sign = item.kind === 'income' ? '+' : '−';
   // A categoria aparece embaixo quando a descrição não é ela mesma
@@ -168,13 +175,13 @@ function TransactionRow({ item, onOpen }: { item: Transaction; onOpen: () => voi
     item.kind === 'income'
       ? `Entrada${category}`
       : item.kind === 'expense'
-        ? `Saída${category}`
+        ? `${installmentOf(item) ? 'Parcela' : 'Saída'}${category}`
         : item.external
           ? 'Caixinha · já guardado'
           : goalLabels[goalType.value].fund;
 
   return (
-    <button type="button" class="row" onClick={onOpen}>
+    <button type="button" class="row" onClick={onOpen} disabled={!onOpen}>
       <span class="row-icon" data-kind={item.kind}>
         <Icon name={kindIcons[item.kind]} size={20} />
       </span>
