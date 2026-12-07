@@ -2,6 +2,7 @@ import {
   type AppData,
   type AssetPlan,
   assetGoal,
+  averageSaving,
   combineTotals,
   confirmDue,
   confirmPlan,
@@ -30,6 +31,7 @@ import {
   type RecurringItemInput,
   removeById,
   removeTransaction,
+  savingHistory,
   sumMoney,
   switchForeignCurrency,
   systemClock,
@@ -375,6 +377,23 @@ function goalTotal(data: AppData): Totals {
 export const goalDeadline = computed<YearMonth | undefined>(() => {
   const data = appData.value;
   return data.goal.type === 'trip' ? data.trip.departureMonth : undefined;
+});
+
+// Quanto a pessoa guardou por mês, em média, na moeda do botão € / R$. Sem mês guardado ou sem
+// cotação para converter, não há média.
+export const savingAverage = computed<Money | undefined>(() => {
+  const data = appData.value;
+  const history = savingHistory(data.transactions, yearMonthOf(today()));
+  if (!history) {
+    return undefined;
+  }
+  const saved = totalsIn(
+    history.saved,
+    displayCurrency.value,
+    currentRate.value,
+    data.settings.feePercent,
+  );
+  return saved ? averageSaving(saved, history.months) : undefined;
 });
 
 // A meta do tipo escolhido, seja viagem ou bem: é o que o Resumo e o topo da tela mostram
