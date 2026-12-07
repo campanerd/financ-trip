@@ -16,6 +16,6 @@
     "format:check": "prettier --check backend frontend package.json .prettierrc.json .github/workflows .github/dependabot.yml"
   },
   "devDependencies": {
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.2"
   }
 }
