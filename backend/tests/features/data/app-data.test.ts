@@ -74,6 +74,26 @@ describe('parseAppData', () => {
     }
   });
 
+  it('reads installment purchases, and data from before them has none', () => {
+    const purchase = {
+      id: 'fridge',
+      amount: { cents: 120000, currency: 'BRL' },
+      count: 6,
+      firstDate: '2026-12-15',
+      description: 'Geladeira',
+    };
+
+    expect(parseAppData({ installmentPurchases: [purchase] }).installmentPurchases).toEqual([
+      purchase,
+    ]);
+    expect(parseAppData({ version: 8 }).installmentPurchases).toEqual([]);
+  });
+
+  it('rejects a broken installment purchase instead of silently dropping it', () => {
+    expect(() => parseAppData({ installmentPurchases: [{ id: 'x' }] })).toThrow(DomainError);
+    expect(() => parseAppData({ installmentPurchases: 'x' })).toThrow(DomainError);
+  });
+
   it('keeps every plan of data saved before the asset deadline, with no deadline', () => {
     const data = parseAppData({
       version: 7,

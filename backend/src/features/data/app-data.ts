@@ -5,6 +5,7 @@ import { defaultGoal, type Goal, legacyGoal, parseGoal } from '../goal/goal';
 import { parseRecurringOverrides, type RecurringOverride } from '../dues/dues';
 import { type PlannedEntry, parsePlannedEntry } from '../dues/planned-entry';
 import { parseRecurringItem, type RecurringItem } from '../dues/recurring-item';
+import { type InstallmentPurchase, parseInstallmentPurchase } from '../ledger/installment-purchase';
 import { parseTransaction, type Transaction } from '../ledger/transaction';
 import { defaultSettings, parseSettings, type Settings } from '../settings/settings';
 import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan';
@@ -22,7 +23,8 @@ import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan
 // - 7: tipo da meta opcional (`goal.type`): uma meta nova fica sem tipo até a pessoa escolher.
 // - 8: prazo do plano de carro, imóvel e outra (`assets.<tipo>.deadline`), o mês em que a pessoa
 //   quer ter batido a meta.
-export const APP_DATA_VERSION = 8;
+// - 9: compras parceladas (`installmentPurchases`).
+export const APP_DATA_VERSION = 9;
 
 // Primeira versão em que a meta pode estar sem tipo. Antes dela, sem tipo salvo era uma viagem.
 const GOAL_TYPE_CHOICE_VERSION = 7;
@@ -32,6 +34,8 @@ export type AppData = {
   readonly version: number;
   readonly settings: Settings;
   readonly transactions: readonly Transaction[];
+  // Compras parceladas: as parcelas não ficam em `transactions`, são geradas a partir daqui
+  readonly installmentPurchases: readonly InstallmentPurchase[];
   readonly plannedEntries: readonly PlannedEntry[];
   readonly recurringItems: readonly RecurringItem[];
   readonly recurringOverrides: Readonly<Record<string, RecurringOverride>>;
@@ -48,6 +52,7 @@ export function emptyAppData(): AppData {
     version: APP_DATA_VERSION,
     settings: defaultSettings,
     transactions: [],
+    installmentPurchases: [],
     plannedEntries: [],
     recurringItems: [],
     recurringOverrides: {},
@@ -78,6 +83,9 @@ export function parseAppData(raw: unknown): AppData {
     version: APP_DATA_VERSION,
     settings: parseSettings(raw.settings),
     transactions: readArray(raw.transactions, 'transactions').map(parseTransaction),
+    installmentPurchases: readArray(raw.installmentPurchases, 'installmentPurchases').map(
+      parseInstallmentPurchase,
+    ),
     plannedEntries: readArray(raw.plannedEntries, 'plannedEntries').map(parsePlannedEntry),
     recurringItems: readArray(raw.recurringItems, 'recurringItems').map(parseRecurringItem),
     recurringOverrides: parseRecurringOverrides(raw.recurringOverrides),
