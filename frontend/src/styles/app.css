@@ -1728,3 +1728,11 @@ textarea {
 .phrase-review li {
   gap: 6px;
 }
+
+.trip-hero-advice {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(255 255 255 / 0.25);
+  font-size: 14px;
+  line-height: 1.5;
+}
