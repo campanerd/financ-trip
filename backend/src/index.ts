@@ -49,6 +49,21 @@ export {
 } from './features/ledger/transaction';
 export type { Transaction, TransactionInput, TransactionKind } from './features/ledger/transaction';
 export {
+  createInstallmentPurchase,
+  installmentAmounts,
+  installmentKey,
+  installmentOf,
+  installmentTransactions,
+  lastInstallmentMonth,
+  MAX_INSTALLMENTS,
+  MIN_INSTALLMENTS,
+  withInstallments,
+} from './features/ledger/installment-purchase';
+export type {
+  InstallmentPurchase,
+  InstallmentPurchaseInput,
+} from './features/ledger/installment-purchase';
+export {
   CATEGORY_LABELS,
   categoriesFor,
   EXPENSE_CATEGORIES,
