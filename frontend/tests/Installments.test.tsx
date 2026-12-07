@@ -1,9 +1,10 @@
 import { addMonths, emptyAppData, money, withDisplayCurrency } from '@financ-trip/backend';
-import { cleanup, render, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MonthPage } from '../src/pages/MonthPage';
 import { SummaryPage } from '../src/pages/SummaryPage';
 import {
+  appData,
   ledger,
   ledgerWithFuture,
   rateState,
@@ -93,5 +94,120 @@ describe('installments in the ledger', () => {
     expect(text(document.body.textContent)).toContain('Moradia');
     const card = screen.getByRole('region', { name: /categoria/i });
     expect(text(card.textContent)).toContain('€ 200,00');
+  });
+});
+
+describe('launching a purchase in installments', () => {
+  beforeEach(() => {
+    updateData(() => {
+      const data = emptyAppData();
+      return { ...data, settings: withDisplayCurrency(data.settings, 'EUR') };
+    });
+    rateState.value = { loading: false };
+    selectedMonth.value = thisMonth();
+    render(<MonthPage />);
+  });
+
+  afterEach(cleanup);
+
+  const fill = (label: string, value: string) =>
+    fireEvent.input(screen.getByLabelText(label), { target: { value } });
+  const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const hint = () =>
+    text(document.querySelector('#tx-installments')?.closest('.field')?.textContent);
+
+  it('saves the purchase once and shows its first installment in the month', () => {
+    tap('Novo lançamento');
+    tap('Parcelado');
+    fill('Valor total', '120000');
+    fill('Número de parcelas', '6');
+    fill('Descrição (opcional)', 'Geladeira');
+
+    expect(hint()).toContain('6x de € 200,00');
+    expect(hint()).toContain(`última em`);
+    tap('Salvar');
+
+    expect(appData.value.transactions).toEqual([]);
+    expect(appData.value.installmentPurchases).toMatchObject([
+      {
+        amount: { cents: 120000, currency: 'EUR' },
+        count: 6,
+        firstDate: today(),
+        description: 'Geladeira',
+      },
+    ]);
+    expect(screen.getByText('Geladeira (1/6)')).toBeTruthy();
+  });
+
+  it('says the installments are about a value when the division is not exact', () => {
+    tap('Novo lançamento');
+    tap('Parcelado');
+    fill('Valor total', '1000');
+    fill('Número de parcelas', '3');
+
+    expect(hint()).toContain('3x de cerca de € 3,33');
+  });
+
+  it('refuses a number of installments out of range, and saves nothing', () => {
+    tap('Novo lançamento');
+    tap('Parcelado');
+    fill('Valor total', '120000');
+    fill('Número de parcelas', '1');
+    tap('Salvar');
+
+    expect(screen.getByRole('alert').textContent).toContain('entre 2 e 48');
+    expect(appData.value.installmentPurchases).toEqual([]);
+  });
+
+  it('offers installments only for a new expense', () => {
+    tap('Novo lançamento');
+    expect(screen.getByRole('button', { name: 'Parcelado' })).toBeTruthy();
+
+    tap('Entrada');
+    expect(screen.queryByRole('button', { name: 'Parcelado' })).toBeNull();
+  });
+
+  it('opens the whole purchase from one installment and saves the changes', () => {
+    cleanup();
+    buyFridge();
+    render(<MonthPage />);
+
+    fireEvent.click(screen.getByText('Geladeira (2/6)'));
+    expect(screen.getByText('Editar compra parcelada')).toBeTruthy();
+    expect((screen.getByLabelText('Número de parcelas') as HTMLInputElement).value).toBe('6');
+
+    fill('Número de parcelas', '10');
+    tap('Salvar');
+
+    expect(appData.value.installmentPurchases).toMatchObject([{ id: 'fridge', count: 10 }]);
+    expect(screen.getByText('Geladeira (2/10)')).toBeTruthy();
+  });
+
+  it('deletes the purchase with all its installments', () => {
+    cleanup();
+    buyFridge();
+    render(<MonthPage />);
+
+    fireEvent.click(screen.getByText('Geladeira (2/6)'));
+    tap('Excluir a compra e todas as parcelas');
+    tap('Toque de novo para excluir');
+
+    expect(appData.value.installmentPurchases).toEqual([]);
+    expect(screen.queryByText('Geladeira (2/6)')).toBeNull();
+  });
+
+  it('turns the purchase into a single expense when it is changed to paid at once', () => {
+    cleanup();
+    buyFridge();
+    render(<MonthPage />);
+
+    fireEvent.click(screen.getByText('Geladeira (2/6)'));
+    tap('À vista');
+    tap('Salvar');
+
+    expect(appData.value.installmentPurchases).toEqual([]);
+    expect(appData.value.transactions).toMatchObject([
+      { kind: 'expense', amount: { cents: 120000, currency: 'EUR' }, description: 'Geladeira' },
+    ]);
   });
 });

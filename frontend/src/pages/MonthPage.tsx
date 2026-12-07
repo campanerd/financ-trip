@@ -2,6 +2,7 @@ import {
   addMonths,
   CATEGORY_LABELS,
   format,
+  type InstallmentPurchase,
   installmentOf,
   type Money,
   summarizeMonth,
@@ -18,6 +19,7 @@ import { TransactionSheet } from '../components/TransactionSheet';
 import { formatDayLabel, formatMonthLabel } from '../format';
 import { goalLabels } from '../goalLabels';
 import {
+  appData,
   formatTotals,
   goalType,
   ledgerWithFuture,
@@ -63,7 +65,20 @@ export function MonthPage() {
   const items = transactionsOfMonth(transactions, month);
   const result = totalsToDisplay(summary.result);
   // null = folha fechada; 'new' = novo lançamento
-  const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
+  // A parcela de uma compra parcelada abre a compra inteira
+  const [editing, setEditing] = useState<
+    { transaction?: Transaction; purchase?: InstallmentPurchase } | 'new' | null
+  >(null);
+  const open = (item: Transaction) => {
+    const installment = installmentOf(item);
+    const purchase = installment
+      ? appData.value.installmentPurchases.find((entry) => entry.id === installment.purchaseId)
+      : undefined;
+    if (installment && !purchase) {
+      return;
+    }
+    setEditing(installment ? { purchase } : { transaction: item });
+  };
   const defaultDate = yearMonthOf(todayDate) === month ? todayDate : `${month}-01`;
 
   return (
@@ -127,11 +142,7 @@ export function MonthPage() {
             <div key={group.date} class="list-group">
               <h3 class="list-group-title">{formatDayLabel(group.date, todayDate)}</h3>
               {group.items.map((item) => (
-                <TransactionRow
-                  key={item.id}
-                  item={item}
-                  onOpen={installmentOf(item) ? undefined : () => setEditing(item)}
-                />
+                <TransactionRow key={item.id} item={item} onOpen={() => open(item)} />
               ))}
             </div>
           ))}
@@ -153,7 +164,8 @@ export function MonthPage() {
 
       {editing && (
         <TransactionSheet
-          transaction={editing === 'new' ? undefined : editing}
+          transaction={editing === 'new' ? undefined : editing.transaction}
+          purchase={editing === 'new' ? undefined : editing.purchase}
           defaultDate={defaultDate}
           onClose={() => setEditing(null)}
         />
@@ -162,8 +174,7 @@ export function MonthPage() {
   );
 }
 
-// Sem `onOpen`, a linha só mostra (parcela de compra parcelada, que não se edita sozinha)
-function TransactionRow({ item, onOpen }: { item: Transaction; onOpen?: () => void }) {
+function TransactionRow({ item, onOpen }: { item: Transaction; onOpen: () => void }) {
   const shown = toDisplay(item.amount);
   const sign = item.kind === 'income' ? '+' : '−';
   // A categoria aparece embaixo quando a descrição não é ela mesma
@@ -181,7 +192,7 @@ function TransactionRow({ item, onOpen }: { item: Transaction; onOpen?: () => vo
           : goalLabels[goalType.value].fund;
 
   return (
-    <button type="button" class="row" onClick={onOpen} disabled={!onOpen}>
+    <button type="button" class="row" onClick={onOpen}>
       <span class="row-icon" data-kind={item.kind}>
         <Icon name={kindIcons[item.kind]} size={20} />
       </span>
