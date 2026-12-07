@@ -9,6 +9,7 @@ import {
   convert,
   createPlannedEntry,
   createRecurringItem,
+  createInstallmentPurchase,
   createTransaction,
   type Currency,
   type CurrencySwitch,
@@ -21,6 +22,7 @@ import {
   type ForeignCurrency,
   format,
   type GoalType,
+  type InstallmentPurchaseInput,
   type IsoDate,
   type Money,
   type OneOffCost,
@@ -85,6 +87,25 @@ export function saveTransaction(input: TransactionInput): void {
 
 export function deleteTransaction(id: string): void {
   updateData((data) => ({ ...data, transactions: removeTransaction(data.transactions, id) }));
+}
+
+// ---- Compras parceladas ----
+
+// Salva a compra; as parcelas aparecem sozinhas, cada uma no seu mês
+export function saveInstallmentPurchase(input: InstallmentPurchaseInput): void {
+  const purchase = createInstallmentPurchase(input);
+  updateData((data) => ({
+    ...data,
+    installmentPurchases: upsertById(data.installmentPurchases, purchase),
+  }));
+}
+
+// Apaga a compra e, com ela, todas as parcelas (inclusive as que já entraram)
+export function deleteInstallmentPurchase(id: string): void {
+  updateData((data) => ({
+    ...data,
+    installmentPurchases: removeById(data.installmentPurchases, id),
+  }));
 }
 
 // ---- Previstas e contas fixas ----

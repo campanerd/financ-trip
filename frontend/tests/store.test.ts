@@ -1,6 +1,14 @@
 import { money, withDisplayCurrency } from '@financ-trip/backend';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { appData, formatDisplay, rateState, toDisplay, updateData } from '../src/state/store';
+import {
+  appData,
+  deleteInstallmentPurchase,
+  formatDisplay,
+  rateState,
+  saveInstallmentPurchase,
+  toDisplay,
+  updateData,
+} from '../src/state/store';
 
 const rate = {
   currency: 'EUR' as const,
@@ -38,5 +46,40 @@ describe('store', () => {
 
     expect(formatDisplay(money(1000, 'EUR'))).toBe('—');
     expect(formatDisplay(money(1000, 'BRL')).replace(/ /g, ' ')).toBe('R$ 10,00');
+  });
+});
+
+describe('installment purchases in the store', () => {
+  const fridge = {
+    id: 'fridge',
+    amount: money(120000, 'BRL'),
+    count: 6,
+    firstDate: '2026-12-15',
+    description: 'Geladeira',
+  };
+
+  beforeEach(() => {
+    updateData((data) => ({ ...data, installmentPurchases: [] }));
+  });
+
+  it('saves a purchase on the device and replaces it when edited', () => {
+    saveInstallmentPurchase(fridge);
+    saveInstallmentPurchase({ ...fridge, count: 10 });
+
+    expect(appData.value.installmentPurchases).toMatchObject([{ id: 'fridge', count: 10 }]);
+    expect(JSON.parse(localStorage.getItem('metatrip:data')!).installmentPurchases).toHaveLength(1);
+  });
+
+  it('refuses an invalid purchase without saving anything', () => {
+    expect(() => saveInstallmentPurchase({ ...fridge, count: 1 })).toThrow();
+    expect(appData.value.installmentPurchases).toEqual([]);
+  });
+
+  it('deletes a purchase', () => {
+    saveInstallmentPurchase(fridge);
+
+    deleteInstallmentPurchase('fridge');
+
+    expect(appData.value.installmentPurchases).toEqual([]);
   });
 });

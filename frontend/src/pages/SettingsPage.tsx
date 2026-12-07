@@ -108,6 +108,7 @@ function describe(data: AppData): string {
   );
   const parts = [
     `${data.transactions.length} lançamentos`,
+    `${data.installmentPurchases.length} compras parceladas`,
     `${data.plannedEntries.length} previsões`,
     `${data.recurringItems.length} fixos`,
     `${data.trip.monthlyCosts.length + data.trip.oneOffCosts.length + assetCosts} gastos nos planos`,
