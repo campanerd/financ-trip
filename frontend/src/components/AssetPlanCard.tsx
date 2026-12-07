@@ -5,6 +5,7 @@ import {
   type Currency,
   money,
   parseAmount,
+  withAssetDeadline,
   withAssetValue,
   withPayment,
   withReserve,
@@ -131,6 +132,24 @@ export function AssetPlanCard({ type, ...cardProps }: PlanCardProps & { type: As
             {error}
           </p>
         )}
+      </div>
+
+      <div class="field setting-block">
+        <label class="field-label" for="asset-deadline">
+          Quero bater a meta até (opcional)
+        </label>
+        <input
+          id="asset-deadline"
+          class="input"
+          type="month"
+          value={plan.deadline ?? ''}
+          onInput={(event) => {
+            const value = event.currentTarget.value;
+            attempt(() =>
+              editAssetPlan((current) => withAssetDeadline(current, value || undefined)),
+            );
+          }}
+        />
       </div>
 
       <ReserveField
