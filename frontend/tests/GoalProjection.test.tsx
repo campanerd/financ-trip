@@ -70,7 +70,8 @@ describe('goal projection', () => {
       ],
     });
 
-    expect(text(card()?.textContent)).toContain('Média dos seus meses: € 450,00');
+    expect(text(card()?.textContent)).toContain('É a média dos seus meses.');
+    expect(screen.getByLabelText('Guardando por mês').getAttribute('placeholder')).toBe('450,00');
     expect(result()).toContain('Guardando € 450,00 por mês');
     expect(result()).toContain(`bate em ${formatShortMonth(addMonths(thisMonth(), 6))} (7 meses)`);
   });
@@ -84,7 +85,7 @@ describe('goal projection', () => {
       ],
     });
 
-    expect(text(card()?.textContent)).toContain('Média dos seus meses: € 500,00');
+    expect(result()).toContain('Guardando € 500,00 por mês');
   });
 
   it('simulates another amount without touching the average, and goes back to it', () => {
@@ -94,10 +95,11 @@ describe('goal projection', () => {
     typeAmount('100000');
     expect(result()).toContain('Guardando € 1.000,00 por mês');
     expect(result()).toContain('(4 meses)');
+    expect(text(card()?.textContent)).toContain('Média dos seus meses: € 500,00.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Usar a média' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para a média' }));
     expect(result()).toContain('Guardando € 500,00 por mês');
-    expect(screen.queryByRole('button', { name: 'Usar a média' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Voltar para a média' })).toBeNull();
   });
 
   it('compares with the deadline: before, on time and after', () => {

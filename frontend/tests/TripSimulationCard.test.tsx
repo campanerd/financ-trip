@@ -80,9 +80,9 @@ describe('trip simulation card', () => {
     expect(result()).toContain('Cobre os 4 meses da estadia.');
     expect(result()).toContain('Sobram € 500,00 depois da meta inteira.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Usar esse valor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para o que você guardou' }));
     expect(result()).toContain('Ainda não cobre nem os gastos únicos');
-    expect(screen.queryByRole('button', { name: 'Usar esse valor' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Voltar para o que você guardou' })).toBeNull();
   });
 
   it('says when the amount is exactly the goal', () => {

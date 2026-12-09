@@ -114,8 +114,13 @@ export function TripSimulationCard() {
         ) : (
           <div class="field-hint-row">
             <p class="field-hint">Você já guardou {format(saved)}.</p>
-            <button type="button" class="text-button hint-button" onClick={() => setTyped('')}>
-              Usar esse valor
+            <button
+              type="button"
+              class="chip-button hint-button"
+              aria-label="Voltar para o que você guardou"
+              onClick={() => setTyped('')}
+            >
+              Voltar
             </button>
           </div>
         )}
