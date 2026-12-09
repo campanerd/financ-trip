@@ -66,7 +66,8 @@ describe('trip simulation card', () => {
     // 2.300 = passagem + 2 meses, e sobram 300 dos 500 do 3º
     setUp({ savedCents: 230000 });
 
-    expect(text(card()?.textContent)).toContain('Começa no que você já guardou: € 2.300,00');
+    expect(text(card()?.textContent)).toContain('É o que você já guardou.');
+    expect(screen.getByLabelText('Se eu tivesse').getAttribute('placeholder')).toBe('2.300,00');
     expect(result()).toContain('Cobre 2 de 4 meses da estadia, e parte do 3º.');
     expect(result()).toContain('Faltam € 700,00 para a meta inteira.');
   });
@@ -75,12 +76,13 @@ describe('trip simulation card', () => {
     setUp({ savedCents: 0 });
 
     typeAmount('350000');
+    expect(text(card()?.textContent)).toContain('Você já guardou € 0,00.');
     expect(result()).toContain('Cobre os 4 meses da estadia.');
     expect(result()).toContain('Sobram € 500,00 depois da meta inteira.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Usar o que guardei' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usar esse valor' }));
     expect(result()).toContain('Ainda não cobre nem os gastos únicos');
-    expect(screen.queryByRole('button', { name: 'Usar o que guardei' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Usar esse valor' })).toBeNull();
   });
 
   it('says when the amount is exactly the goal', () => {

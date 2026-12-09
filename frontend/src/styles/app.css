@@ -1746,3 +1746,15 @@ textarea {
   gap: 4px;
   margin-top: 12px;
 }
+
+.field-hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hint-button {
+  flex-shrink: 0;
+  font-size: 14px;
+}

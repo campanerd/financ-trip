@@ -109,15 +109,17 @@ export function TripSimulationCard() {
             setTyped(input.value);
           }}
         />
-        <p class="field-hint">
-          Começa no que você já guardou: {format(saved)}. Digite outro valor para simular.
-        </p>
+        {typed === '' ? (
+          <p class="field-hint">É o que você já guardou. Digite outro valor para simular.</p>
+        ) : (
+          <div class="field-hint-row">
+            <p class="field-hint">Você já guardou {format(saved)}.</p>
+            <button type="button" class="text-button hint-button" onClick={() => setTyped('')}>
+              Usar esse valor
+            </button>
+          </div>
+        )}
       </div>
-      {typed !== '' && (
-        <button type="button" class="button button-secondary" onClick={() => setTyped('')}>
-          Usar o que guardei
-        </button>
-      )}
       {simulation && (
         <div class="card-note simulation-result">
           <p>{coverage(simulation)}</p>
