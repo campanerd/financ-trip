@@ -1740,3 +1740,9 @@ textarea {
 .projection-result {
   margin-top: 12px;
 }
+
+.simulation-result {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
