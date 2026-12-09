@@ -124,6 +124,8 @@ export type {
 } from './features/trip/trip-plan';
 export { monthTotals, tripGoal, tripSchedule, tripStatus } from './features/trip/trip-goal';
 export type { TripGoal, TripMonth, TripStatus } from './features/trip/trip-goal';
+export { simulateTrip } from './features/trip/trip-simulation';
+export type { TripSimulation } from './features/trip/trip-simulation';
 
 export {
   ASSET_GOAL_TYPES,
