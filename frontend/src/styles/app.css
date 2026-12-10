@@ -974,7 +974,8 @@ textarea {
     color 160ms ease;
 }
 
-.choice[aria-pressed='true'] {
+.choice[aria-pressed='true'],
+.choice[aria-selected='true'] {
   color: var(--text);
   background: var(--surface);
   box-shadow: var(--shadow);
@@ -1757,6 +1758,57 @@ textarea {
   }
 }
 
+/* Tela grande (tablet deitado, computador): a barra de abas vira barra lateral e o conteúdo fica
+   numa coluna central, na largura de leitura de um celular grande. No celular nada muda. */
+@media (min-width: 900px) {
+  :root {
+    --rail-width: 104px;
+    --column-width: 680px;
+  }
+
+  body {
+    padding-left: var(--rail-width);
+  }
+
+  .tabbar {
+    inset: 0 auto 0 0;
+    width: var(--rail-width);
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 6px;
+    padding: calc(env(safe-area-inset-top) + 24px) 10px 24px;
+    border-top: 0;
+    border-right: 1px solid var(--border);
+  }
+
+  .tab {
+    min-height: 68px;
+    padding: 10px 0 8px;
+    border-radius: var(--radius-md);
+    font-size: 12px;
+  }
+
+  .tab[aria-current='page'] {
+    background: var(--primary-soft);
+  }
+
+  .app-header > * {
+    max-width: var(--column-width);
+    margin-inline: auto;
+  }
+
+  .app-main {
+    max-width: calc(var(--column-width) + 2 * var(--space));
+    margin-inline: auto;
+    padding-bottom: 112px;
+  }
+
+  .fab {
+    right: 32px;
+    bottom: 32px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1781,11 +1833,24 @@ textarea {
   gap: 6px;
 }
 
-.trip-hero-advice {
+/* Cartão Planejar: abas no topo e uma conta por vez */
+.planner-tabs {
+  margin-top: 12px;
+}
+
+/* Dentro do cartão, o fundo da aba escolhida seria da cor do próprio cartão: usa o tom de destaque */
+.planner-tabs .choice[aria-selected='true'] {
+  color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: none;
+}
+
+.planner-panel {
   margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid rgb(255 255 255 / 0.25);
-  font-size: 14px;
+}
+
+.saving-advice {
+  font-size: 15px;
   line-height: 1.5;
 }
 
