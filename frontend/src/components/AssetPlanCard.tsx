@@ -14,7 +14,7 @@ import { useState } from 'preact/hooks';
 import { goalLabels } from '../goalLabels';
 import { messageOf } from '../id';
 import { describeAssetPlan } from '../planSummary';
-import { appData, displayCurrency, editAssetPlan, formatTotals } from '../state/store';
+import { appData, inputCurrency, editAssetPlan, formatTotals } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 import { CollapsibleCard } from './CollapsibleCard';
 import { MoneyField } from './MoneyField';
@@ -34,7 +34,7 @@ export function AssetPlanCard({ type, ...cardProps }: PlanCardProps & { type: As
   const labels = goalLabels[type];
   const plan = appData.value.assets[type];
   const [amount, setAmount] = useState(plan.value ? amountToInput(plan.value.cents) : '');
-  const [currency, setCurrency] = useState<Currency>(plan.value?.currency ?? displayCurrency.value);
+  const [currency, setCurrency] = useState<Currency>(plan.value?.currency ?? inputCurrency.value);
   // O modo de pagamento fica na tela mesmo antes de ter uma entrada válida para salvar
   const [kind, setKind] = useState<PaymentKind>(plan.payment.kind);
   const [percent, setPercent] = useState(

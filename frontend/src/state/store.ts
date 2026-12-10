@@ -3,6 +3,7 @@ import {
   type AssetPlan,
   assetGoal,
   averageSaving,
+  canConvert,
   combineTotals,
   confirmDue,
   confirmPlan,
@@ -39,6 +40,7 @@ import {
   systemClock,
   todayIso,
   type Totals,
+  ratesFrom,
   totalsIn,
   type TransactionInput,
   type TripCost,
@@ -54,7 +56,7 @@ import {
   type YearMonth,
   yearMonthOf,
 } from '@financ-trip/backend';
-import { computed, signal } from '@preact/signals';
+import { computed, type Signal, signal } from '@preact/signals';
 import { newId } from '../id';
 import { rateCache, rateService, repository } from './services';
 
@@ -312,41 +314,81 @@ export async function changeForeignCurrency(
   updateData((data) => switchAndUnconfirm(data, { kind: 'convert', from, to }));
 }
 
-let fetching: ForeignCurrency | undefined;
+// Moedas com busca em andamento, para não buscar a mesma duas vezes ao mesmo tempo
+const fetching = new Set<ForeignCurrency>();
 
-export async function refreshRate(force = false): Promise<void> {
-  const currency = foreignCurrency.value;
-  if (fetching === currency) {
+// Busca a cotação de `wanted()` e guarda em `state`. Começa pela anterior ou pela guardada, para
+// as contas não sumirem enquanto busca; sem internet, fica com ela e mostra o erro.
+async function fetchRateInto(
+  state: Signal<RateState>,
+  wanted: () => ForeignCurrency | undefined,
+  force: boolean,
+): Promise<void> {
+  const currency = wanted();
+  if (!currency || fetching.has(currency)) {
     return;
   }
-  fetching = currency;
-  const current = rateState.value.result;
+  fetching.add(currency);
+  const current = state.value.result;
   const previous = current?.rate.currency === currency ? current : cachedResult(currency);
-  rateState.value = { loading: true, result: previous };
+  state.value = { loading: true, result: previous };
   try {
     const result = await rateService.getRate({ currency, force });
     // Se a moeda mudou enquanto buscava, essa resposta já não serve
-    if (foreignCurrency.value === currency) {
-      rateState.value = { loading: false, result };
+    if (wanted() === currency) {
+      state.value = { loading: false, result };
     }
   } catch (error) {
-    if (foreignCurrency.value === currency) {
-      rateState.value = {
+    if (wanted() === currency) {
+      state.value = {
         loading: false,
         result: previous,
         error: error instanceof Error ? error.message : 'Não foi possível buscar a cotação.',
       };
     }
   } finally {
-    if (fetching === currency) {
-      fetching = undefined;
-    }
+    fetching.delete(currency);
   }
 }
 
-// ---- Exibição na moeda escolhida (botão € / R$) ----
+export function refreshRate(force = false): Promise<void> {
+  return fetchRateInto(rateState, () => foreignCurrency.value, force);
+}
+
+// ---- Exibição na moeda escolhida (botão de moeda no topo) ----
 
 export const displayCurrency = computed<Currency>(() => appData.value.settings.displayCurrency);
+
+// Moeda de exibição que não é o real nem a do destino (ex.: viagem em euro, app mostrado em
+// dólar): precisa da própria cotação para as contas passarem pelo real
+export const extraCurrency = computed<ForeignCurrency | undefined>(() => {
+  const display = displayCurrency.value;
+  return display === 'BRL' || display === foreignCurrency.value ? undefined : display;
+});
+
+export const extraRateState = signal<RateState>({
+  loading: false,
+  result: extraCurrency.value ? cachedResult(extraCurrency.value) : undefined,
+});
+
+export function refreshExtraRate(force = false): Promise<void> {
+  return fetchRateInto(extraRateState, () => extraCurrency.value, force);
+}
+
+// Todas as cotações que valem agora: a do destino e, se for o caso, a da moeda de exibição
+export const currentRates = computed(() => {
+  const extra = extraRateState.value.result?.rate;
+  return ratesFrom(
+    currentRate.value,
+    extra && extra.currency === extraCurrency.value ? extra : undefined,
+  );
+});
+
+// Moeda que um valor novo começa usando: a de exibição, quando dá para salvar nela (real ou a do
+// destino). Mostrando numa terceira moeda, começa em reais.
+export const inputCurrency = computed<Currency>(() =>
+  extraCurrency.value === undefined ? displayCurrency.value : 'BRL',
+);
 
 // Sem cotação, só dá para mostrar o que já está na mesma moeda; o resto fica indefinido ("—")
 export function toDisplay(value: Money): Money | undefined {
@@ -354,8 +396,10 @@ export function toDisplay(value: Money): Money | undefined {
   if (value.currency === target) {
     return value;
   }
-  const rate = currentRate.value;
-  return rate ? convert(value, target, rate, appData.value.settings.feePercent) : undefined;
+  const rates = currentRates.value;
+  return canConvert(value.currency, target, rates)
+    ? convert(value, target, rates, appData.value.settings.feePercent)
+    : undefined;
 }
 
 export function formatDisplay(value: Money): string {
@@ -367,7 +411,7 @@ export function totalsToDisplay(totals: Totals): Money | undefined {
   return totalsIn(
     totals,
     displayCurrency.value,
-    currentRate.value,
+    currentRates.value,
     appData.value.settings.feePercent,
   );
 }
@@ -387,7 +431,7 @@ function statusOf(total: Totals) {
       total,
       fund,
       displayCurrency.value,
-      currentRate.value,
+      currentRates.value,
       data.settings.feePercent,
     ),
   };
@@ -430,7 +474,7 @@ export const savingAverage = computed<Money | undefined>(() => {
   const saved = totalsIn(
     history.saved,
     displayCurrency.value,
-    currentRate.value,
+    currentRates.value,
     data.settings.feePercent,
   );
   return saved ? averageSaving(saved, history.months) : undefined;

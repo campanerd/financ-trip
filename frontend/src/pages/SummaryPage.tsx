@@ -130,6 +130,7 @@ export function SummaryPage() {
       </div>
 
       <RateCard />
+      <RateCard of="display" />
 
       {sheet && (
         <TransactionSheet

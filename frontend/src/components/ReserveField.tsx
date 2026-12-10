@@ -8,7 +8,7 @@ import {
 import { useState } from 'preact/hooks';
 import { formatPercent } from '../format';
 import { messageOf } from '../id';
-import { displayCurrency } from '../state/store';
+import { inputCurrency } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 import { MoneyField } from './MoneyField';
 
@@ -42,7 +42,7 @@ export function ReserveField({ reserve, onChange, id, base }: Props) {
     reserve.kind === 'fixed' ? amountToInput(reserve.amount.cents) : '',
   );
   const [fixedCurrency, setFixedCurrency] = useState<Currency>(
-    reserve.kind === 'fixed' ? reserve.amount.currency : displayCurrency.value,
+    reserve.kind === 'fixed' ? reserve.amount.currency : inputCurrency.value,
   );
   const [error, setError] = useState<string>();
 

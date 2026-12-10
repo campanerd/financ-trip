@@ -1,14 +1,36 @@
 import { effectiveRate } from '@financ-trip/backend';
 import { currencyInfo } from '../currencies';
 import { formatPercent, formatRate, relativeTime } from '../format';
-import { appData, currentRate, foreignCurrency, rateState, refreshRate } from '../state/store';
+import {
+  appData,
+  currentRate,
+  extraCurrency,
+  extraRateState,
+  foreignCurrency,
+  rateState,
+  refreshExtraRate,
+  refreshRate,
+} from '../state/store';
 import { Icon } from './Icon';
 
-// Cartão da cotação: valor da moeda do destino, de onde veio, quando foi buscado e o valor com a taxa
-export function RateCard() {
-  const { loading, result, error } = rateState.value;
-  const rate = currentRate.value;
-  const info = currencyInfo[foreignCurrency.value];
+// Cartão da cotação: valor da moeda, de onde veio, quando foi buscado e o valor com a taxa.
+// `destination` é a moeda do destino; `display`, a moeda em que o app está sendo mostrado, quando
+// não é o real nem a do destino (só aparece nesse caso).
+export function RateCard({ of = 'destination' }: { of?: 'destination' | 'display' }) {
+  const state = of === 'destination' ? rateState : extraRateState;
+  const currency = of === 'destination' ? foreignCurrency.value : extraCurrency.value;
+  const refresh = of === 'destination' ? refreshRate : refreshExtraRate;
+  const { loading, result, error } = state.value;
+  if (!currency) {
+    return null;
+  }
+  const rate =
+    of === 'destination'
+      ? currentRate.value
+      : result?.rate.currency === currency
+        ? result.rate
+        : undefined;
+  const info = currencyInfo[currency];
   const fee = appData.value.settings.feePercent;
 
   return (
@@ -20,7 +42,7 @@ export function RateCard() {
           class="icon-button"
           aria-label="Atualizar cotação"
           disabled={loading}
-          onClick={() => refreshRate(true)}
+          onClick={() => refresh(true)}
         >
           <span class={loading ? 'spin' : undefined}>
             <Icon name="refresh" size={20} />

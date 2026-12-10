@@ -267,50 +267,102 @@ textarea {
   background: var(--accent-soft);
 }
 
-/* Botão € / R$ no cabeçalho: uma pílula com o indicador branco deslizando */
-.segmented {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.16);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
-}
-
-.segmented-thumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
-  transition: transform 280ms var(--ease);
-}
-
-.segmented-thumb[data-position='end'] {
-  transform: translateX(100%);
-}
-
-.segmented-option {
-  position: relative;
-  min-width: 46px;
-  min-height: 36px;
-  padding: 0 12px;
+/* Botão de moeda no cabeçalho: uma pílula com o símbolo; abre a lista de moedas logo abaixo */
+.currency-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 12px 0 16px;
   border: 0;
   border-radius: 999px;
   font-size: 16px;
   font-weight: 700;
-  color: rgb(255 255 255 / 0.85);
-  background: none;
+  color: var(--header-ink);
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
   cursor: pointer;
-  transition: color 220ms var(--ease);
+  transition: transform 140ms var(--ease);
 }
 
-.segmented-option[aria-checked='true'] {
-  color: var(--header-ink);
+.currency-button:active {
+  transform: scale(0.96);
+}
+
+.currency-button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.currency-button svg {
+  transition: transform 220ms var(--ease);
+}
+
+.currency-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.currency-menu {
+  position: fixed;
+  z-index: 41;
+  width: min(280px, calc(100vw - 2 * var(--space)));
+  max-height: calc(100dvh - 120px);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-strong);
+  transform-origin: top right;
+  animation: menu-in 180ms var(--ease);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+.currency-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  font-size: 16px;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  cursor: pointer;
+}
+
+.currency-option[aria-checked='true'] {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.currency-symbol {
+  min-width: 40px;
+  font-weight: 700;
+}
+
+.currency-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.currency-tag {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 /* Cartão da cotação */

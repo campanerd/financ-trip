@@ -10,7 +10,7 @@ import {
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { messageOf, newId } from '../id';
-import { deleteRecurringItem, displayCurrency, saveRecurringItem } from '../state/store';
+import { deleteRecurringItem, inputCurrency, saveRecurringItem } from '../state/store';
 import { BottomSheet } from './BottomSheet';
 import { CategoryField, categoryFor, typedDescription } from './CategoryField';
 import { type Choice, ChoiceRow } from './ChoiceRow';
@@ -31,9 +31,7 @@ type Props = {
 export function RecurringSheet({ item, defaultMonth, onClose }: Props) {
   const [kind, setKind] = useState<DueKind>(item?.kind ?? 'expense');
   const [amount, setAmount] = useState(item ? amountToInput(item.amount.cents) : '');
-  const [currency, setCurrency] = useState<Currency>(
-    item?.amount.currency ?? displayCurrency.value,
-  );
+  const [currency, setCurrency] = useState<Currency>(item?.amount.currency ?? inputCurrency.value);
   const [category, setCategory] = useState<Category | undefined>(item?.category);
   const [description, setDescription] = useState(
     item ? typedDescription(item.description, item.category) : '',

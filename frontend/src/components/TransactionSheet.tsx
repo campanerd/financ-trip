@@ -22,7 +22,7 @@ import { messageOf, newId } from '../id';
 import {
   deleteInstallmentPurchase,
   deleteTransaction,
-  displayCurrency,
+  inputCurrency,
   goalType,
   saveInstallmentPurchase,
   saveTransaction,
@@ -102,7 +102,7 @@ export function TransactionSheet({
   );
   const [amount, setAmount] = useState(editing ? amountToInput(editing.amount.cents) : '');
   const [currency, setCurrency] = useState<Currency>(
-    editing?.amount.currency ?? displayCurrency.value,
+    editing?.amount.currency ?? inputCurrency.value,
   );
   const [category, setCategory] = useState<Category | undefined>(editing?.category);
   const [description, setDescription] = useState(

@@ -8,7 +8,7 @@ import {
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { messageOf, newId } from '../id';
-import { displayCurrency, savePlannedEntry } from '../state/store';
+import { inputCurrency, savePlannedEntry } from '../state/store';
 import { BottomSheet } from './BottomSheet';
 import { CategoryField, categoryFor } from './CategoryField';
 import { type Choice, ChoiceRow } from './ChoiceRow';
@@ -29,7 +29,7 @@ export function PlannedSheet({
 }) {
   const [kind, setKind] = useState<DueKind>('income');
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState<Currency>(displayCurrency.value);
+  const [currency, setCurrency] = useState<Currency>(inputCurrency.value);
   const [category, setCategory] = useState<Category>();
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState<IsoDate>(defaultDate);

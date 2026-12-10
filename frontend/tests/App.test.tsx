@@ -35,12 +35,13 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Meta' }).getAttribute('aria-current')).toBe('page');
   });
 
-  it('switches the display currency with the € / R$ toggle', () => {
+  it('switches the display currency from the currency button', () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Euros' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Moeda de exibição: Reais' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Euros, do destino' }));
 
-    expect(screen.getByRole('radio', { name: 'Euros' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('radio', { name: 'Reais' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Moeda de exibição: Euros' })).toBeTruthy();
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });
