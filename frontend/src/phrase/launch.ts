@@ -34,7 +34,7 @@ export function launchItem(item: ReadItem, kind: TransactionKind, todayDate: Iso
     saveTransaction({ id, kind, amount, date, description, category });
     return { type: 'transaction', id };
   }
-  if (kind === 'saving') {
+  if (kind === 'saving' || kind === 'withdrawal') {
     throw new Error('Guardar no futuro não vira previsão. Lance quando for guardar.');
   }
   savePlannedEntry({ id, kind, amount, dueDate: date, description, category });

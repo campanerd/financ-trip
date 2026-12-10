@@ -1,6 +1,5 @@
 import {
   type AppData,
-  ASSET_GOAL_TYPES,
   effectiveRate,
   emptyAppData,
   importBackup,
@@ -8,7 +7,6 @@ import {
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { AboutCard } from '../components/AboutCard';
-import { GoalTypePicker } from '../components/GoalTypePicker';
 import { Icon } from '../components/Icon';
 import { PhraseTestCard } from '../components/PhraseTestCard';
 import { exportBackupFile } from '../backup';
@@ -17,11 +15,9 @@ import { isInstalled } from '../device';
 import { formatRate, formatShortDate } from '../format';
 import { messageOf } from '../id';
 import { storageIsPersistent } from '../state/services';
-import { appData, currentRate, foreignCurrency, goalType, updateData } from '../state/store';
+import { appData, currentRate, foreignCurrency, updateData } from '../state/store';
 
 export function SettingsPage() {
-  const type = goalType.value;
-
   return (
     <>
       {!storageIsPersistent && (
@@ -32,8 +28,6 @@ export function SettingsPage() {
           </p>
         </section>
       )}
-      {/* Trocar o tipo da meta fica aqui, depois da primeira escolha na aba da meta */}
-      {type !== 'unchosen' && <GoalTypePicker current={type} />}
       <FeeCard />
       <BackupCard />
       <InstallCard />
@@ -102,11 +96,12 @@ function FeeCard() {
 }
 
 function describe(data: AppData): string {
-  const assetCosts = ASSET_GOAL_TYPES.reduce(
-    (count, type) => count + data.assets[type].extraCosts.length,
+  const assetCosts = data.goals.reduce(
+    (count, goal) => count + (goal.type === 'trip' ? 0 : goal.plan.extraCosts.length),
     0,
   );
   const parts = [
+    `${data.goals.length} metas`,
     `${data.transactions.length} lançamentos`,
     `${data.installmentPurchases.length} compras parceladas`,
     `${data.plannedEntries.length} previsões`,
@@ -254,9 +249,7 @@ function DangerCard() {
   return (
     <section class="card rise" aria-label="Apagar dados">
       <h2 class="card-title">Recomeçar</h2>
-      <p class="card-note">
-        Apaga lançamentos, previsões, fixos e os planos da meta. Não tem volta.
-      </p>
+      <p class="card-note">Apaga lançamentos, previsões, fixos e as metas. Não tem volta.</p>
       <button type="button" class="button button-danger danger-full" onClick={erase}>
         {confirming ? 'Toque de novo para apagar tudo' : 'Apagar todos os dados'}
       </button>

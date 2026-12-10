@@ -1,14 +1,16 @@
-import {
-  confirmPlan,
-  emptyAppData,
-  withDestination,
-  withGoalType,
-  withReserve,
-} from '@financ-trip/backend';
+import { confirmPlan, withDestination, withReserve } from '@financ-trip/backend';
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GoalPage } from '../src/pages/GoalPage';
-import { appData, rateState, updateData } from '../src/state/store';
+import {
+  activeAssetPlan,
+  appData,
+  createNewGoal,
+  rateState,
+  setMainGoal,
+  updateData,
+} from '../src/state/store';
+import { startWithGoal } from './goals';
 
 const planCard = (name: string) => screen.getByRole('region', { name });
 const comesBefore = (first: Element, second: Element) =>
@@ -26,11 +28,11 @@ const confirmTrip = () =>
     ),
   }));
 
-const chooseCar = () => updateData((data) => ({ ...data, goal: withGoalType(data.goal, 'car') }));
+const chooseCar = () => setMainGoal(createNewGoal({ type: 'car' }));
 
 describe('plan card of the goal', () => {
   beforeEach(() => {
-    updateData(() => ({ ...emptyAppData(), goal: { type: 'trip' } }));
+    startWithGoal('trip');
     rateState.value = { loading: false };
   });
 
@@ -123,6 +125,6 @@ describe('plan card of the goal', () => {
 
     expect(screen.getByText(/50\.000,00 · à vista/)).toBeTruthy();
     expect(planIsAtEnd('Plano da meta')).toBe(true);
-    expect(appData.value.assets.car.confirmed).toBe(true);
+    expect(activeAssetPlan.value?.confirmed).toBe(true);
   });
 });

@@ -29,10 +29,10 @@ describe('App', () => {
   it('switches pages from the tab bar and marks the active tab', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Meta' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Metas' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Meta' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Meta' }).getAttribute('aria-current')).toBe('page');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Metas' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Metas' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('switches the display currency from the currency button', () => {

@@ -11,7 +11,8 @@ import {
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GoalPage } from '../src/pages/GoalPage';
-import { rateState, today, updateData } from '../src/state/store';
+import { createNewGoal, rateState, today, updateAsset, updateData } from '../src/state/store';
+import { startWithGoal } from './goals';
 
 const thisMonth = () => yearMonthOf(today());
 const tabNames = () => screen.queryAllByRole('tab').map((tab) => tab.textContent);
@@ -23,7 +24,6 @@ function setUpTrip(options: { departure?: string; savedCents?: number }) {
     const data = emptyAppData();
     return {
       ...data,
-      goal: { type: 'trip' },
       settings: withDisplayCurrency(data.settings, 'EUR'),
       trip: {
         ...withDepartureMonth(data.trip, options.departure),
@@ -46,6 +46,7 @@ function setUpTrip(options: { departure?: string; savedCents?: number }) {
         : [],
     };
   });
+  createNewGoal({ type: 'trip' });
   render(<GoalPage />);
 }
 
@@ -90,14 +91,8 @@ describe('goal planner card', () => {
   });
 
   it('has no simulation for a goal that is not a trip', () => {
-    updateData(() => {
-      const data = emptyAppData();
-      return {
-        ...data,
-        goal: { type: 'car' },
-        assets: { ...data.assets, car: withAssetValue(data.assets.car, money(400000, 'BRL')) },
-      };
-    });
+    startWithGoal('car');
+    updateAsset((plan) => withAssetValue(plan, money(400000, 'BRL')));
     render(<GoalPage />);
 
     expect(tabNames()).toEqual([]);

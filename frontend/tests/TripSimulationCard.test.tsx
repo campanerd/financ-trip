@@ -4,12 +4,11 @@ import {
   emptyAppData,
   money,
   withDisplayCurrency,
-  withGoalType,
 } from '@financ-trip/backend';
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GoalPage } from '../src/pages/GoalPage';
-import { extraRateState, rateState, today, updateData } from '../src/state/store';
+import { createNewGoal, extraRateState, rateState, today, updateData } from '../src/state/store';
 
 const text = (value: string | null | undefined) => (value ?? '').replace(/ /g, ' ');
 
@@ -19,7 +18,6 @@ function setUp(options: { savedCents: number; type?: 'trip' | 'car'; display?: '
     const data = emptyAppData();
     return {
       ...data,
-      goal: withGoalType(data.goal, options.type ?? 'trip'),
       settings: withDisplayCurrency(data.settings, options.display ?? 'EUR'),
       trip: {
         ...data.trip,
@@ -47,6 +45,7 @@ function setUp(options: { savedCents: number; type?: 'trip' | 'car'; display?: '
           : [],
     };
   });
+  createNewGoal({ type: options.type ?? 'trip' });
   render(<GoalPage />);
   // No cartão Planejar, a simulação fica na aba dela
   const tab = screen.queryByRole('tab', { name: 'Simulação' });

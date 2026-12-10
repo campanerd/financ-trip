@@ -16,6 +16,7 @@ export const KIND_LABELS: Readonly<Record<TransactionKind, string>> = {
   expense: 'Saída',
   income: 'Entrada',
   saving: 'Guardar',
+  withdrawal: 'Resgatar',
 };
 
 export const amountText = (cents: number): string => format(money(cents, 'BRL'));

@@ -3,6 +3,7 @@ import {
   assetGoal,
   type AssetGoalType,
   type Currency,
+  defaultAssetPlan,
   money,
   parseAmount,
   withAssetDeadline,
@@ -14,7 +15,7 @@ import { useState } from 'preact/hooks';
 import { goalLabels } from '../goalLabels';
 import { messageOf } from '../id';
 import { describeAssetPlan } from '../planSummary';
-import { appData, inputCurrency, editAssetPlan, formatTotals } from '../state/store';
+import { activeAssetPlan, inputCurrency, editAssetPlan, formatTotals } from '../state/store';
 import { type Choice, ChoiceRow } from './ChoiceRow';
 import { CollapsibleCard } from './CollapsibleCard';
 import { MoneyField } from './MoneyField';
@@ -32,7 +33,7 @@ const paymentKinds: Choice<PaymentKind>[] = [
 // Os custos extras ficam numa lista própria. Depois de confirmado, abre recolhido.
 export function AssetPlanCard({ type, ...cardProps }: PlanCardProps & { type: AssetGoalType }) {
   const labels = goalLabels[type];
-  const plan = appData.value.assets[type];
+  const plan = activeAssetPlan.value ?? defaultAssetPlan;
   const [amount, setAmount] = useState(plan.value ? amountToInput(plan.value.cents) : '');
   const [currency, setCurrency] = useState<Currency>(plan.value?.currency ?? inputCurrency.value);
   // O modo de pagamento fica na tela mesmo antes de ter uma entrada válida para salvar

@@ -14,12 +14,14 @@ import { PendingCard } from '../components/PendingCard';
 import { ProgressRing } from '../components/ProgressRing';
 import { RateCard } from '../components/RateCard';
 import { TransactionSheet } from '../components/TransactionSheet';
-import { goalLabels } from '../goalLabels';
+import { goalLabels, goalNameOf } from '../goalLabels';
 import { navigate } from '../router';
 import {
   appData,
   goalOverview,
+  goalOverviews,
   goalType,
+  mainGoal,
   ledger,
   today,
   totalsToDisplay,
@@ -65,7 +67,7 @@ export function SummaryPage() {
         type="button"
         class="card summary-trip rise"
         aria-label={labels.open}
-        onClick={() => navigate('trip')}
+        onClick={() => navigate('goals', mainGoal.value?.id)}
       >
         <ProgressRing
           size={96}
@@ -73,6 +75,12 @@ export function SummaryPage() {
           label={status ? `${Math.round(status.progress * 100)}%` : '—'}
         />
         <span class="summary-trip-text">
+          {mainGoal.value && data.goals.length > 1 && (
+            <span class="summary-trip-name">
+              <Icon name="star-filled" size={13} />
+              {goalNameOf(mainGoal.value, data.trip.destination)}
+            </span>
+          )}
           <span class="summary-trip-label">
             {!hasGoal ? labels.setup : reached ? 'Meta batida!' : labels.missing}
           </span>
@@ -92,11 +100,16 @@ export function SummaryPage() {
         <Icon name="chevron-right" size={22} />
       </button>
 
+      <OtherGoals />
+
       <section class="card rise" aria-label="Saldo disponível">
         <h2 class="card-title">Saldo disponível</h2>
         <AnimatedMoney class={`balance-value num ${toneOf(balance)}`} value={balance} />
         <p class="card-note">
-          Fora da {goalLabels[goalType.value].fund.toLowerCase()}, somando todos os meses.
+          {data.goals.length > 1
+            ? 'Fora das caixinhas'
+            : `Fora da ${goalLabels[goalType.value].fund.toLowerCase()}`}
+          , somando todos os meses.
         </p>
         <div class="stats stats-two">
           <div class="stat">
@@ -140,5 +153,47 @@ export function SummaryPage() {
         />
       )}
     </>
+  );
+}
+
+// As metas que não são a principal: uma linha para cada, com o quanto já foi juntado
+function OtherGoals() {
+  const mainId = mainGoal.value?.id;
+  const others = goalOverviews.value.filter(({ goal }) => goal.id !== mainId);
+  if (others.length === 0) {
+    return null;
+  }
+  const destination = appData.value.trip.destination;
+  return (
+    <section class="card list-card rise" aria-label="Outras metas">
+      {others.map(({ goal, status }) => {
+        const hasGoal = !!status && status.goal.cents > 0;
+        const reached = hasGoal && status.missing.cents === 0;
+        const percent = hasGoal ? Math.round(status.progress * 100) : undefined;
+        return (
+          <button
+            key={goal.id}
+            type="button"
+            class="row goal-row"
+            onClick={() => navigate('goals', goal.id)}
+          >
+            <span class="row-icon" data-kind="saving">
+              <Icon name={goalLabels[goal.type].icon} size={20} />
+            </span>
+            <span class="row-main">
+              <span class="row-title">{goalNameOf(goal, destination)}</span>
+              <span class="row-sub">
+                {!hasGoal
+                  ? 'Monte o plano'
+                  : reached
+                    ? 'Meta batida!'
+                    : `Falta ${format(status.missing)}`}
+              </span>
+            </span>
+            {percent !== undefined && <span class="row-amount num">{percent}%</span>}
+          </button>
+        );
+      })}
+    </section>
   );
 }

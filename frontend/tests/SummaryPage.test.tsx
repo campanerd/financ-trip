@@ -1,7 +1,6 @@
 import {
   addMonths,
   createTripCost,
-  defaultAssetPlan,
   emptyAppData,
   money,
   withAssetValue,
@@ -10,7 +9,7 @@ import {
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SummaryPage } from '../src/pages/SummaryPage';
-import { route } from '../src/router';
+import { openGoalId, route } from '../src/router';
 import {
   appData,
   rateState,
@@ -18,19 +17,16 @@ import {
   savePlannedEntry,
   saveTripCost,
   today,
-  updateData,
+  updateAsset,
   upcomingIncome,
 } from '../src/state/store';
+import { startWithGoal } from './goals';
 
 const thisMonth = () => today().slice(0, 7);
 
 describe('SummaryPage', () => {
   beforeEach(() => {
-    updateData(() => ({
-      ...emptyAppData(),
-      goal: { type: 'trip' },
-      settings: withDisplayCurrency(emptyAppData().settings, 'EUR'),
-    }));
+    startWithGoal('trip', { settings: withDisplayCurrency(emptyAppData().settings, 'EUR') });
     rateState.value = { loading: false };
   });
 
@@ -51,15 +47,13 @@ describe('SummaryPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir a viagem' }));
 
-    expect(route.value).toBe('trip');
+    expect(route.value).toBe('goals');
+    expect(openGoalId.value).toBe(appData.value.goals[0].id);
   });
 
   it('follows the goal type in the texts and in the amount', () => {
-    updateData((data) => ({
-      ...data,
-      goal: { type: 'car' },
-      assets: { ...data.assets, car: withAssetValue(defaultAssetPlan, money(4000000, 'EUR')) },
-    }));
+    startWithGoal('car', { settings: withDisplayCurrency(emptyAppData().settings, 'EUR') });
+    updateAsset((plan) => withAssetValue(plan, money(4000000, 'EUR')));
     render(<SummaryPage />);
 
     expect(screen.getByText('Falta para o carro')).toBeTruthy();
@@ -68,7 +62,7 @@ describe('SummaryPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir o carro' }));
 
-    expect(route.value).toBe('trip');
+    expect(route.value).toBe('goals');
   });
 
   it('shows the available balance outside the trip fund', () => {
