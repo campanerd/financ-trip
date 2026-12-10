@@ -128,7 +128,7 @@ describe('GoalPage: how much to save per month', () => {
     render(<GoalPage />);
   }
 
-  const advice = () => text(document.querySelector('.trip-hero-advice')?.textContent);
+  const advice = () => text(document.querySelector('.saving-advice')?.textContent);
 
   beforeEach(() => {
     rateState.value = { loading: false };
@@ -158,7 +158,7 @@ describe('GoalPage: how much to save per month', () => {
   it('says nothing when the month of the trip was not filled in', () => {
     setUp(undefined);
 
-    expect(document.querySelector('.trip-hero-advice')).toBeNull();
+    expect(document.querySelector('.saving-advice')).toBeNull();
   });
 
   it('says the month has passed when it is behind and money is still missing', () => {
@@ -171,6 +171,6 @@ describe('GoalPage: how much to save per month', () => {
     setUp(addMonths(thisMonth(), 3), 400000);
 
     expect(screen.getByText('Meta batida!')).toBeTruthy();
-    expect(document.querySelector('.trip-hero-advice')).toBeNull();
+    expect(document.querySelector('.saving-advice')).toBeNull();
   });
 });

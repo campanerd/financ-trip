@@ -48,6 +48,11 @@ function setUp(options: { savedCents: number; type?: 'trip' | 'car'; display?: '
     };
   });
   render(<GoalPage />);
+  // No cartão Planejar, a simulação fica na aba dela
+  const tab = screen.queryByRole('tab', { name: 'Simulação' });
+  if (tab) {
+    fireEvent.click(tab);
+  }
 }
 
 const card = () => document.querySelector('[aria-label="Simulação"]');

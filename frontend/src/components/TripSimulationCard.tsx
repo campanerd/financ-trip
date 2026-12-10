@@ -95,8 +95,7 @@ export function TripSimulationCard() {
     : undefined;
 
   return (
-    <section class="card rise" aria-label="Simulação">
-      <h2 class="card-title">Simulação</h2>
+    <>
       <div class="field">
         <label class="field-label" for="simulation-amount">
           Se eu tivesse
@@ -136,6 +135,6 @@ export function TripSimulationCard() {
           <p>{balance(simulation)}</p>
         </div>
       )}
-    </section>
+    </>
   );
 }

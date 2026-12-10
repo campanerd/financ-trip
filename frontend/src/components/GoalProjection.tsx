@@ -75,8 +75,7 @@ export function GoalProjection() {
     : undefined;
 
   return (
-    <section class="card rise" aria-label="Projeção">
-      <h2 class="card-title">Projeção</h2>
+    <>
       <div class="field">
         <label class="field-label" for="projection-amount">
           Guardando por mês
@@ -119,6 +118,6 @@ export function GoalProjection() {
       {perMonth && projection && (
         <p class="card-note projection-result">{outcome(projection, perMonth, deadline)}</p>
       )}
-    </section>
+    </>
   );
 }
