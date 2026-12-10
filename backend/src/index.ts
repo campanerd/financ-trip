@@ -26,8 +26,8 @@ export {
 export type { Currency, ForeignCurrency, Money } from './shared/money';
 export { amountToInput, maskAmount, maskPastedAmount, parseAmount } from './shared/money-input';
 
-export { convert, effectiveRate } from './features/rates/exchange-rate';
-export type { ExchangeRate } from './features/rates/exchange-rate';
+export { canConvert, convert, effectiveRate, ratesFrom } from './features/rates/exchange-rate';
+export type { ExchangeRate, Rates, RateSource } from './features/rates/exchange-rate';
 export { RateService } from './features/rates/rate-service';
 export type { RateResult } from './features/rates/rate-service';
 export type { FetchJson, RateCache, RateProvider } from './features/rates/rate-provider';

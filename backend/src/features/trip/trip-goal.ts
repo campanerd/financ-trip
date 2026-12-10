@@ -1,6 +1,6 @@
 import { addMonths, type YearMonth } from '../../shared/iso-date';
 import { type Currency, type Money, money } from '../../shared/money';
-import type { ExchangeRate } from '../rates/exchange-rate';
+import type { RateSource } from '../rates/exchange-rate';
 import {
   addToTotals,
   combineTotals,
@@ -87,7 +87,7 @@ export function tripStatus(
   goal: Totals,
   fund: Totals,
   target: Currency,
-  rate: ExchangeRate | undefined,
+  rate: RateSource | undefined,
   feePercent = 0,
 ): TripStatus | undefined {
   const goalValue = totalsIn(goal, target, rate, feePercent);
