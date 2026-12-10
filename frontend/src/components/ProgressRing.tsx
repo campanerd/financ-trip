@@ -7,14 +7,14 @@ type Props = {
   label: string;
   caption?: string;
   size?: number;
+  // Espessura do anel; um anel pequeno (lista de metas) pede um traço mais fino
+  stroke?: number;
 };
-
-const STROKE = 12;
 
 // Anel de progresso da meta, o mesmo desenho do ícone do app. Anima ao mudar (sem animação com "reduzir movimento").
 // A cor acompanha o progresso: vermelho no começo, amarelo no meio e verde ao bater a meta.
-export function ProgressRing({ progress, label, caption, size = 132 }: Props) {
-  const radius = (size - STROKE) / 2;
+export function ProgressRing({ progress, label, caption, size = 132, stroke = 12 }: Props) {
+  const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.min(1, Math.max(0, progress));
   const colors = ringColors(clamped);
@@ -35,13 +35,13 @@ export function ProgressRing({ progress, label, caption, size = 132 }: Props) {
             <stop offset="100%" stop-color={colors.base} />
           </linearGradient>
         </defs>
-        <circle class="ring-track" cx={size / 2} cy={size / 2} r={radius} stroke-width={STROKE} />
+        <circle class="ring-track" cx={size / 2} cy={size / 2} r={radius} stroke-width={stroke} />
         <circle
           class="ring-value"
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke-width={STROKE}
+          stroke-width={stroke}
           stroke={`url(#${gradientId})`}
           stroke-dasharray={`${circumference} ${circumference}`}
           stroke-dashoffset={circumference * (1 - clamped)}

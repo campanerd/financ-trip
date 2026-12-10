@@ -1,7 +1,8 @@
-import { emptyAppData, GOAL_TYPES } from '@financ-trip/backend';
+import { GOAL_TYPES } from '@financ-trip/backend';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { selectGoalType, updateData } from '../src/state/store';
+import { createNewGoal, setMainGoal } from '../src/state/store';
 import { followGoalTheme, statusBarColors } from '../src/theme';
+import { startWithGoal } from './goals';
 
 const meta = (media: string) => {
   const element = document.createElement('meta');
@@ -17,7 +18,7 @@ describe('color of each goal type', () => {
   let dark: HTMLMetaElement;
 
   beforeEach(() => {
-    updateData(() => ({ ...emptyAppData(), goal: { type: 'trip' } }));
+    startWithGoal('trip');
     light = meta('(prefers-color-scheme: light)');
     dark = meta('(prefers-color-scheme: dark)');
     stop = followGoalTheme();
@@ -36,8 +37,8 @@ describe('color of each goal type', () => {
     expect(dark.content).toBe(statusBarColors.trip.dark);
   });
 
-  it('follows the goal type when it changes', () => {
-    selectGoalType('property');
+  it('follows the main goal when it changes', () => {
+    setMainGoal(createNewGoal({ type: 'property' }));
 
     expect(document.documentElement.dataset.goal).toBe('property');
     expect(light.content).toBe(statusBarColors.property.light);

@@ -7,9 +7,9 @@ import { UpdateNotice } from './components/UpdateNotice';
 import { MonthPage } from './pages/MonthPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SummaryPage } from './pages/SummaryPage';
-import { GoalPage } from './pages/GoalPage';
-import { route, type Route } from './router';
-import { type GoalLabels, goalLabels, journeyOf } from './goalLabels';
+import { GoalsPage, openedGoal } from './pages/GoalsPage';
+import { navigate, openGoalId, route, type Route } from './router';
+import { type GoalLabels, goalLabels, goalNameOf, journeyOf } from './goalLabels';
 import {
   appData,
   extraCurrency,
@@ -19,13 +19,15 @@ import {
   refreshRate,
 } from './state/store';
 
-// Título e subtítulo seguem o tipo da meta (viagem, carro, imóvel, outra)
+// Título e subtítulo seguem o tipo da meta em foco (viagem, carro, imóvel, outra)
 const pages: Record<
   Route,
   {
     title: (labels: GoalLabels) => string;
     subtitle: (labels: GoalLabels) => string;
     render: () => JSX.Element;
+    // Tela dentro de outra: o cabeçalho troca a marca por voltar
+    back?: () => { label: string; onBack: () => void } | undefined;
   }
 > = {
   summary: {
@@ -38,10 +40,15 @@ const pages: Record<
     subtitle: () => 'Entradas e saídas',
     render: () => <MonthPage />,
   },
-  trip: {
-    title: (labels) => labels.tab,
-    subtitle: (labels) => labels.subtitle,
-    render: () => <GoalPage />,
+  goals: {
+    title: () => {
+      const goal = openedGoal.value;
+      return goal ? goalNameOf(goal, appData.value.trip.destination) : 'Metas';
+    },
+    subtitle: () => 'Uma caixinha para cada meta',
+    render: () => <GoalsPage />,
+    back: () =>
+      openedGoal.value ? { label: 'Metas', onBack: () => navigate('goals') } : undefined,
   },
   settings: {
     title: () => 'Ajustes',
@@ -84,10 +91,11 @@ export function App() {
       <AppHeader
         title={page.title(labels)}
         subtitle={page.subtitle(labels)}
+        back={page.back?.()}
         actions={<CurrencyToggle />}
       />
       {/* A `key` remonta o conteúdo ao trocar de aba, repetindo a animação de entrada */}
-      <main class="app-main" key={current}>
+      <main class="app-main" key={`${current}/${openGoalId.value ?? ''}`}>
         {page.render()}
       </main>
       <TabBar active={current} />

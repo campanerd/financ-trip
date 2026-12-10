@@ -10,6 +10,7 @@ import {
   MAX_INSTALLMENTS,
   MIN_INSTALLMENTS,
   money,
+  movesGoalFund,
   parseAmount,
   type Transaction,
   type TransactionKind,
@@ -17,13 +18,17 @@ import {
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { formatShortMonth } from '../format';
-import { goalLabels } from '../goalLabels';
+import { goalLabels, goalNameOf } from '../goalLabels';
 import { messageOf, newId } from '../id';
 import {
   deleteInstallmentPurchase,
   deleteTransaction,
+  appData,
+  formatTotals,
+  fundCovers,
+  fundOf,
   inputCurrency,
-  goalType,
+  mainGoal,
   saveInstallmentPurchase,
   saveTransaction,
 } from '../state/store';
@@ -39,6 +44,8 @@ type Props = {
   purchase?: InstallmentPurchase;
   defaultDate: IsoDate;
   defaultKind?: TransactionKind;
+  // Meta já escolhida para guardar ou resgatar (a da tela da meta); sem ela, a principal
+  defaultGoalId?: string;
   onClose: () => void;
 };
 
@@ -46,6 +53,12 @@ const kinds: Choice<TransactionKind>[] = [
   { value: 'income', label: 'Entrada', tone: 'income' },
   { value: 'expense', label: 'Saída', tone: 'expense' },
   { value: 'saving', label: 'Guardar', tone: 'saving' },
+];
+
+// Resgatar só aparece quando se abre um resgate (pela tela da meta ou ao editar um)
+const withWithdrawal: Choice<TransactionKind>[] = [
+  ...kinds,
+  { value: 'withdrawal', label: 'Resgatar', tone: 'saving' },
 ];
 
 type Payment = 'once' | 'installments';
@@ -59,6 +72,7 @@ const placeholders: Record<TransactionKind, string> = {
   income: 'Ex.: freela, salário',
   expense: 'Ex.: mercado, aluguel',
   saving: 'Ex.: guardado de dezembro',
+  withdrawal: 'Ex.: conserto do carro',
 };
 
 // "6x de R$ 200,00 · última em mai/27"; undefined enquanto o valor ou as parcelas não fecham
@@ -94,6 +108,7 @@ export function TransactionSheet({
   purchase,
   defaultDate,
   defaultKind,
+  defaultGoalId,
   onClose,
 }: Props) {
   const editing = transaction ?? purchase;
@@ -112,6 +127,8 @@ export function TransactionSheet({
     purchase?.firstDate ?? transaction?.date ?? defaultDate,
   );
   const [external, setExternal] = useState(transaction?.external ?? false);
+  const goals = appData.value.goals;
+  const [goalId, setGoalId] = useState(transaction?.goalId ?? defaultGoalId ?? mainGoal.value?.id);
   // Parcelar só vale para uma saída nova ou para a compra parcelada que está sendo editada
   const [payment, setPayment] = useState<Payment>(purchase ? 'installments' : 'once');
   const [count, setCount] = useState(String(purchase?.count ?? MIN_INSTALLMENTS));
@@ -125,6 +142,14 @@ export function TransactionSheet({
     event.preventDefault();
     try {
       const value = money(parseAmount(amount), currency);
+      if (kind === 'withdrawal') {
+        if (!goalId) {
+          throw new Error('Crie uma meta antes de resgatar.');
+        }
+        if (!fundCovers(goalId, value, transaction?.id)) {
+          throw new Error(`Na caixinha só tem ${formatTotals(fundOf(goalId, transaction?.id))}.`);
+        }
+      }
       if (inInstallments) {
         saveInstallmentPurchase({
           id: purchase?.id ?? newId(),
@@ -143,6 +168,7 @@ export function TransactionSheet({
           description,
           category: categoryFor(kind, category),
           external,
+          goalId: movesGoalFund(kind) ? goalId : undefined,
           sourceKey: transaction?.sourceKey,
         });
         // Uma compra parcelada que virou à vista deixa de existir como parcelada
@@ -183,7 +209,12 @@ export function TransactionSheet({
     <BottomSheet title={title} onClose={onClose}>
       <form class="form" onSubmit={submit} noValidate>
         {!purchase && (
-          <ChoiceRow label="Tipo de lançamento" options={kinds} value={kind} onChange={setKind} />
+          <ChoiceRow
+            label="Tipo de lançamento"
+            options={(transaction?.kind ?? defaultKind) === 'withdrawal' ? withWithdrawal : kinds}
+            value={kind}
+            onChange={setKind}
+          />
         )}
 
         {canSplit && (
@@ -193,6 +224,27 @@ export function TransactionSheet({
             value={payment}
             onChange={setPayment}
           />
+        )}
+
+        {movesGoalFund(kind) && goals.length > 1 && (
+          <div class="field">
+            <span class="field-label">
+              {kind === 'withdrawal' ? 'De qual meta?' : 'Para qual meta?'}
+            </span>
+            <div class="category-chips" role="group" aria-label="Meta">
+              {goals.map((goal) => (
+                <button
+                  key={goal.id}
+                  type="button"
+                  class="category-chip"
+                  aria-pressed={goal.id === goalId}
+                  onClick={() => setGoalId(goal.id)}
+                >
+                  {goalNameOf(goal, appData.value.trip.destination)}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
 
         <MoneyField
@@ -221,6 +273,13 @@ export function TransactionSheet({
             </div>
             {hint && <p class="field-hint">{hint}</p>}
           </div>
+        )}
+
+        {kind === 'withdrawal' && goalId && (
+          <p class="field-hint">
+            Na caixinha: <span class="num">{formatTotals(fundOf(goalId, transaction?.id))}</span>.
+            Volta para o saldo do mês.
+          </p>
         )}
 
         <CategoryField kind={kind} value={category} onChange={setCategory} />
@@ -268,7 +327,10 @@ export function TransactionSheet({
             <span>
               Dinheiro que eu já tinha guardado
               <small>
-                Não sai do saldo do mês, só entra na {goalLabels[goalType.value].fund.toLowerCase()}
+                Não sai do saldo do mês, só entra na{' '}
+                {goalLabels[
+                  goals.find((goal) => goal.id === goalId)?.type ?? 'unchosen'
+                ].fund.toLowerCase()}
                 .
               </small>
             </span>

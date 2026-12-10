@@ -1,11 +1,12 @@
 import { DomainError } from '../../shared/domain-error';
 import { isRecord, readArray } from '../../shared/parse';
-import { type AssetPlans, defaultAssetPlans, parseAssetPlans } from '../goal/asset-plan';
-import { defaultGoal, type Goal, legacyGoal, parseGoal } from '../goal/goal';
+import { parseAssetPlans } from '../goal/asset-plan';
+import { findGoal, type Goal, goalsFromSingleGoal, parseGoals } from '../goal/goal';
 import { parseRecurringOverrides, type RecurringOverride } from '../dues/dues';
 import { type PlannedEntry, parsePlannedEntry } from '../dues/planned-entry';
 import { parseRecurringItem, type RecurringItem } from '../dues/recurring-item';
 import { type InstallmentPurchase, parseInstallmentPurchase } from '../ledger/installment-purchase';
+import { claimUnassignedSavings } from '../ledger/month-summary';
 import { parseTransaction, type Transaction } from '../ledger/transaction';
 import { defaultSettings, parseSettings, type Settings } from '../settings/settings';
 import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan';
@@ -24,7 +25,16 @@ import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan
 // - 8: prazo do plano de carro, imóvel e outra (`assets.<tipo>.deadline`), o mês em que a pessoa
 //   quer ter batido a meta.
 // - 9: compras parceladas (`installmentPurchases`).
-export const APP_DATA_VERSION = 9;
+// - 10: várias metas (`goals`, cada carro, imóvel e meta livre com o próprio plano) e meta principal
+//   (`mainGoalId`), no lugar de `goal` e `assets`. Cada "guardar" diz a meta (`goalId`) e há
+//   resgates (`withdrawal`).
+export const APP_DATA_VERSION = 10;
+
+// Primeira versão com várias metas
+const GOALS_VERSION = 10;
+
+// Id da meta que vem dos dados de antes das várias metas
+export const MIGRATED_GOAL_ID = 'goal-1';
 
 // Primeira versão em que a meta pode estar sem tipo. Antes dela, sem tipo salvo era uma viagem.
 const GOAL_TYPE_CHOICE_VERSION = 7;
@@ -39,12 +49,12 @@ export type AppData = {
   readonly plannedEntries: readonly PlannedEntry[];
   readonly recurringItems: readonly RecurringItem[];
   readonly recurringOverrides: Readonly<Record<string, RecurringOverride>>;
-  // Para que serve o dinheiro guardado: decide qual dos planos abaixo vale
-  readonly goal: Goal;
-  // Plano da viagem (vale quando a meta é uma viagem)
+  // As metas, na ordem em que aparecem. Carro, imóvel e meta livre levam o próprio plano.
+  readonly goals: readonly Goal[];
+  // A meta marcada com estrela (a do Resumo). Sem ela, vale a primeira da lista.
+  readonly mainGoalId?: string;
+  // Plano da viagem (vale quando há uma meta de viagem; só pode haver uma)
   readonly trip: TripPlan;
-  // Planos de carro, imóvel e outra, um para cada tipo (vale o do tipo escolhido)
-  readonly assets: AssetPlans;
 };
 
 export function emptyAppData(): AppData {
@@ -56,9 +66,8 @@ export function emptyAppData(): AppData {
     plannedEntries: [],
     recurringItems: [],
     recurringOverrides: {},
-    goal: defaultGoal,
+    goals: [],
     trip: defaultTripPlan,
-    assets: defaultAssetPlans,
   };
 }
 
@@ -79,19 +88,34 @@ export function parseAppData(raw: unknown): AppData {
   if (typeof version !== 'number' || version > APP_DATA_VERSION) {
     throw new DomainError('Os dados são de uma versão mais nova do MetaTrip. Atualize o app.');
   }
+  const transactions = readArray(raw.transactions, 'transactions').map(parseTransaction);
+  const goals =
+    version < GOALS_VERSION
+      ? // Dados antigos sem tipo de meta (a versão 1 nem tinha meta) viram uma viagem, como sempre foram
+        goalsFromSingleGoal(
+          raw.goal,
+          parseAssetPlans(raw.assets, raw.asset),
+          version < GOAL_TYPE_CHOICE_VERSION,
+          MIGRATED_GOAL_ID,
+        )
+      : parseGoals(raw.goals);
+  const mainGoalId = typeof raw.mainGoalId === 'string' ? raw.mainGoalId : undefined;
   return {
     version: APP_DATA_VERSION,
     settings: parseSettings(raw.settings),
-    transactions: readArray(raw.transactions, 'transactions').map(parseTransaction),
+    // Antes das várias metas, tudo que foi guardado era da meta única
+    transactions:
+      version < GOALS_VERSION && goals.length > 0
+        ? claimUnassignedSavings(transactions, goals[0].id)
+        : transactions,
     installmentPurchases: readArray(raw.installmentPurchases, 'installmentPurchases').map(
       parseInstallmentPurchase,
     ),
     plannedEntries: readArray(raw.plannedEntries, 'plannedEntries').map(parsePlannedEntry),
     recurringItems: readArray(raw.recurringItems, 'recurringItems').map(parseRecurringItem),
     recurringOverrides: parseRecurringOverrides(raw.recurringOverrides),
-    // Dados antigos sem tipo de meta (a versão 1 nem tinha meta) viram uma viagem, como sempre foram
-    goal: parseGoal(raw.goal, version < GOAL_TYPE_CHOICE_VERSION ? legacyGoal : defaultGoal),
+    goals,
+    ...(findGoal(goals, mainGoalId) ? { mainGoalId } : {}),
     trip: parseTripPlan(raw.trip),
-    assets: parseAssetPlans(raw.assets, raw.asset),
   };
 }

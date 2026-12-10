@@ -1,12 +1,12 @@
 import { type YearMonth, yearMonthOf } from '../../shared/iso-date';
 import { addToTotals, combineTotals, emptyTotals, type Totals } from '../rates/totals';
 import type { Category } from './category';
-import type { Transaction } from './transaction';
+import { movesGoalFund, type Transaction } from './transaction';
 
 export type MonthSummary = {
   readonly income: Totals;
   readonly expenses: Totals;
-  // Guardado para a viagem com dinheiro do mês
+  // Guardado nas caixinhas com dinheiro do mês, menos o que foi resgatado delas
   readonly saved: Totals;
   // O que sobrou: entradas - saídas - guardado
   readonly result: Totals;
@@ -30,11 +30,35 @@ export function availableBalance(list: readonly Transaction[]): Totals {
   return summarize(list).result;
 }
 
-// Tudo que já foi para a caixinha da viagem (do mês ou de fora)
-export function tripFund(list: readonly Transaction[]): Totals {
+// O que está na caixinha de uma meta: o que foi guardado nela (do mês ou de fora), menos os resgates
+export function goalFund(list: readonly Transaction[], goalId: string): Totals {
   return list
-    .filter((item) => item.kind === 'saving')
-    .reduce((totals, item) => addToTotals(totals, item.amount), emptyTotals);
+    .filter((item) => movesGoalFund(item.kind) && item.goalId === goalId)
+    .reduce(
+      (totals, item) => addToTotals(totals, item.amount, item.kind === 'withdrawal' ? -1 : 1),
+      emptyTotals,
+    );
+}
+
+// Dinheiro guardado antes de existir uma meta vai para a primeira que a pessoa criar
+export function claimUnassignedSavings(
+  list: readonly Transaction[],
+  goalId: string,
+): Transaction[] {
+  return list.map((item) =>
+    movesGoalFund(item.kind) && item.goalId === undefined ? { ...item, goalId } : item,
+  );
+}
+
+// Passa a caixinha de uma meta para outra: os "guardar" e resgates dela mudam de meta
+export function moveGoalFund(
+  list: readonly Transaction[],
+  fromGoalId: string,
+  toGoalId: string,
+): Transaction[] {
+  return list.map((item) =>
+    movesGoalFund(item.kind) && item.goalId === fromGoalId ? { ...item, goalId: toGoalId } : item,
+  );
 }
 
 function summarize(list: readonly Transaction[]): MonthSummary {
@@ -46,6 +70,9 @@ function summarize(list: readonly Transaction[]): MonthSummary {
       income = addToTotals(income, item.amount);
     } else if (item.kind === 'expense') {
       expenses = addToTotals(expenses, item.amount);
+    } else if (item.kind === 'withdrawal') {
+      // O resgate volta para o saldo: conta como guardar menos no mês
+      saved = addToTotals(saved, item.amount, -1);
     } else if (!item.external) {
       saved = addToTotals(saved, item.amount);
     }

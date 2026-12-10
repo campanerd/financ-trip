@@ -3,8 +3,9 @@ import {
   type AssetGoalType,
   costForMonth,
   format,
-  type GoalType,
+  type Goal,
   isZeroTotals,
+  MAX_GOAL_NAME_LENGTH,
   type OneOffCost,
   type TripCost,
   tripSchedule,
@@ -12,7 +13,7 @@ import {
 import { useState } from 'preact/hooks';
 import { AssetPlanCard } from '../components/AssetPlanCard';
 import { GoalPlanner } from '../components/GoalPlanner';
-import { GoalTypeChoice } from '../components/GoalTypeChoice';
+import { BottomSheet } from '../components/BottomSheet';
 import { Icon } from '../components/Icon';
 import { OneOffSheet } from '../components/OneOffSheet';
 import type { PlanCardProps } from '../components/PlanCardProps';
@@ -21,9 +22,19 @@ import { TransactionSheet } from '../components/TransactionSheet';
 import { TripCostSheet } from '../components/TripCostSheet';
 import { TripPlanCard } from '../components/TripPlanCard';
 import { formatPercent, formatShortMonth } from '../format';
-import { goalLabels } from '../goalLabels';
+import { goalLabels, goalNameOf } from '../goalLabels';
+import { messageOf } from '../id';
+import { navigate } from '../router';
 import {
+  activeAssetPlan,
+  activeGoal,
   appData,
+  deleteGoal,
+  fundOf,
+  type FundDestination,
+  renameGoal,
+  setMainGoal,
+  mainGoal,
   formatDisplay,
   formatTotals,
   confirmGoalPlan,
@@ -35,32 +46,28 @@ import {
   tripOverview,
 } from '../state/store';
 
-// A tela da meta: antes de tudo, a escolha do tipo. Depois, o topo é igual para qualquer tipo e o
-// plano muda com o tipo escolhido (trocar o tipo fica em Ajustes).
+// A tela de uma meta (a aberta na aba Metas): o topo é igual para qualquer tipo e o plano muda com
+// o tipo. No fim, o que vale para a meta em si: principal, nome e excluir.
 export function GoalPage() {
-  const type = goalType.value;
-  if (type === 'unchosen') {
-    return <GoalTypeChoice />;
+  const goal = activeGoal.value;
+  if (!goal) {
+    return null;
   }
   return (
     <>
-      <GoalHero />
+      <GoalHero goal={goal} />
       <GoalPlanner />
-      <GoalSections type={type} />
+      {goal.type === 'trip' ? <TripSections /> : <AssetSections type={goal.type} />}
+      <GoalSettingsCard goal={goal} />
     </>
   );
 }
 
-// O plano do tipo escolhido. Cada tipo de bem tem o seu plano, então trocar de um bem para outro
-// monta a parte de baixo de novo (`key`), com os campos já preenchidos com o plano do novo tipo.
-function GoalSections({ type }: { type: GoalType }) {
-  return type === 'trip' ? <TripSections /> : <AssetSections key={type} type={type} />;
-}
-
-function GoalHero() {
-  const labels = goalLabels[goalType.value];
+function GoalHero({ goal }: { goal: Goal }) {
+  const labels = goalLabels[goal.type];
   const { total, fund, status } = goalOverview.value;
-  const [saving, setSaving] = useState(false);
+  const [sheet, setSheet] = useState<'saving' | 'withdrawal' | null>(null);
+  const hasFund = Object.values(fund).some((cents) => (cents ?? 0) > 0);
   const hasGoal = status ? status.goal.cents > 0 : !isZeroTotals(total);
   const reached = !!status && hasGoal && status.missing.cents === 0;
 
@@ -88,16 +95,30 @@ function GoalHero() {
             </p>
           </div>
         </div>
-        <button type="button" class="button button-light" onClick={() => setSaving(true)}>
-          <Icon name="saving" size={20} />
-          {labels.save}
-        </button>
+        <div class="hero-actions">
+          <button type="button" class="button button-light" onClick={() => setSheet('saving')}>
+            <Icon name="saving" size={20} />
+            Guardar
+          </button>
+          {/* Resgatar só quando há dinheiro na caixinha */}
+          {hasFund && (
+            <button
+              type="button"
+              class="button button-ghost-light"
+              onClick={() => setSheet('withdrawal')}
+            >
+              <Icon name="withdraw" size={20} />
+              Resgatar
+            </button>
+          )}
+        </div>
       </section>
-      {saving && (
+      {sheet && (
         <TransactionSheet
-          defaultKind="saving"
+          defaultKind={sheet}
+          defaultGoalId={goal.id}
           defaultDate={today()}
-          onClose={() => setSaving(false)}
+          onClose={() => setSheet(null)}
         />
       )}
     </>
@@ -111,7 +132,7 @@ const CONFIRM_PLAN_LABEL = 'Confirmar';
 // deixando em cima o que se acompanha no dia a dia; daí em diante abre e fecha por Editar e Fechar.
 // Muda de lugar só ao abrir a tela ou ao fechar o plano, nunca enquanto a pessoa digita.
 function useGoalPlanCard(): { planAtEnd: boolean; planCardProps: PlanCardProps } {
-  const [planAtEnd, setPlanAtEnd] = useState(() => goalPlanConfirmed(appData.value));
+  const [planAtEnd, setPlanAtEnd] = useState(() => goalPlanConfirmed());
   const closeAndConfirmPlan = () => {
     confirmGoalPlan();
     setPlanAtEnd(true);
@@ -121,7 +142,7 @@ function useGoalPlanCard(): { planAtEnd: boolean; planCardProps: PlanCardProps }
     planAtEnd,
     planCardProps: {
       startCollapsed: planAtEnd,
-      confirmLabel: goalPlanConfirmed(appData.value) ? undefined : CONFIRM_PLAN_LABEL,
+      confirmLabel: goalPlanConfirmed() ? undefined : CONFIRM_PLAN_LABEL,
       onCollapse: closeAndConfirmPlan,
     },
   };
@@ -226,9 +247,12 @@ function TripSections() {
 
 function AssetSections({ type }: { type: AssetGoalType }) {
   const labels = goalLabels[type];
-  const plan = appData.value.assets[type];
-  const goal = assetGoal(plan);
   const { planAtEnd, planCardProps } = useGoalPlanCard();
+  const plan = activeAssetPlan.value;
+  if (!plan) {
+    return null;
+  }
+  const goal = assetGoal(plan);
   const planCard = <AssetPlanCard type={type} {...planCardProps} />;
 
   return (
@@ -354,5 +378,171 @@ function ScheduleCard() {
         ))}
       </ol>
     </section>
+  );
+}
+
+// O que vale para a meta em si: marcar como principal, mudar o nome (meta livre) e excluir
+function GoalSettingsCard({ goal }: { goal: Goal }) {
+  const [sheet, setSheet] = useState<'rename' | 'delete' | null>(null);
+  const isMain = mainGoal.value?.id === goal.id;
+  const manyGoals = appData.value.goals.length > 1;
+
+  return (
+    <>
+      <section class="card list-card rise" aria-label="Esta meta">
+        <div class="card-head card-head-padded">
+          <h2 class="card-title">Esta meta</h2>
+        </div>
+        {manyGoals && (
+          <button
+            type="button"
+            class="row"
+            aria-pressed={isMain}
+            onClick={() => setMainGoal(goal.id)}
+          >
+            <span class="row-icon" data-kind="saving">
+              <Icon name={isMain ? 'star-filled' : 'star'} size={20} />
+            </span>
+            <span class="row-main">
+              <span class="row-title">{isMain ? 'É a meta principal' : 'Tornar principal'}</span>
+              <span class="row-sub">A principal fica em destaque no Resumo.</span>
+            </span>
+          </button>
+        )}
+        {goal.type === 'other' && (
+          <button type="button" class="row" onClick={() => setSheet('rename')}>
+            <span class="row-icon" data-kind="saving">
+              <Icon name="flag" size={20} />
+            </span>
+            <span class="row-main">
+              <span class="row-title">Nome</span>
+              <span class="row-sub">{goal.name}</span>
+            </span>
+            <Icon name="chevron-right" size={20} />
+          </button>
+        )}
+        <button type="button" class="row" onClick={() => setSheet('delete')}>
+          <span class="row-icon" data-kind="expense">
+            <Icon name="trash" size={20} />
+          </span>
+          <span class="row-main">
+            <span class="row-title">Excluir meta</span>
+            <span class="row-sub">O plano é apagado; o dinheiro da caixinha, não.</span>
+          </span>
+        </button>
+      </section>
+      {sheet === 'rename' && <RenameGoalSheet goal={goal} onClose={() => setSheet(null)} />}
+      {sheet === 'delete' && <DeleteGoalSheet goal={goal} onClose={() => setSheet(null)} />}
+    </>
+  );
+}
+
+function RenameGoalSheet({ goal, onClose }: { goal: Goal; onClose: () => void }) {
+  const [name, setName] = useState(goal.type === 'other' ? (goal.name ?? '') : '');
+  const [error, setError] = useState<string>();
+
+  return (
+    <BottomSheet title="Nome da meta" onClose={onClose}>
+      <form
+        class="form"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          try {
+            renameGoal(goal.id, name);
+            onClose();
+          } catch (failure) {
+            setError(messageOf(failure));
+          }
+        }}
+      >
+        <div class="field">
+          <label class="field-label" for="goal-rename">
+            Nome
+          </label>
+          <input
+            id="goal-rename"
+            class="input"
+            maxLength={MAX_GOAL_NAME_LENGTH}
+            value={name}
+            onInput={(event) => setName(event.currentTarget.value)}
+          />
+        </div>
+        {error && (
+          <p class="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="submit" class="button button-primary">
+          Salvar
+        </button>
+      </form>
+    </BottomSheet>
+  );
+}
+
+const BALANCE = 'balance';
+
+// Excluir pede para onde vai o dinheiro da caixinha: outra meta ou de volta para o saldo do mês
+function DeleteGoalSheet({ goal, onClose }: { goal: Goal; onClose: () => void }) {
+  const fund = fundOf(goal.id);
+  const hasFund = Object.values(fund).some((cents) => (cents ?? 0) > 0);
+  const destinationName = appData.value.trip.destination;
+  const others = appData.value.goals.filter((item) => item.id !== goal.id);
+  const [target, setTarget] = useState<string>(BALANCE);
+
+  const confirm = () => {
+    const destination: FundDestination | undefined = !hasFund
+      ? undefined
+      : target === BALANCE
+        ? { kind: 'balance', date: today() }
+        : { kind: 'goal', goalId: target };
+    deleteGoal(goal.id, destination);
+    onClose();
+    navigate('goals');
+  };
+
+  return (
+    <BottomSheet title={`Excluir ${goalNameOf(goal, destinationName)}?`} onClose={onClose}>
+      <div class="form">
+        <p class="setting-sub">O plano desta meta é apagado e não dá para desfazer.</p>
+        {hasFund && (
+          <fieldset class="field fund-destination">
+            <legend class="field-label">
+              Na caixinha: <span class="num">{formatTotals(fund)}</span>. Para onde vai?
+            </legend>
+            <label class="check">
+              <input
+                type="radio"
+                name="fund-destination"
+                checked={target === BALANCE}
+                onChange={() => setTarget(BALANCE)}
+              />
+              <span>
+                Saldo do mês
+                <small>Volta como resgate, hoje.</small>
+              </span>
+            </label>
+            {others.map((other) => (
+              <label key={other.id} class="check">
+                <input
+                  type="radio"
+                  name="fund-destination"
+                  checked={target === other.id}
+                  onChange={() => setTarget(other.id)}
+                />
+                <span>
+                  {goalNameOf(other, destinationName)}
+                  <small>Passa para a caixinha dessa meta.</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <button type="button" class="button button-danger" onClick={confirm}>
+          Excluir meta
+        </button>
+      </div>
+    </BottomSheet>
   );
 }

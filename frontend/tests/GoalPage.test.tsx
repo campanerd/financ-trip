@@ -10,7 +10,8 @@ import {
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GoalPage } from '../src/pages/GoalPage';
-import { appData, rateState, today, tripOverview, updateData } from '../src/state/store';
+import { appData, rateState, today, tripOverview } from '../src/state/store';
+import { startWithGoal } from './goals';
 
 const text = (value: string | null | undefined) => (value ?? '').replace(/ /g, ' ');
 const fill = (label: string, value: string) =>
@@ -19,11 +20,7 @@ const fill = (label: string, value: string) =>
 describe('GoalPage', () => {
   beforeEach(() => {
     // Tudo em euros e sem cotação: as contas ficam exatas
-    updateData(() => ({
-      ...emptyAppData(),
-      goal: { type: 'trip' },
-      settings: withDisplayCurrency(emptyAppData().settings, 'EUR'),
-    }));
+    startWithGoal('trip', { settings: withDisplayCurrency(emptyAppData().settings, 'EUR') });
     rateState.value = { loading: false };
   });
 
@@ -75,7 +72,7 @@ describe('GoalPage', () => {
     fill('Valor', '100000');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar pra viagem' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     fill('Valor', '25000');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
@@ -102,8 +99,9 @@ describe('GoalPage: how much to save per month', () => {
 
   // Meta de 4.000 € em gastos únicos, com a ida no mês dado (ou sem mês) e o que já foi guardado
   function setUp(departure: string | undefined, savedCents = 0) {
-    updateData((data) => ({
-      ...data,
+    const data = emptyAppData();
+    startWithGoal('trip', {
+      settings: withDisplayCurrency(data.settings, 'EUR'),
       trip: {
         ...withDepartureMonth(data.trip, departure),
         reserve: { kind: 'none' },
@@ -124,7 +122,7 @@ describe('GoalPage: how much to save per month', () => {
               },
             ]
           : [],
-    }));
+    });
     render(<GoalPage />);
   }
 

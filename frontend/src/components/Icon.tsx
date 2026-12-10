@@ -17,7 +17,11 @@ export type IconName =
   | 'flag'
   | 'chevron-down'
   | 'chevron-left'
-  | 'chevron-right';
+  | 'chevron-right'
+  | 'star'
+  | 'star-filled'
+  | 'withdraw'
+  | 'trash';
 
 const shapes: Record<IconName, JSX.Element> = {
   summary: (
@@ -80,6 +84,18 @@ const shapes: Record<IconName, JSX.Element> = {
   'chevron-down': <path d="m6 9.5 6 6 6-6" />,
   'chevron-left': <path d="m14.5 6-6 6 6 6" />,
   'chevron-right': <path d="m9.5 6 6 6-6 6" />,
+  star: <path d="m12 3.8 2.5 5.1 5.6.8-4.05 3.95.95 5.6L12 16.6l-5 2.65.95-5.6L3.9 9.7l5.6-.8Z" />,
+  'star-filled': (
+    <path
+      fill="currentColor"
+      d="m12 3.8 2.5 5.1 5.6.8-4.05 3.95.95 5.6L12 16.6l-5 2.65.95-5.6L3.9 9.7l5.6-.8Z"
+    />
+  ),
+  // Dinheiro saindo da caixinha (resgate)
+  withdraw: <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v5h14v-5" />,
+  trash: (
+    <path d="M4.5 7h15M10 4h4M6.5 7l.8 12.2c.1.9.8 1.8 1.7 1.8h6c.9 0 1.6-.9 1.7-1.8L17.5 7" />
+  ),
 };
 
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {

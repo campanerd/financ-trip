@@ -1,4 +1,5 @@
 import type { IconName } from './components/Icon';
+import type { Goal } from '@financ-trip/backend';
 import type { GoalChoice } from './state/store';
 
 // Textos e ícone de cada tipo de meta: o app inteiro (aba, Resumo, botões) segue o tipo escolhido
@@ -20,7 +21,6 @@ export type GoalLabels = {
   missing: string;
   // Tela da meta
   hero: string;
-  save: string;
   fund: string;
   // "para a viagem", "para o carro"...
   saveFor: string;
@@ -42,7 +42,6 @@ export const goalLabels: Record<GoalChoice, GoalLabels> = {
     setupHint: 'Viagem, carro, imóvel ou outra: comece por aqui.',
     missing: 'Falta para a meta',
     hero: 'Meta',
-    save: 'Guardar pra meta',
     fund: 'Caixinha da meta',
     saveFor: 'para a meta',
     valueLabel: 'Valor da meta',
@@ -59,7 +58,6 @@ export const goalLabels: Record<GoalChoice, GoalLabels> = {
     setupHint: 'Meses, gastos e reserva: a meta sai daí.',
     missing: 'Falta para a viagem',
     hero: 'Meta da viagem',
-    save: 'Guardar pra viagem',
     fund: 'Caixinha da viagem',
     saveFor: 'para a viagem',
     valueLabel: 'Valor',
@@ -76,7 +74,6 @@ export const goalLabels: Record<GoalChoice, GoalLabels> = {
     setupHint: 'Valor do carro e entrada: a meta sai daí.',
     missing: 'Falta para o carro',
     hero: 'Meta do carro',
-    save: 'Guardar pro carro',
     fund: 'Caixinha do carro',
     saveFor: 'para o carro',
     valueLabel: 'Valor do carro',
@@ -93,7 +90,6 @@ export const goalLabels: Record<GoalChoice, GoalLabels> = {
     setupHint: 'Valor do imóvel e entrada: a meta sai daí.',
     missing: 'Falta para o imóvel',
     hero: 'Meta do imóvel',
-    save: 'Guardar pro imóvel',
     fund: 'Caixinha do imóvel',
     saveFor: 'para o imóvel',
     valueLabel: 'Valor do imóvel',
@@ -110,12 +106,22 @@ export const goalLabels: Record<GoalChoice, GoalLabels> = {
     setupHint: 'Valor da meta e entrada: a meta sai daí.',
     missing: 'Falta para a meta',
     hero: 'Meta',
-    save: 'Guardar pra meta',
     fund: 'Caixinha da meta',
     saveFor: 'para a meta',
     valueLabel: 'Valor da meta',
   },
 };
+
+// Nome da meta na lista e no topo: o nome da meta livre, "Viagem para Lisboa", "Carro"...
+export function goalNameOf(goal: Goal, destination: string | undefined): string {
+  if (goal.type === 'other') {
+    return goal.name ?? goalLabels.other.option;
+  }
+  if (goal.type === 'trip' && destination) {
+    return `Viagem para ${destination}`;
+  }
+  return goalLabels[goal.type].option;
+}
 
 // Subtítulo do Resumo: numa viagem com destino, "Rumo a Bragança"
 export function journeyOf(type: GoalChoice, destination: string | undefined): string {

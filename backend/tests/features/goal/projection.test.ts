@@ -56,6 +56,37 @@ describe('saving history', () => {
     expect(savingHistory([saving('2026-10-10', 100000, true)], '2026-12')).toBeUndefined();
   });
 
+  it('counts a withdrawal as saving less', () => {
+    const withdrawal = createTransaction({
+      id: 'w',
+      kind: 'withdrawal',
+      amount: money(5000, 'BRL'),
+      date: '2026-11-20',
+    });
+
+    expect(savingHistory([saving('2026-11-10', 20000), withdrawal], '2026-12')).toEqual({
+      saved: { BRL: 15000 },
+      months: 1,
+    });
+  });
+
+  it('looks only at the fund of the given goal', () => {
+    const forCar = createTransaction({
+      id: 'car',
+      kind: 'saving',
+      amount: money(70000, 'BRL'),
+      date: '2026-11-10',
+      goalId: 'car',
+    });
+    const forTrip = { ...saving('2026-11-15', 20000), goalId: 'trip' };
+
+    expect(savingHistory([forCar, forTrip], '2026-12', 'trip')).toEqual({
+      saved: { BRL: 20000 },
+      months: 1,
+    });
+    expect(savingHistory([forCar], '2026-12', 'trip')).toBeUndefined();
+  });
+
   it('keeps each currency apart, for the screen to convert', () => {
     const euro = createTransaction({
       id: 'eur',

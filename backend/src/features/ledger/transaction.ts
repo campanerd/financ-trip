@@ -4,8 +4,9 @@ import type { Money } from '../../shared/money';
 import { isRecord, readMoney, readString } from '../../shared/parse';
 import { type Category, checkCategory, describe, readCategory } from './category';
 
-// income = entrada, expense = saída, saving = guardado para a viagem (vai para a caixinha)
-export type TransactionKind = 'income' | 'expense' | 'saving';
+// income = entrada, expense = saída, saving = guardado (vai para a caixinha de uma meta),
+// withdrawal = resgate (sai da caixinha de uma meta e volta para o saldo do mês)
+export type TransactionKind = 'income' | 'expense' | 'saving' | 'withdrawal';
 
 export type Transaction = {
   readonly id: string;
@@ -18,6 +19,8 @@ export type Transaction = {
   readonly category?: Category;
   // Só para `saving`: dinheiro que já estava guardado fora do mês (não sai do saldo)
   readonly external?: boolean;
+  // Só para `saving` e `withdrawal`: a meta da caixinha. Sem ela, o dinheiro espera a primeira meta.
+  readonly goalId?: string;
   // De onde veio quando nasce de uma confirmação (entrada prevista ou conta fixa)
   readonly sourceKey?: string;
 };
@@ -30,15 +33,22 @@ export type TransactionInput = {
   description?: string;
   category?: Category;
   external?: boolean;
+  goalId?: string;
   sourceKey?: string;
 };
 
-const kinds: readonly TransactionKind[] = ['income', 'expense', 'saving'];
+const kinds: readonly TransactionKind[] = ['income', 'expense', 'saving', 'withdrawal'];
+
+// Lançamentos que mexem na caixinha de uma meta
+export function movesGoalFund(kind: TransactionKind): kind is 'saving' | 'withdrawal' {
+  return kind === 'saving' || kind === 'withdrawal';
+}
 
 const defaultDescriptions: Record<TransactionKind, string> = {
   income: 'Entrada',
   expense: 'Saída',
-  saving: 'Guardado para a viagem',
+  saving: 'Guardado',
+  withdrawal: 'Resgate',
 };
 
 export function createTransaction(input: TransactionInput): Transaction {
@@ -64,6 +74,7 @@ export function createTransaction(input: TransactionInput): Transaction {
     description,
     ...(input.category ? { category: input.category } : {}),
     ...(input.kind === 'saving' && input.external ? { external: true } : {}),
+    ...(movesGoalFund(input.kind) && input.goalId ? { goalId: input.goalId } : {}),
     ...(input.sourceKey ? { sourceKey: input.sourceKey } : {}),
   };
 }
@@ -81,6 +92,7 @@ export function parseTransaction(raw: unknown): Transaction {
     description: typeof raw.description === 'string' ? raw.description : '',
     category: readCategory(kind, raw.category),
     external: raw.external === true,
+    goalId: typeof raw.goalId === 'string' ? raw.goalId : undefined,
     sourceKey: typeof raw.sourceKey === 'string' ? raw.sourceKey : undefined,
   });
 }

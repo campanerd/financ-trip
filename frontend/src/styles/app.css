@@ -126,6 +126,35 @@ textarea {
   letter-spacing: -0.025em;
 }
 
+/* Na tela de uma meta: voltar e o título na linha da marca */
+.header-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.header-back:active {
+  background: rgb(255 255 255 / 0.15);
+}
+
+.header-title-inline {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+  font-size: 26px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .header-subtitle {
   position: relative;
   margin-top: 2px;
@@ -430,6 +459,11 @@ textarea {
   color: var(--accent);
 }
 
+/* Resgate: volta para o saldo do mês */
+.tone-withdrawal {
+  color: var(--positive);
+}
+
 /* Navegação entre meses e saldo do mês */
 .month-nav {
   display: flex;
@@ -547,7 +581,8 @@ textarea {
   background: var(--negative-soft);
 }
 
-.row-icon[data-kind='saving'] {
+.row-icon[data-kind='saving'],
+.row-icon[data-kind='withdrawal'] {
   color: var(--accent);
   background: var(--accent-soft);
 }
@@ -1311,6 +1346,51 @@ textarea {
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
 }
 
+/* Topo da meta: Guardar e, com dinheiro na caixinha, Resgatar */
+.hero-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.hero-actions .button {
+  flex: 1;
+}
+
+.button-ghost-light {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #fff;
+  background: rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.35);
+}
+
+/* Lista de metas: anel pequeno sobre o cartão, com a parte vazia visível no claro e no escuro */
+.goal-row .ring-track {
+  stroke: var(--surface-2);
+}
+
+.goal-row .ring-label {
+  font-size: 12px;
+  letter-spacing: -0.03em;
+}
+
+.goal-star {
+  display: inline-flex;
+  margin-left: 6px;
+  vertical-align: -1px;
+  color: var(--accent);
+}
+
+.fund-destination {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 /* Plano: meses, ida e reserva */
 .setting-row {
   display: flex;
@@ -1541,6 +1621,15 @@ textarea {
   flex: 1;
   gap: 2px;
   min-width: 0;
+}
+
+.summary-trip-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.9;
 }
 
 .summary-trip-label {

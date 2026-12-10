@@ -12,7 +12,15 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { formatShortMonth } from '../src/format';
 import { GoalPage } from '../src/pages/GoalPage';
-import { appData, rateState, today, updateData } from '../src/state/store';
+import {
+  activeAssetPlan,
+  createNewGoal,
+  rateState,
+  today,
+  updateAsset,
+  updateData,
+} from '../src/state/store';
+import { startWithGoal } from './goals';
 
 const thisMonth = () => yearMonthOf(today());
 const text = (value: string | null | undefined) => (value ?? '').replace(/ /g, ' ');
@@ -27,7 +35,6 @@ function setUp(options: {
     const data = emptyAppData();
     return {
       ...data,
-      goal: { type: 'trip' },
       settings: withDisplayCurrency(data.settings, 'EUR'),
       trip: {
         ...withDepartureMonth(data.trip, options.departure),
@@ -46,6 +53,7 @@ function setUp(options: {
       })),
     };
   });
+  createNewGoal({ type: 'trip' });
   render(<GoalPage />);
 }
 
@@ -167,7 +175,7 @@ describe('goal projection', () => {
   });
 
   it('is hidden when there is no goal yet', () => {
-    updateData(() => ({ ...emptyAppData(), goal: { type: 'trip' } }));
+    startWithGoal('trip');
     render(<GoalPage />);
 
     expect(card()).toBeNull();
@@ -177,15 +185,9 @@ describe('goal projection', () => {
 describe('deadline of a car, property or other goal', () => {
   beforeEach(() => {
     rateState.value = { loading: false };
-    updateData(() => {
-      const data = emptyAppData();
-      return {
-        ...data,
-        goal: { type: 'car' },
-        settings: withDisplayCurrency(data.settings, 'EUR'),
-        assets: { ...data.assets, car: withAssetValue(data.assets.car, money(400000, 'EUR')) },
-      };
-    });
+    const data = emptyAppData();
+    startWithGoal('car', { settings: withDisplayCurrency(data.settings, 'EUR') });
+    updateAsset((plan) => withAssetValue(plan, money(400000, 'EUR')));
     render(<GoalPage />);
   });
 
@@ -196,12 +198,10 @@ describe('deadline of a car, property or other goal', () => {
       target: { value: month },
     });
 
-  it('saves the deadline in the plan of that type only', () => {
+  it('saves the deadline in the plan of the goal', () => {
     setDeadline(addMonths(thisMonth(), 3));
 
-    expect(appData.value.assets.car.deadline).toBe(addMonths(thisMonth(), 3));
-    expect(appData.value.assets.property.deadline).toBeUndefined();
-    expect(appData.value.assets.other.deadline).toBeUndefined();
+    expect(activeAssetPlan.value?.deadline).toBe(addMonths(thisMonth(), 3));
   });
 
   it('shows how much to save per month once there is a deadline', () => {
@@ -229,7 +229,7 @@ describe('deadline of a car, property or other goal', () => {
 
     setDeadline('');
 
-    expect(appData.value.assets.car.deadline).toBeUndefined();
+    expect(activeAssetPlan.value?.deadline).toBeUndefined();
     expect(document.querySelector('.saving-advice')).toBeNull();
   });
 

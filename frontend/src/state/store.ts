@@ -22,7 +22,23 @@ import {
   expectedTotals,
   type ForeignCurrency,
   format,
+  addGoal,
+  claimUnassignedSavings,
+  createGoal,
+  defaultTripPlan,
+  findGoal,
+  type Goal,
+  goalFund,
   type GoalType,
+  isAssetGoal,
+  mainGoalOf,
+  money,
+  moveGoalFund,
+  movesGoalFund,
+  type NewGoal,
+  removeGoal,
+  renameGoal as renameGoalIn,
+  updateGoalPlan,
   type InstallmentPurchaseInput,
   type IsoDate,
   type Money,
@@ -44,7 +60,6 @@ import {
   totalsIn,
   type TransactionInput,
   type TripCost,
-  tripFund,
   tripGoal,
   type TripPlan,
   unconfirmPlan,
@@ -52,12 +67,12 @@ import {
   upsertById,
   withInstallments,
   upsertTransaction,
-  withGoalType,
   type YearMonth,
   yearMonthOf,
 } from '@financ-trip/backend';
 import { computed, type Signal, signal } from '@preact/signals';
 import { newId } from '../id';
+import { openGoalId, route } from '../router';
 import { rateCache, rateService, repository } from './services';
 
 // Estado do app em signals: quem lê `.value` numa tela é redesenhado quando o valor muda
@@ -80,8 +95,10 @@ export const selectedMonth = signal<YearMonth>(yearMonthOf(today()));
 
 // ---- Lançamentos ----
 
+// Guardar ou resgatar sem meta escolhida vale para a meta principal
 export function saveTransaction(input: TransactionInput): void {
-  const transaction = createTransaction(input);
+  const goalId = input.goalId ?? (movesGoalFund(input.kind) ? mainGoal.value?.id : undefined);
+  const transaction = createTransaction({ ...input, goalId });
   updateData((data) => ({
     ...data,
     transactions: upsertTransaction(data.transactions, transaction),
@@ -209,26 +226,122 @@ export function deleteOneOffCost(id: string): void {
   updateTrip((plan) => ({ ...plan, oneOffCosts: removeById(plan.oneOffCosts, id) }));
 }
 
-// ---- Tipo da meta e plano de bem (carro, imóvel, outra) ----
+// ---- Metas ----
 
-// O tipo da meta, ou 'unchosen' enquanto a pessoa ainda não escolheu
+// O tipo da meta em foco, ou 'unchosen' enquanto a pessoa não criou nenhuma
 export type GoalChoice = GoalType | 'unchosen';
 
-export const goalType = computed<GoalChoice>(() => appData.value.goal.type ?? 'unchosen');
+// A meta principal (estrela): é a do Resumo e a que recebe o "guardar" sem meta escolhida
+export const mainGoal = computed(() => mainGoalOf(appData.value.goals, appData.value.mainGoalId));
 
-export function selectGoalType(type: GoalType): void {
-  updateData((data) => ({ ...data, goal: withGoalType(data.goal, type) }));
+// A meta em foco: a aberta na aba Metas e, fora dela, a principal. É dela que falam a tela da
+// meta, os planos e a cor do app.
+export const activeGoal = computed<Goal | undefined>(() => {
+  const opened = route.value === 'goals' ? openGoalId.value : undefined;
+  return findGoal(appData.value.goals, opened) ?? mainGoal.value;
+});
+
+export const goalType = computed<GoalChoice>(() => activeGoal.value?.type ?? 'unchosen');
+
+// Cria a meta e devolve o id dela. A primeira meta fica com o que foi guardado antes de existir meta.
+export function createNewGoal(input: Omit<NewGoal, 'id'>): string {
+  const goal = createGoal({ ...input, id: newId() });
+  updateData((data) => ({
+    ...data,
+    goals: addGoal(data.goals, goal),
+    transactions:
+      data.goals.length === 0
+        ? claimUnassignedSavings(data.transactions, goal.id)
+        : data.transactions,
+  }));
+  return goal.id;
 }
 
-// Muda o plano do bem escolhido como meta (carro, imóvel ou outra), sem tocar nos dos outros tipos
-export function updateAsset(change: (plan: AssetPlan) => AssetPlan): void {
+export function renameGoal(id: string, name: string): void {
+  updateData((data) => ({ ...data, goals: renameGoalIn(data.goals, id, name) }));
+}
+
+export function setMainGoal(id: string): void {
+  updateData((data) => ({ ...data, mainGoalId: id }));
+}
+
+// Para onde vai o dinheiro da caixinha de uma meta excluída: outra meta, ou de volta para o saldo
+export type FundDestination =
+  | { readonly kind: 'goal'; readonly goalId: string }
+  | { readonly kind: 'balance'; readonly date: IsoDate };
+
+// Um resgate por moeda que está na caixinha: o saldo recebe exatamente o que estava guardado
+function withdrawalsOf(fund: Totals, goalId: string, date: IsoDate) {
+  return (Object.entries(fund) as [Currency, number][])
+    .filter(([, cents]) => cents > 0)
+    .map(([currency, cents]) =>
+      createTransaction({
+        id: newId(),
+        kind: 'withdrawal',
+        amount: money(cents, currency),
+        date,
+        goalId,
+      }),
+    );
+}
+
+// Exclui a meta. Com dinheiro na caixinha, `destination` diz para onde ele vai.
+export function deleteGoal(id: string, destination?: FundDestination): void {
   updateData((data) => {
-    const type = data.goal.type;
-    if (type === undefined || type === 'trip') {
-      return data;
+    let transactions = data.transactions;
+    if (destination?.kind === 'goal') {
+      transactions = moveGoalFund(transactions, id, destination.goalId);
+    } else if (destination?.kind === 'balance') {
+      transactions = [
+        ...transactions,
+        ...withdrawalsOf(goalFund(transactions, id), id, destination.date),
+      ];
     }
-    return { ...data, assets: { ...data.assets, [type]: change(data.assets[type]) } };
+    const { mainGoalId, ...rest } = data;
+    return {
+      ...rest,
+      ...(mainGoalId !== id && mainGoalId !== undefined ? { mainGoalId } : {}),
+      transactions,
+      goals: removeGoal(data.goals, id),
+      // O plano da viagem é um só: excluída a viagem, ele volta a ficar vazio
+      ...(findGoal(data.goals, id)?.type === 'trip' ? { trip: defaultTripPlan } : {}),
+    };
   });
+}
+
+// Quanto há na caixinha de uma meta. `exceptId`: deixa um lançamento de fora (o que está sendo
+// editado), para conferir um resgate contra o que sobraria sem ele.
+export function fundOf(goalId: string, exceptId?: string): Totals {
+  return goalFund(
+    appData.value.transactions.filter((item) => item.id !== exceptId),
+    goalId,
+  );
+}
+
+// O resgate cabe na caixinha? Sem cotação para converter a caixinha, não dá para conferir e passa.
+export function fundCovers(goalId: string, value: Money, exceptId?: string): boolean {
+  const available = totalsIn(
+    fundOf(goalId, exceptId),
+    value.currency,
+    currentRates.value,
+    appData.value.settings.feePercent,
+  );
+  return !available || value.cents <= available.cents;
+}
+
+// O plano do bem em foco (carro, imóvel ou meta livre); undefined na viagem
+export const activeAssetPlan = computed<AssetPlan | undefined>(() => {
+  const goal = activeGoal.value;
+  return goal && isAssetGoal(goal) ? goal.plan : undefined;
+});
+
+// Muda o plano do bem em foco, sem tocar nas outras metas
+export function updateAsset(change: (plan: AssetPlan) => AssetPlan): void {
+  const goal = activeGoal.value;
+  if (!goal || !isAssetGoal(goal)) {
+    return;
+  }
+  updateData((data) => ({ ...data, goals: updateGoalPlan(data.goals, goal.id, change) }));
 }
 
 // Mudança feita no cartão do plano de um bem: tira a confirmação, para a pessoa confirmar de novo
@@ -244,16 +357,16 @@ export function deleteAssetExtraCost(id: string): void {
   updateAsset((plan) => ({ ...plan, extraCosts: removeById(plan.extraCosts, id) }));
 }
 
-// A pessoa já confirmou o plano do tipo atual da meta?
-export function goalPlanConfirmed(data: AppData): boolean {
-  const type = data.goal.type;
-  if (type === undefined) {
+// A pessoa já confirmou o plano da meta em foco?
+export function goalPlanConfirmed(): boolean {
+  const goal = activeGoal.value;
+  if (!goal) {
     return false;
   }
-  return type === 'trip' ? data.trip.confirmed : data.assets[type].confirmed;
+  return goal.type === 'trip' ? appData.value.trip.confirmed : goal.plan.confirmed;
 }
 
-// Confirma o plano do tipo atual da meta
+// Confirma o plano da meta em foco
 export function confirmGoalPlan(): void {
   if (goalType.value === 'trip') {
     updateTrip(confirmPlan);
@@ -421,10 +534,11 @@ export function formatTotals(totals: Totals): string {
   return value ? format(value) : '—';
 }
 
-// Meta, caixinha e quanto falta, já na moeda do botão € / R$ (recalcula sozinho quando algo muda)
-function statusOf(total: Totals) {
+// Meta, caixinha e quanto falta, já na moeda do botão € / R$ (recalcula sozinho quando algo muda).
+// Sem meta, a caixinha fica vazia.
+function statusOf(total: Totals, goalId: string | undefined) {
   const data = appData.value;
-  const fund = tripFund(data.transactions);
+  const fund = goalId ? goalFund(data.transactions, goalId) : emptyTotals;
   return {
     fund,
     status: tripStatus(
@@ -439,35 +553,33 @@ function statusOf(total: Totals) {
 
 // Detalhes do plano da viagem (custo de vida, gastos únicos, reserva)
 export const tripOverview = computed(() => {
-  const goal = tripGoal(appData.value.trip);
-  return { goal, ...statusOf(goal.total) };
+  const data = appData.value;
+  const goal = tripGoal(data.trip);
+  const trip = data.goals.find((item) => item.type === 'trip');
+  return { goal, ...statusOf(goal.total, trip?.id) };
 });
 
-// Quanto precisa juntar para a meta escolhida. Sem tipo escolhido, ainda não há meta.
-function goalTotal(data: AppData): Totals {
-  const type = data.goal.type;
-  if (type === undefined) {
-    return emptyTotals;
-  }
-  return type === 'trip' ? tripGoal(data.trip).total : assetGoal(data.assets[type]).total;
+// Quanto precisa juntar para a meta
+function goalTotal(data: AppData, goal: Goal): Totals {
+  return goal.type === 'trip' ? tripGoal(data.trip).total : assetGoal(goal.plan).total;
 }
 
 // Mês em que a meta precisa estar batida: o mês da ida, na viagem, ou o prazo do plano do bem.
 // Sem mês, não há prazo.
+function deadlineOf(data: AppData, goal: Goal): YearMonth | undefined {
+  return goal.type === 'trip' ? data.trip.departureMonth : goal.plan.deadline;
+}
+
 export const goalDeadline = computed<YearMonth | undefined>(() => {
-  const data = appData.value;
-  const type = data.goal.type;
-  if (type === undefined) {
-    return undefined;
-  }
-  return type === 'trip' ? data.trip.departureMonth : data.assets[type].deadline;
+  const goal = activeGoal.value;
+  return goal ? deadlineOf(appData.value, goal) : undefined;
 });
 
-// Quanto a pessoa guardou por mês, em média, na moeda do botão € / R$. Sem mês guardado ou sem
-// cotação para converter, não há média.
+// Quanto a pessoa guardou por mês na caixinha da meta em foco, em média, na moeda do botão € / R$.
+// Sem mês guardado ou sem cotação para converter, não há média.
 export const savingAverage = computed<Money | undefined>(() => {
   const data = appData.value;
-  const history = savingHistory(data.transactions, yearMonthOf(today()));
+  const history = savingHistory(data.transactions, yearMonthOf(today()), activeGoal.value?.id);
   if (!history) {
     return undefined;
   }
@@ -480,9 +592,29 @@ export const savingAverage = computed<Money | undefined>(() => {
   return saved ? averageSaving(saved, history.months) : undefined;
 });
 
-// A meta do tipo escolhido, seja viagem ou bem: é o que o Resumo e o topo da tela mostram
-export const goalOverview = computed(() => {
+function overviewOf(goal: Goal | undefined) {
+  const total = goal ? goalTotal(appData.value, goal) : emptyTotals;
+  return { total, ...statusOf(total, goal?.id) };
+}
+
+// A meta em foco, seja viagem ou bem: é o que o Resumo e o topo da tela mostram
+export const goalOverview = computed(() => overviewOf(activeGoal.value));
+
+// Progresso para ordenar: meta sem plano (sem valor) fica atrás de qualquer outra
+function progressOf(status: ReturnType<typeof overviewOf>['status']): number {
+  return status && status.goal.cents > 0 ? status.progress : -1;
+}
+
+// Todas as metas com o quanto falta de cada uma. A principal (estrela) vem primeiro; as outras,
+// da mais perto de bater para a mais longe. Empate fica na ordem em que foram criadas.
+export const goalOverviews = computed(() => {
   const data = appData.value;
-  const total = goalTotal(data);
-  return { total, ...statusOf(total) };
+  const mainId = mainGoal.value?.id;
+  return data.goals
+    .map((goal) => ({ goal, deadline: deadlineOf(data, goal), ...overviewOf(goal) }))
+    .sort(
+      (a, b) =>
+        Number(b.goal.id === mainId) - Number(a.goal.id === mainId) ||
+        progressOf(b.status) - progressOf(a.status),
+    );
 });

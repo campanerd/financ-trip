@@ -17,7 +17,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { RecurringCard } from '../components/RecurringCard';
 import { TransactionSheet } from '../components/TransactionSheet';
 import { formatDayLabel, formatMonthLabel } from '../format';
-import { goalLabels } from '../goalLabels';
+import { goalLabels, goalNameOf } from '../goalLabels';
 import {
   appData,
   formatTotals,
@@ -33,6 +33,7 @@ const kindIcons: Record<Transaction['kind'], IconName> = {
   income: 'income',
   expense: 'expense',
   saving: 'saving',
+  withdrawal: 'withdraw',
 };
 
 export function toneOf(value: Money | undefined): string {
@@ -176,7 +177,12 @@ export function MonthPage() {
 
 function TransactionRow({ item, onOpen }: { item: Transaction; onOpen: () => void }) {
   const shown = toDisplay(item.amount);
-  const sign = item.kind === 'income' ? '+' : '−';
+  // O resgate volta para o mês: soma, como uma entrada
+  const sign = item.kind === 'income' || item.kind === 'withdrawal' ? '+' : '−';
+  const goal = item.goalId
+    ? appData.value.goals.find((each) => each.id === item.goalId)
+    : undefined;
+  const goalName = goal ? goalNameOf(goal, appData.value.trip.destination) : undefined;
   // A categoria aparece embaixo quando a descrição não é ela mesma
   const category =
     item.category && item.description !== CATEGORY_LABELS[item.category]
@@ -187,9 +193,13 @@ function TransactionRow({ item, onOpen }: { item: Transaction; onOpen: () => voi
       ? `Entrada${category}`
       : item.kind === 'expense'
         ? `${installmentOf(item) ? 'Parcela' : 'Saída'}${category}`
-        : item.external
-          ? 'Caixinha · já guardado'
-          : goalLabels[goalType.value].fund;
+        : item.kind === 'withdrawal'
+          ? `Resgate${goalName ? ` · ${goalName}` : ''}`
+          : item.external
+            ? `Caixinha · já guardado${goalName ? ` · ${goalName}` : ''}`
+            : goalName && appData.value.goals.length > 1
+              ? `Caixinha · ${goalName}`
+              : goalLabels[goalType.value].fund;
 
   return (
     <button type="button" class="row" onClick={onOpen}>
