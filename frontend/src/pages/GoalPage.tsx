@@ -5,16 +5,13 @@ import {
   format,
   type GoalType,
   isZeroTotals,
-  monthlySaving,
   type OneOffCost,
   type TripCost,
   tripSchedule,
-  yearMonthOf,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { AssetPlanCard } from '../components/AssetPlanCard';
-import { GoalProjection } from '../components/GoalProjection';
-import { TripSimulationCard } from '../components/TripSimulationCard';
+import { GoalPlanner } from '../components/GoalPlanner';
 import { GoalTypeChoice } from '../components/GoalTypeChoice';
 import { Icon } from '../components/Icon';
 import { OneOffSheet } from '../components/OneOffSheet';
@@ -30,7 +27,6 @@ import {
   formatDisplay,
   formatTotals,
   confirmGoalPlan,
-  goalDeadline,
   goalOverview,
   goalPlanConfirmed,
   goalType,
@@ -49,8 +45,7 @@ export function GoalPage() {
   return (
     <>
       <GoalHero />
-      <GoalProjection />
-      {type === 'trip' && <TripSimulationCard />}
+      <GoalPlanner />
       <GoalSections type={type} />
     </>
   );
@@ -68,9 +63,6 @@ function GoalHero() {
   const [saving, setSaving] = useState(false);
   const hasGoal = status ? status.goal.cents > 0 : !isZeroTotals(total);
   const reached = !!status && hasGoal && status.missing.cents === 0;
-  const deadline = goalDeadline.value;
-  const advice =
-    status && deadline ? monthlySaving(status.missing, yearMonthOf(today()), deadline) : undefined;
 
   return (
     <>
@@ -96,22 +88,6 @@ function GoalHero() {
             </p>
           </div>
         </div>
-        {advice && deadline && (
-          <p class="trip-hero-advice">
-            {advice.kind === 'save' ? (
-              <>
-                Para bater a meta até <strong>{formatShortMonth(deadline)}</strong>, guarde{' '}
-                <strong class="num">{format(advice.perMonth)}</strong> por mês ({advice.months}{' '}
-                {advice.months === 1 ? 'mês' : 'meses'}).
-              </>
-            ) : (
-              <>
-                O mês da meta (<strong>{formatShortMonth(deadline)}</strong>) já passou e ainda
-                falta juntar.
-              </>
-            )}
-          </p>
-        )}
         <button type="button" class="button button-light" onClick={() => setSaving(true)}>
           <Icon name="saving" size={20} />
           {labels.save}

@@ -51,8 +51,17 @@ function setUp(options: {
 
 const card = () => document.querySelector('[aria-label="Projeção"]');
 const result = () => text(card()?.querySelector('.projection-result')?.textContent);
-const typeAmount = (digits: string) =>
+// Com prazo, o cartão Planejar abre na aba Prazo: a projeção fica na aba ao lado
+function showProjection() {
+  const tab = screen.queryByRole('tab', { name: 'Projeção' });
+  if (tab && tab.getAttribute('aria-selected') !== 'true') {
+    fireEvent.click(tab);
+  }
+}
+const typeAmount = (digits: string) => {
+  showProjection();
   fireEvent.input(screen.getByLabelText('Guardando por mês'), { target: { value: digits } });
+};
 
 describe('goal projection', () => {
   beforeEach(() => {
@@ -196,12 +205,12 @@ describe('deadline of a car, property or other goal', () => {
   });
 
   it('shows how much to save per month once there is a deadline', () => {
-    expect(document.querySelector('.trip-hero-advice')).toBeNull();
+    expect(document.querySelector('.saving-advice')).toBeNull();
 
     setDeadline(addMonths(thisMonth(), 3));
 
     // Este mês e os 3 seguintes: 4.000 ÷ 4
-    expect(text(document.querySelector('.trip-hero-advice')?.textContent)).toContain(
+    expect(text(document.querySelector('.saving-advice')?.textContent)).toContain(
       'guarde € 1.000,00 por mês (4 meses)',
     );
   });
@@ -221,7 +230,7 @@ describe('deadline of a car, property or other goal', () => {
     setDeadline('');
 
     expect(appData.value.assets.car.deadline).toBeUndefined();
-    expect(document.querySelector('.trip-hero-advice')).toBeNull();
+    expect(document.querySelector('.saving-advice')).toBeNull();
   });
 
   it('shows the deadline in the summary of the plan', () => {
