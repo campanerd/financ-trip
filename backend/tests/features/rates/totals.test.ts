@@ -69,4 +69,15 @@ describe('totalsIn', () => {
   it('applies the fee to the converted part', () => {
     expect(totalsIn({ EUR: 100 }, 'BRL', rate, 10)).toEqual(money(660, 'BRL'));
   });
+
+  it('shows reais and euros in dollars with both rates', () => {
+    const rates = { EUR: rate, USD: { ...rate, currency: 'USD' as const, toBrl: 5 } };
+
+    // R$ 500 = 100 dólares; 100 euros = R$ 600 = 120 dólares
+    expect(totalsIn({ BRL: 50000, EUR: 10000 }, 'USD', rates)).toEqual(money(22000, 'USD'));
+  });
+
+  it('gives up when the rate of the target currency is missing', () => {
+    expect(totalsIn({ BRL: 50000 }, 'USD', rate)).toBeUndefined();
+  });
 });

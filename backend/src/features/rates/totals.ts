@@ -1,5 +1,5 @@
 import { type Currency, type Money, money } from '../../shared/money';
-import { convert, type ExchangeRate } from './exchange-rate';
+import { canConvert, convert, type RateSource } from './exchange-rate';
 
 // Soma separada por moeda: só aparecem as moedas que têm valor ({} é zero).
 // Moedas diferentes só se juntam na hora de mostrar, com a cotação do momento.
@@ -50,11 +50,11 @@ export function isZeroTotals(totals: Totals): boolean {
   return entries(totals).every(([, cents]) => cents === 0);
 }
 
-// Tudo numa moeda só. Sem cotação, só dá para somar se não houver nada em outra moeda.
+// Tudo numa moeda só. Sem as cotações de que precisa, só dá para somar o que já está nela.
 export function totalsIn(
   totals: Totals,
   target: Currency,
-  rate: ExchangeRate | undefined,
+  rate: RateSource | undefined,
   feePercent = 0,
 ): Money | undefined {
   let cents = amountIn(totals, target);
@@ -62,7 +62,7 @@ export function totalsIn(
     if (currency === target || amount === 0) {
       continue;
     }
-    if (!rate) {
+    if (!rate || !canConvert(currency, target, rate)) {
       return undefined;
     }
     cents += convert(money(amount, currency), target, rate, feePercent).cents;

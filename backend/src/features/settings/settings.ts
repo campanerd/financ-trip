@@ -4,9 +4,10 @@ import { type Currency, type ForeignCurrency, isForeignCurrency } from '../../sh
 import { isRecord } from '../../shared/parse';
 
 export type Settings = {
-  // Moeda em que o app inteiro é mostrado (botão € / R$): o real ou a moeda de fora
+  // Moeda em que o app inteiro é mostrado (botão de moeda no topo): o real ou qualquer moeda de
+  // fora, mesmo que não seja a do destino. Só muda a exibição: os valores continuam como foram salvos
   readonly displayCurrency: Currency;
-  // Moeda de fora do app (a do destino da viagem): é a única, além do real, nos valores e na cotação
+  // Moeda de fora do app (a do destino da viagem): é a única, além do real, nos valores salvos
   readonly foreignCurrency: ForeignCurrency;
   // Taxa de câmbio em % (IOF, corretora, Wise), somada à cotação
   readonly feePercent: number;
@@ -21,18 +22,20 @@ export const defaultSettings: Settings = {
 };
 
 export function withDisplayCurrency(settings: Settings, currency: Currency): Settings {
-  if (currency !== 'BRL' && currency !== settings.foreignCurrency) {
-    throw new DomainError('O app só mostra valores em reais ou na moeda do destino.');
+  if (currency !== 'BRL' && !isForeignCurrency(currency)) {
+    throw new DomainError('Moeda de exibição inválida.');
   }
   return { ...settings, displayCurrency: currency };
 }
 
-// Troca a moeda de fora; quem via tudo na moeda antiga passa a ver na nova
+// Troca a moeda de fora; quem via tudo na moeda antiga passa a ver na nova, e quem via em outra
+// moeda continua nela
 export function withForeignCurrency(settings: Settings, currency: ForeignCurrency): Settings {
   return {
     ...settings,
     foreignCurrency: currency,
-    displayCurrency: settings.displayCurrency === 'BRL' ? 'BRL' : currency,
+    displayCurrency:
+      settings.displayCurrency === settings.foreignCurrency ? currency : settings.displayCurrency,
   };
 }
 
@@ -58,8 +61,9 @@ export function parseSettings(raw: unknown): Settings {
     ? raw.foreignCurrency
     : defaultSettings.foreignCurrency;
   return {
-    displayCurrency:
-      raw.displayCurrency === foreignCurrency ? foreignCurrency : defaultSettings.displayCurrency,
+    displayCurrency: isForeignCurrency(raw.displayCurrency)
+      ? raw.displayCurrency
+      : defaultSettings.displayCurrency,
     foreignCurrency,
     feePercent:
       typeof fee === 'number' && Number.isFinite(fee) && fee >= 0 && fee <= 100
