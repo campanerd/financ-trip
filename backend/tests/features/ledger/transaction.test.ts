@@ -32,8 +32,29 @@ describe('createTransaction', () => {
   it('uses a default description when none is given', () => {
     expect(createTransaction(input({ description: '  ' })).description).toBe('Saída');
     expect(createTransaction(input({ kind: 'saving', description: '' })).description).toBe(
-      'Guardado para a viagem',
+      'Guardado',
     );
+  });
+
+  it('names a withdrawal "Resgate" by default', () => {
+    expect(createTransaction(input({ kind: 'withdrawal', description: '' })).description).toBe(
+      'Resgate',
+    );
+  });
+
+  it('keeps the goal only for savings and withdrawals', () => {
+    expect(createTransaction(input({ kind: 'saving', goalId: 'g' })).goalId).toBe('g');
+    expect(createTransaction(input({ kind: 'withdrawal', goalId: 'g' })).goalId).toBe('g');
+    expect(createTransaction(input({ kind: 'expense', goalId: 'g' })).goalId).toBeUndefined();
+    expect(
+      parseTransaction({
+        id: 'x',
+        kind: 'saving',
+        amount: { cents: 100, currency: 'BRL' },
+        date: '2026-12-01',
+        goalId: 'g',
+      }).goalId,
+    ).toBe('g');
   });
 
   it('keeps the external flag only for savings', () => {

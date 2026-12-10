@@ -6,11 +6,8 @@ import {
   switchForeignCurrency,
 } from '../../../src/features/data/foreign-currency';
 import { createRecurringItem } from '../../../src/features/dues/recurring-item';
-import {
-  defaultAssetPlan,
-  defaultAssetPlans,
-  withAssetValue,
-} from '../../../src/features/goal/asset-plan';
+import { createGoal } from '../../../src/features/goal/goal';
+import { defaultAssetPlan, withAssetValue } from '../../../src/features/goal/asset-plan';
 import type { ExchangeRate } from '../../../src/features/rates/exchange-rate';
 import { withDisplayCurrency } from '../../../src/features/settings/settings';
 import {
@@ -74,8 +71,18 @@ function sample(): AppData {
       },
       { kind: 'fixed', amount: money(100000, 'EUR') },
     ),
-    assets: { ...defaultAssetPlans, car: withAssetValue(defaultAssetPlan, money(2000000, 'EUR')) },
+    goals: [
+      createGoal(
+        { id: 'car', type: 'car' },
+        withAssetValue(defaultAssetPlan, money(2000000, 'EUR')),
+      ),
+    ],
   };
+}
+
+function carValue(data: AppData) {
+  const [car] = data.goals;
+  return car.type === 'trip' ? undefined : car.plan.value;
 }
 
 describe('crossRate', () => {
@@ -104,7 +111,7 @@ describe('switchForeignCurrency', () => {
     expect(data.recurringItems[0].amount).toEqual(money(3600, 'USD'));
     expect(data.trip.monthlyCosts[0].versions[0].amount).toEqual(money(60000, 'USD'));
     expect(data.trip.reserve).toEqual({ kind: 'fixed', amount: money(120000, 'USD') });
-    expect(data.assets.car.value).toEqual(money(2400000, 'USD'));
+    expect(carValue(data)).toEqual(money(2400000, 'USD'));
     expect(countForeignValues(data)).toBe(5);
   });
 
@@ -123,7 +130,7 @@ describe('switchForeignCurrency', () => {
     const data = switchForeignCurrency(sample(), 'GBP', { kind: 'keep' });
 
     expect(data.transactions[0].amount).toEqual(money(10000, 'GBP'));
-    expect(data.assets.car.value).toEqual(money(2000000, 'GBP'));
+    expect(carValue(data)).toEqual(money(2000000, 'GBP'));
   });
 
   it('keeps everything else as it was, and the result loads back', () => {

@@ -32,7 +32,7 @@ describe('backup', () => {
     const data = importBackup(file);
 
     expect(data.version).toBe(APP_DATA_VERSION);
-    expect(data.goal).toEqual({ type: 'trip' });
+    expect(data.goals.map((goal) => goal.type)).toEqual(['trip']);
     expect(data.trip.months).toBe(8);
     expect(data.transactions).toHaveLength(1);
   });

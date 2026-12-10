@@ -44,6 +44,7 @@ export type { Totals } from './features/rates/totals';
 
 export {
   createTransaction,
+  movesGoalFund,
   removeTransaction,
   upsertTransaction,
 } from './features/ledger/transaction';
@@ -76,7 +77,9 @@ export {
   categoryTotals,
   summarizeMonth,
   transactionsOfMonth,
-  tripFund,
+  claimUnassignedSavings,
+  goalFund,
+  moveGoalFund,
 } from './features/ledger/month-summary';
 export type { CategoryTotal, MonthSummary } from './features/ledger/month-summary';
 
@@ -128,13 +131,29 @@ export { simulateTrip } from './features/trip/trip-simulation';
 export type { TripSimulation } from './features/trip/trip-simulation';
 
 export {
+  addGoal,
   ASSET_GOAL_TYPES,
-  defaultGoal,
+  availableGoalTypes,
+  createGoal,
+  findGoal,
   GOAL_TYPES,
+  isAssetGoal,
   isGoalType,
-  withGoalType,
+  mainGoalOf,
+  MAX_GOAL_NAME_LENGTH,
+  removeGoal,
+  renameGoal,
+  SINGLE_GOAL_TYPES,
+  updateGoalPlan,
 } from './features/goal/goal';
-export type { AssetGoalType, Goal, GoalType } from './features/goal/goal';
+export type {
+  AssetGoalItem,
+  AssetGoalType,
+  Goal,
+  GoalType,
+  NewGoal,
+  TripGoalItem,
+} from './features/goal/goal';
 export {
   assetGoal,
   assetPlanFilled,

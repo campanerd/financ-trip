@@ -14,15 +14,19 @@ export type SavingHistory = {
 
 // Média dos meses: vai do mês do primeiro "guardar" até o mês passado. O mês atual fica de fora
 // porque está pela metade, a não ser que seja o único. O dinheiro que a pessoa já tinha guardado
-// (externo) não entra: não é hábito mensal. Sem nada guardado ainda, não há média.
+// (externo) não entra: não é hábito mensal. Resgates contam como guardar menos. Com `goalId`, só
+// a caixinha dessa meta. Sem nada guardado ainda, não há média.
 export function savingHistory(
   list: readonly Transaction[],
   currentMonth: YearMonth,
+  goalId?: string,
 ): SavingHistory | undefined {
-  const savings = list
-    .filter((item) => item.kind === 'saving' && !item.external)
+  const moves = list
+    .filter((item) => goalId === undefined || item.goalId === goalId)
+    .filter((item) => (item.kind === 'saving' && !item.external) || item.kind === 'withdrawal')
     .map((item) => ({ item, month: yearMonthOf(item.date) }))
     .filter(({ month }) => month <= currentMonth);
+  const savings = moves.filter(({ item }) => item.kind === 'saving');
   if (savings.length === 0) {
     return undefined;
   }
@@ -33,9 +37,12 @@ export function savingHistory(
   );
   const onlyThisMonth = first === currentMonth;
   const months = onlyThisMonth ? 1 : monthsBetween(first, currentMonth);
-  const saved = savings
+  const saved = moves
     .filter(({ month }) => onlyThisMonth || month < currentMonth)
-    .reduce((totals, { item }) => addToTotals(totals, item.amount), emptyTotals);
+    .reduce(
+      (totals, { item }) => addToTotals(totals, item.amount, item.kind === 'withdrawal' ? -1 : 1),
+      emptyTotals,
+    );
   return { saved, months };
 }
 

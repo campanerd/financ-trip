@@ -50,7 +50,7 @@ describe('AppDataRepository', () => {
       const data = new AppDataRepository(store, clock).load();
 
       expect(data.version).toBe(APP_DATA_VERSION);
-      expect(data.goal).toEqual({ type: 'trip' });
+      expect(data.goals.map((goal) => goal.type)).toEqual(['trip']);
       expect(data.trip.months).toBe(8);
       expect(store.getItem('metatrip:data:v1')).toBe(oldText);
       expect(JSON.parse(store.getItem('metatrip:data')!).version).toBe(APP_DATA_VERSION);

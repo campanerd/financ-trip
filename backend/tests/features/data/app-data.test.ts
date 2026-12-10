@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   APP_DATA_VERSION,
   emptyAppData,
+  MIGRATED_GOAL_ID,
   outdatedVersion,
   parseAppData,
 } from '../../../src/features/data/app-data';
@@ -9,21 +10,19 @@ import { DomainError } from '../../../src/shared/domain-error';
 import { dataFromVersion1 } from '../../fixtures/data-from-version-1';
 
 describe('parseAppData', () => {
-  it('starts without a goal type and with an empty plan for each asset type', () => {
+  it('starts without goals', () => {
     const data = emptyAppData();
 
     expect(data.version).toBe(APP_DATA_VERSION);
-    expect(data.goal).toEqual({});
-    expect(data.assets.car.value).toBeUndefined();
-    expect(data.assets.property.value).toBeUndefined();
-    expect(data.assets.other.value).toBeUndefined();
+    expect(data.goals).toEqual([]);
+    expect(data.mainGoalId).toBeUndefined();
   });
 
   it('turns data from the first version into a trip goal without losing anything', () => {
     const data = parseAppData(dataFromVersion1);
 
     expect(data.version).toBe(APP_DATA_VERSION);
-    expect(data.goal).toEqual({ type: 'trip' });
+    expect(data.goals).toEqual([{ id: MIGRATED_GOAL_ID, type: 'trip' }]);
     expect(data.settings).toEqual({
       displayCurrency: 'EUR',
       foreignCurrency: 'EUR',
@@ -34,29 +33,38 @@ describe('parseAppData', () => {
     expect(data.trip.monthlyCosts[0].name).toBe('Aluguel');
     expect(data.trip.oneOffCosts[0].amount.cents).toBe(80000);
     expect(data.trip.reserve).toEqual({ kind: 'percent', percent: 10 });
-    expect(data.assets).toEqual(emptyAppData().assets);
   });
 
-  it('reads a stored goal and a plan for each asset type', () => {
+  it('turns the single goal of older data into the first goal, with the plan of its type', () => {
     const data = parseAppData({
+      version: 9,
       goal: { type: 'car' },
       assets: {
         car: {
           value: { cents: 8000000, currency: 'BRL' },
           payment: { kind: 'down', percent: 30 },
+          deadline: '2027-12',
         },
         property: { value: { cents: 50000000, currency: 'BRL' } },
       },
     });
 
-    expect(data.goal.type).toBe('car');
-    expect(data.assets.car.value).toEqual({ cents: 8000000, currency: 'BRL' });
-    expect(data.assets.car.payment).toEqual({ kind: 'down', percent: 30 });
-    expect(data.assets.property.value).toEqual({ cents: 50000000, currency: 'BRL' });
-    expect(data.assets.other.value).toBeUndefined();
+    expect(data.goals).toHaveLength(1);
+    const [goal] = data.goals;
+    expect(goal).toMatchObject({ id: MIGRATED_GOAL_ID, type: 'car' });
+    if (goal.type === 'trip') throw new Error('expected a car');
+    expect(goal.plan.value).toEqual({ cents: 8000000, currency: 'BRL' });
+    expect(goal.plan.payment).toEqual({ kind: 'down', percent: 30 });
+    expect(goal.plan.deadline).toBe('2027-12');
   });
 
-  it('copies the plan that car, property and other used to share into each of them', () => {
+  it('gives a name to the old "other" goal, since a free goal needs one', () => {
+    const data = parseAppData({ version: 9, goal: { type: 'other' } });
+
+    expect(data.goals[0]).toMatchObject({ type: 'other', name: 'Minha meta' });
+  });
+
+  it('uses the plan that car, property and other used to share', () => {
     const data = parseAppData({
       version: 5,
       goal: { type: 'property' },
@@ -67,11 +75,62 @@ describe('parseAppData', () => {
       },
     });
 
-    for (const plan of [data.assets.car, data.assets.property, data.assets.other]) {
-      expect(plan.value).toEqual({ cents: 8000000, currency: 'BRL' });
-      expect(plan.reserve).toEqual({ kind: 'percent', percent: 10 });
-      expect(plan.confirmed).toBe(true);
-    }
+    const [goal] = data.goals;
+    if (goal.type === 'trip') throw new Error('expected a property');
+    expect(goal.plan.value).toEqual({ cents: 8000000, currency: 'BRL' });
+    expect(goal.plan.reserve).toEqual({ kind: 'percent', percent: 10 });
+    expect(goal.plan.confirmed).toBe(true);
+  });
+
+  it('keeps a trip for data saved before the goal type could be left unchosen', () => {
+    expect(parseAppData({ version: 6 }).goals).toEqual([{ id: MIGRATED_GOAL_ID, type: 'trip' }]);
+    expect(parseAppData({ version: 9, goal: {} }).goals).toEqual([]);
+  });
+
+  it('puts everything saved before the goals list into the old goal', () => {
+    const saving = {
+      id: 's1',
+      kind: 'saving',
+      amount: { cents: 50000, currency: 'BRL' },
+      date: '2026-11-10',
+    };
+
+    const data = parseAppData({ version: 9, goal: { type: 'trip' }, transactions: [saving] });
+    expect(data.transactions[0].goalId).toBe(MIGRATED_GOAL_ID);
+
+    // Sem meta, o dinheiro espera a primeira meta que a pessoa criar
+    const noGoal = parseAppData({ version: 9, goal: {}, transactions: [saving] });
+    expect(noGoal.transactions[0].goalId).toBeUndefined();
+  });
+
+  it('reads the goals list and the main goal', () => {
+    const data = parseAppData({
+      goals: [
+        { id: 'a', type: 'trip' },
+        { id: 'b', type: 'other', name: 'Fim de ano', plan: { deadline: '2026-12' } },
+      ],
+      mainGoalId: 'b',
+    });
+
+    expect(data.goals.map((goal) => goal.id)).toEqual(['a', 'b']);
+    expect(data.mainGoalId).toBe('b');
+  });
+
+  it('drops a main goal that is not in the list', () => {
+    expect(parseAppData({ goals: [], mainGoalId: 'gone' }).mainGoalId).toBeUndefined();
+  });
+
+  it('rejects an unknown goal type or two trips instead of silently changing them', () => {
+    expect(() => parseAppData({ version: 9, goal: { type: 'boat' } })).toThrow(DomainError);
+    expect(() => parseAppData({ goals: [{ id: 'a', type: 'boat' }] })).toThrow(DomainError);
+    expect(() =>
+      parseAppData({
+        goals: [
+          { id: 'a', type: 'trip' },
+          { id: 'b', type: 'trip' },
+        ],
+      }),
+    ).toThrow(DomainError);
   });
 
   it('reads installment purchases, and data from before them has none', () => {
@@ -92,42 +151,6 @@ describe('parseAppData', () => {
   it('rejects a broken installment purchase instead of silently dropping it', () => {
     expect(() => parseAppData({ installmentPurchases: [{ id: 'x' }] })).toThrow(DomainError);
     expect(() => parseAppData({ installmentPurchases: 'x' })).toThrow(DomainError);
-  });
-
-  it('keeps every plan of data saved before the asset deadline, with no deadline', () => {
-    const data = parseAppData({
-      version: 7,
-      goal: { type: 'car' },
-      assets: { car: { value: { cents: 5000000, currency: 'BRL' } } },
-    });
-
-    expect(data.assets.car.value).toEqual({ cents: 5000000, currency: 'BRL' });
-    expect(data.assets.car.deadline).toBeUndefined();
-    expect(data.version).toBe(APP_DATA_VERSION);
-  });
-
-  it('reads the deadline of each asset plan apart from the others', () => {
-    const data = parseAppData({
-      goal: { type: 'car' },
-      assets: { car: { deadline: '2027-12' }, property: { deadline: '2030-06' } },
-    });
-
-    expect(data.assets.car.deadline).toBe('2027-12');
-    expect(data.assets.property.deadline).toBe('2030-06');
-    expect(data.assets.other.deadline).toBeUndefined();
-  });
-
-  it('keeps a trip for data saved before the goal type could be left unchosen', () => {
-    expect(parseAppData({ version: 6 }).goal).toEqual({ type: 'trip' });
-    expect(parseAppData({ version: 6, goal: { type: 'car' } }).goal).toEqual({ type: 'car' });
-  });
-
-  it('keeps the goal without a type once the type can be left unchosen', () => {
-    expect(parseAppData({ version: APP_DATA_VERSION, goal: {} }).goal).toEqual({});
-  });
-
-  it('rejects an unknown goal type instead of silently changing it', () => {
-    expect(() => parseAppData({ goal: { type: 'boat' } })).toThrow(DomainError);
   });
 
   it('reads stored data', () => {
