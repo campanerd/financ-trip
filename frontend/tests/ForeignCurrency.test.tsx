@@ -16,7 +16,15 @@ import { MoneyField } from '../src/components/MoneyField';
 import { RateCard } from '../src/components/RateCard';
 import { journeyOf } from '../src/goalLabels';
 import { rateService } from '../src/state/services';
-import { appData, formatDisplay, rateState, updateData } from '../src/state/store';
+import {
+  appData,
+  extraRateState,
+  formatDisplay,
+  inputCurrency,
+  rateState,
+  totalsToDisplay,
+  updateData,
+} from '../src/state/store';
 
 const rate = (currency: ForeignCurrency, toBrl: number): ExchangeRate => ({
   currency,
@@ -36,22 +44,84 @@ describe('foreign currency on the screens', () => {
 
   afterEach(cleanup);
 
-  it('offers reais and euros by default', () => {
+  const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Moeda de exibição/ }));
+  const optionNames = () =>
+    screen.getAllByRole('menuitemradio').map((option) => option.getAttribute('aria-label'));
+
+  it('lists every currency, with reais and the destination first', () => {
     render(<CurrencyToggle />);
 
-    expect(screen.getByRole('radio', { name: 'Reais' }).textContent).toBe('R$');
-    expect(screen.getByRole('radio', { name: 'Euros' }).textContent).toBe('€');
+    expect(screen.getByRole('button', { name: 'Moeda de exibição: Reais' }).textContent).toBe('R$');
+    openMenu();
+
+    expect(optionNames()).toEqual([
+      'Reais',
+      'Euros, do destino',
+      'Dólares',
+      'Libras',
+      'Dólares canadenses',
+      'Dólares australianos',
+      'Francos suíços',
+    ]);
+    expect(screen.getByRole('menuitemradio', { name: 'Reais' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
   });
 
-  it('swaps the euro for the currency of the destination', () => {
+  it('puts the currency of the destination right after the real', () => {
     useDollar();
     render(<CurrencyToggle />);
+    openMenu();
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Dólares' }));
+    expect(optionNames().slice(0, 3)).toEqual(['Reais', 'Dólares, do destino', 'Euros']);
+  });
 
-    expect(screen.getByRole('radio', { name: 'Dólares' }).textContent).toBe('US$');
-    expect(screen.queryByRole('radio', { name: 'Euros' })).toBeNull();
-    expect(appData.value.settings.displayCurrency).toBe('USD');
+  it('shows the app in a currency that is not the destination one, and closes the list', () => {
+    render(<CurrencyToggle />);
+    openMenu();
+
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Libras' }));
+
+    expect(appData.value.settings.displayCurrency).toBe('GBP');
+    expect(appData.value.settings.foreignCurrency).toBe('EUR');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Moeda de exibição: Libras' }).textContent).toBe('£');
+  });
+
+  it('closes the list with Esc without changing the currency', () => {
+    render(<CurrencyToggle />);
+    openMenu();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(appData.value.settings.displayCurrency).toBe('BRL');
+  });
+
+  it('converts euros and reais into dollars through the real, with both rates', () => {
+    updateData((data) => ({ ...data, settings: { ...data.settings, displayCurrency: 'USD' } }));
+    rateState.value = { loading: false, result: { rate: rate('EUR', 6), stale: false } };
+    extraRateState.value = { loading: false, result: { rate: rate('USD', 5), stale: false } };
+
+    // 10 euros = R$ 60 = 12 dólares; R$ 50 = 10 dólares
+    expect(formatDisplay(money(1000, 'EUR'))).toMatch(/12,00/);
+    expect(totalsToDisplay({ EUR: 1000, BRL: 5000 })).toEqual(money(2200, 'USD'));
+  });
+
+  it('shows nothing in a third currency until its rate arrives', () => {
+    updateData((data) => ({ ...data, settings: { ...data.settings, displayCurrency: 'USD' } }));
+    rateState.value = { loading: false, result: { rate: rate('EUR', 6), stale: false } };
+    extraRateState.value = { loading: false };
+
+    expect(formatDisplay(money(1000, 'EUR'))).toBe('—');
+  });
+
+  it('starts new values in reais while showing a third currency', () => {
+    expect(inputCurrency.value).toBe('BRL');
+    updateData((data) => ({ ...data, settings: { ...data.settings, displayCurrency: 'EUR' } }));
+    expect(inputCurrency.value).toBe('EUR');
+    updateData((data) => ({ ...data, settings: { ...data.settings, displayCurrency: 'USD' } }));
+    expect(inputCurrency.value).toBe('BRL');
   });
 
   it('lets values be typed in reais or in the currency of the destination', () => {

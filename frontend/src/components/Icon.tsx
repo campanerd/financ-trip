@@ -15,6 +15,7 @@ export type IconName =
   | 'car'
   | 'home'
   | 'flag'
+  | 'chevron-down'
   | 'chevron-left'
   | 'chevron-right';
 
@@ -76,6 +77,7 @@ const shapes: Record<IconName, JSX.Element> = {
     </>
   ),
   flag: <path d="M6 21V4M6 5h11.5l-2.8 3.7 2.8 3.8H6" />,
+  'chevron-down': <path d="m6 9.5 6 6 6-6" />,
   'chevron-left': <path d="m14.5 6-6 6 6 6" />,
   'chevron-right': <path d="m9.5 6 6 6-6 6" />,
 };
