@@ -10,7 +10,14 @@ import { SummaryPage } from './pages/SummaryPage';
 import { GoalPage } from './pages/GoalPage';
 import { route, type Route } from './router';
 import { type GoalLabels, goalLabels, journeyOf } from './goalLabels';
-import { appData, foreignCurrency, goalType, refreshRate } from './state/store';
+import {
+  appData,
+  extraCurrency,
+  foreignCurrency,
+  goalType,
+  refreshExtraRate,
+  refreshRate,
+} from './state/store';
 
 // Título e subtítulo seguem o tipo da meta (viagem, carro, imóvel, outra)
 const pages: Record<
@@ -54,11 +61,18 @@ export function App() {
     void refreshRate();
   }, [currency]);
 
+  // ...e a da moeda de exibição, quando ela é uma terceira moeda (ex.: viagem em euro, app em dólar)
+  const extra = extraCurrency.value;
+  useEffect(() => {
+    void refreshExtraRate();
+  }, [extra]);
+
   // ...e sempre que o app volta para a tela
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         void refreshRate();
+        void refreshExtraRate();
       }
     };
     document.addEventListener('visibilitychange', onVisible);

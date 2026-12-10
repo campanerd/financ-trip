@@ -11,7 +11,7 @@ import { messageOf, newId } from '../id';
 import {
   deleteAssetExtraCost,
   deleteOneOffCost,
-  displayCurrency,
+  inputCurrency,
   saveAssetExtraCost,
   saveOneOffCost,
 } from '../state/store';
@@ -49,9 +49,7 @@ export function OneOffSheet({ cost, plan = 'trip', onClose }: Props) {
   const text = copy[plan];
   const [name, setName] = useState(cost?.name ?? '');
   const [amount, setAmount] = useState(cost ? amountToInput(cost.amount.cents) : '');
-  const [currency, setCurrency] = useState<Currency>(
-    cost?.amount.currency ?? displayCurrency.value,
-  );
+  const [currency, setCurrency] = useState<Currency>(cost?.amount.currency ?? inputCurrency.value);
   const [error, setError] = useState<string>();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
