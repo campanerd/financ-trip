@@ -105,6 +105,15 @@ describe('simulateTrip', () => {
     expect(inReais?.coveredMonths).toBe(6);
   });
 
+  it('works in a third currency with the rates of both', () => {
+    // 4.300 euros a R$ 6 = R$ 25.800 = 5.160 dólares a R$ 5
+    const rates = { EUR: rate, USD: { ...rate, currency: 'USD' as const, toBrl: 5 } };
+    const simulation = simulateTrip(plan, money(516000, 'USD'), rates);
+
+    expect(simulation?.coveredMonths).toBe(6);
+    expect(simulation?.missing).toEqual(money(0, 'USD'));
+  });
+
   it('cannot tell without a rate when currencies are mixed', () => {
     expect(simulateTrip(plan, money(100000, 'BRL'), undefined)).toBeUndefined();
   });
