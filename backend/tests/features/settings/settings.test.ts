@@ -28,8 +28,15 @@ describe('settings', () => {
     });
   });
 
-  it('only shows values in reais or in the foreign currency', () => {
-    expect(() => withDisplayCurrency(defaultSettings, 'USD')).toThrow(DomainError);
+  it('shows values in any foreign currency, not only the destination one', () => {
+    expect(withDisplayCurrency(defaultSettings, 'USD')).toMatchObject({
+      displayCurrency: 'USD',
+      foreignCurrency: 'EUR',
+    });
+  });
+
+  it('rejects an unknown display currency', () => {
+    expect(() => withDisplayCurrency(defaultSettings, 'XYZ' as 'USD')).toThrow(DomainError);
   });
 
   it('moves the display to the new foreign currency when it was showing the old one', () => {
@@ -41,6 +48,15 @@ describe('settings', () => {
     });
     expect(withForeignCurrency(defaultSettings, 'USD')).toMatchObject({
       displayCurrency: 'BRL',
+      foreignCurrency: 'USD',
+    });
+  });
+
+  it('keeps showing another currency when the destination one changes', () => {
+    const inPounds = withDisplayCurrency(defaultSettings, 'GBP');
+
+    expect(withForeignCurrency(inPounds, 'USD')).toMatchObject({
+      displayCurrency: 'GBP',
       foreignCurrency: 'USD',
     });
   });
@@ -70,9 +86,9 @@ describe('parseSettings', () => {
     expect(
       parseSettings({ displayCurrency: 'XYZ', foreignCurrency: 'XYZ', feePercent: 2 }),
     ).toEqual({ ...defaultSettings, feePercent: 2 });
-    // Mostrar numa moeda que não é a de fora não faz sentido: volta para reais
+    // A exibição pode ser em outra moeda de fora, que não a do destino
     expect(parseSettings({ displayCurrency: 'GBP', foreignCurrency: 'USD' })).toMatchObject({
-      displayCurrency: 'BRL',
+      displayCurrency: 'GBP',
       foreignCurrency: 'USD',
     });
     expect(parseSettings(undefined)).toEqual(defaultSettings);
