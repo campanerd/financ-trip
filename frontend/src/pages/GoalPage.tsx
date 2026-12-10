@@ -14,6 +14,7 @@ import {
 import { useState } from 'preact/hooks';
 import { AssetPlanCard } from '../components/AssetPlanCard';
 import { GoalProjection } from '../components/GoalProjection';
+import { TripSimulationCard } from '../components/TripSimulationCard';
 import { GoalTypeChoice } from '../components/GoalTypeChoice';
 import { Icon } from '../components/Icon';
 import { OneOffSheet } from '../components/OneOffSheet';
@@ -49,6 +50,7 @@ export function GoalPage() {
     <>
       <GoalHero />
       <GoalProjection />
+      {type === 'trip' && <TripSimulationCard />}
       <GoalSections type={type} />
     </>
   );

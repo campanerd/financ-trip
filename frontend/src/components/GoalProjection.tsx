@@ -94,17 +94,28 @@ export function GoalProjection() {
             setTyped(input.value);
           }}
         />
-        <p class="field-hint">
-          {average
-            ? `Média dos seus meses: ${format(average)}. Digite outro valor para simular.`
-            : 'Você ainda não guardou nenhum mês, então não há média. Digite um valor para simular.'}
-        </p>
+        {!average && (
+          <p class="field-hint">
+            Você ainda não guardou nenhum mês, então não há média. Digite um valor para simular.
+          </p>
+        )}
+        {average && typed === '' && (
+          <p class="field-hint">É a média dos seus meses. Digite outro valor para simular.</p>
+        )}
+        {average && typed !== '' && (
+          <div class="field-hint-row">
+            <p class="field-hint">Média dos seus meses: {format(average)}.</p>
+            <button
+              type="button"
+              class="chip-button hint-button"
+              aria-label="Voltar para a média"
+              onClick={() => setTyped('')}
+            >
+              Voltar
+            </button>
+          </div>
+        )}
       </div>
-      {typed !== '' && average && (
-        <button type="button" class="button button-secondary" onClick={() => setTyped('')}>
-          Usar a média
-        </button>
-      )}
       {perMonth && projection && (
         <p class="card-note projection-result">{outcome(projection, perMonth, deadline)}</p>
       )}
