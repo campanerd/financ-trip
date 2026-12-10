@@ -9,18 +9,18 @@ import {
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GoalPage } from '../src/pages/GoalPage';
-import { rateState, today, updateData } from '../src/state/store';
+import { extraRateState, rateState, today, updateData } from '../src/state/store';
 
 const text = (value: string | null | undefined) => (value ?? '').replace(/ /g, ' ');
 
 // 4 meses a 500 € e 1.000 € de passagem: meta de 3.000 €, tudo em euros e sem cotação
-function setUp(options: { savedCents: number; type?: 'trip' | 'car' }) {
+function setUp(options: { savedCents: number; type?: 'trip' | 'car'; display?: 'EUR' | 'USD' }) {
   updateData(() => {
     const data = emptyAppData();
     return {
       ...data,
       goal: withGoalType(data.goal, options.type ?? 'trip'),
-      settings: withDisplayCurrency(data.settings, 'EUR'),
+      settings: withDisplayCurrency(data.settings, options.display ?? 'EUR'),
       trip: {
         ...data.trip,
         months: 4,
@@ -89,6 +89,23 @@ describe('trip simulation card', () => {
     setUp({ savedCents: 300000 });
 
     expect(result()).toContain('Dá exatamente a meta inteira.');
+  });
+
+  it('works when the app is shown in a currency that is not the destination one', () => {
+    const rate = { fetchedAt: new Date().toISOString(), source: 'test' };
+    rateState.value = {
+      loading: false,
+      result: { rate: { ...rate, currency: 'EUR', toBrl: 6 }, stale: false },
+    };
+    extraRateState.value = {
+      loading: false,
+      result: { rate: { ...rate, currency: 'USD', toBrl: 5 }, stale: false },
+    };
+    setUp({ savedCents: 230000, display: 'USD' });
+
+    // Faltam 700 euros = R$ 4.200 = 840 dólares
+    expect(result()).toContain('Cobre 2 de 4 meses da estadia, e parte do 3º.');
+    expect(result()).toContain('Faltam US$ 840,00 para a meta inteira.');
   });
 
   it('only shows up for a trip goal', () => {

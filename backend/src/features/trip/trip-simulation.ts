@@ -1,5 +1,5 @@
 import { type Currency, type Money, money } from '../../shared/money';
-import type { ExchangeRate } from '../rates/exchange-rate';
+import type { RateSource } from '../rates/exchange-rate';
 import { combineTotals, type Totals, totalsIn } from '../rates/totals';
 import { monthTotals, tripGoal } from './trip-goal';
 import type { TripPlan } from './trip-plan';
@@ -25,7 +25,7 @@ export type TripSimulation = {
 export function simulateTrip(
   plan: TripPlan,
   available: Money,
-  rate: ExchangeRate | undefined,
+  rate: RateSource | undefined,
   feePercent = 0,
 ): TripSimulation | undefined {
   const target: Currency = available.currency;

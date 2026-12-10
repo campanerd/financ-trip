@@ -9,7 +9,7 @@ import {
   type TripSimulation,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
-import { appData, currentRate, displayCurrency, tripOverview } from '../state/store';
+import { appData, currentRates, displayCurrency, tripOverview } from '../state/store';
 
 // Simulação: "e se eu tivesse X?". Mostra quantos meses da estadia o valor paga e quanto falta ou
 // sobra para a meta inteira. Começa no que já foi guardado; o valor digitado fica só na tela.
@@ -86,7 +86,12 @@ export function TripSimulationCard() {
   const saved = status.saved;
   const amount = typed === '' ? saved : typedAmount(typed);
   const simulation = amount
-    ? simulateTrip(appData.value.trip, amount, currentRate.value, appData.value.settings.feePercent)
+    ? simulateTrip(
+        appData.value.trip,
+        amount,
+        currentRates.value,
+        appData.value.settings.feePercent,
+      )
     : undefined;
 
   return (
