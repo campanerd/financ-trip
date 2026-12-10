@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="666" viewBox="0 34 960 666" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title>MetaTrip: camadas e dependências</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3b4a66"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8a94a8"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f1f40" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <!-- Fundo -->
+  <rect width="960" height="700" rx="20" fill="#ffffff"/>
+  <text x="40" y="70" font-size="14" fill="#5b6780">Tudo roda no navegador do aparelho. As setas apontam de quem usa para quem é usado.</text>
+
+  <!-- Frontend -->
+  <rect x="40" y="96" width="880" height="176" rx="16" fill="#eef3fd" stroke="#2457c5" stroke-width="1.5"/>
+  <text x="64" y="126" font-size="13" font-weight="700" letter-spacing="1.2" fill="#2457c5">FRONTEND · PREACT</text>
+
+  <g filter="url(#shadow)">
+    <rect x="72" y="146" width="248" height="100" rx="12" fill="#ffffff" stroke="#c9d6f2"/>
+    <rect x="356" y="146" width="248" height="100" rx="12" fill="#ffffff" stroke="#c9d6f2"/>
+    <rect x="640" y="146" width="248" height="100" rx="12" fill="#ffffff" stroke="#c9d6f2"/>
+  </g>
+  <text x="196" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#12264f">Telas</text>
+  <text x="196" y="210" text-anchor="middle" font-size="13" fill="#5b6780">pages · components</text>
+  <text x="196" y="230" text-anchor="middle" font-size="12" fill="#8a94a8">só mostram e chamam ações</text>
+
+  <text x="480" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#12264f">Estado</text>
+  <text x="480" y="210" text-anchor="middle" font-size="13" fill="#5b6780">state/store.ts</text>
+  <text x="480" y="230" text-anchor="middle" font-size="12" fill="#8a94a8">signals e ações</text>
+
+  <text x="764" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#12264f">Composição</text>
+  <text x="764" y="210" text-anchor="middle" font-size="13" fill="#5b6780">state/services.ts</text>
+  <text x="764" y="230" text-anchor="middle" font-size="12" fill="#8a94a8">liga o backend ao navegador</text>
+
+  <line x1="322" y1="196" x2="352" y2="196" stroke="#3b4a66" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="606" y1="196" x2="636" y2="196" stroke="#3b4a66" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Backend -->
+  <rect x="40" y="320" width="880" height="176" rx="16" fill="#fff4ee" stroke="#f0703a" stroke-width="1.5"/>
+  <text x="64" y="350" font-size="13" font-weight="700" letter-spacing="1.2" fill="#d4551c">BACKEND · TYPESCRIPT PURO, SEM DOM</text>
+
+  <g filter="url(#shadow)">
+    <rect x="72" y="370" width="248" height="100" rx="12" fill="#ffffff" stroke="#f6c9b3"/>
+    <rect x="356" y="370" width="248" height="100" rx="12" fill="#ffffff" stroke="#f6c9b3"/>
+    <rect x="640" y="370" width="248" height="100" rx="12" fill="#ffffff" stroke="#f6c9b3"/>
+  </g>
+  <text x="196" y="410" text-anchor="middle" font-size="17" font-weight="700" fill="#12264f">shared</text>
+  <text x="196" y="434" text-anchor="middle" font-size="13" fill="#5b6780">Money · datas ISO · erros</text>
+  <text x="196" y="454" text-anchor="middle" font-size="12" fill="#8a94a8">base de tudo</text>
+
+  <text x="480" y="410" text-anchor="middle" font-size="17" font-weight="700" fill="#12264f">features</text>
+  <text x="480" y="434" text-anchor="middle" font-size="13" fill="#5b6780">mês · metas · projeção · cotação</text>
+  <text x="480" y="454" text-anchor="middle" font-size="12" fill="#8a94a8">regras e cálculos, sem I/O</text>
+
+  <text x="764" y="410" text-anchor="middle" font-size="17" font-weight="700" fill="#12264f">infrastructure</text>
+  <text x="764" y="434" text-anchor="middle" font-size="13" fill="#5b6780">provedores · repositório</text>
+  <text x="764" y="454" text-anchor="middle" font-size="12" fill="#8a94a8">implementa as interfaces</text>
+
+  <line x1="354" y1="420" x2="324" y2="420" stroke="#3b4a66" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="638" y1="420" x2="608" y2="420" stroke="#3b4a66" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Frontend usa o backend -->
+  <line x1="480" y1="248" x2="480" y2="366" stroke="#3b4a66" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="490" y="290" width="120" height="24" rx="12" fill="#ffffff" stroke="#d7dce6"/>
+  <text x="550" y="307" text-anchor="middle" font-size="12" fill="#3b4a66">chama as regras</text>
+
+  <line x1="764" y1="248" x2="764" y2="366" stroke="#3b4a66" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="774" y="290" width="132" height="24" rx="12" fill="#ffffff" stroke="#d7dce6"/>
+  <text x="840" y="307" text-anchor="middle" font-size="12" fill="#3b4a66">monta as peças</text>
+
+  <!-- Navegador e serviços externos -->
+  <rect x="40" y="544" width="880" height="128" rx="16" fill="#f5f6f8" stroke="#9aa3b2" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="64" y="574" font-size="13" font-weight="700" letter-spacing="1.2" fill="#5b6780">NAVEGADOR E SERVIÇOS EXTERNOS</text>
+
+  <rect x="72" y="592" width="248" height="56" rx="12" fill="#ffffff" stroke="#d7dce6"/>
+  <text x="196" y="616" text-anchor="middle" font-size="15" font-weight="700" fill="#12264f">WebLLM · WebGPU</text>
+  <text x="196" y="636" text-anchor="middle" font-size="12" fill="#8a94a8">lançar por frase (beta)</text>
+
+  <rect x="356" y="592" width="248" height="56" rx="12" fill="#ffffff" stroke="#d7dce6"/>
+  <text x="480" y="616" text-anchor="middle" font-size="15" font-weight="700" fill="#12264f">localStorage</text>
+  <text x="480" y="636" text-anchor="middle" font-size="12" fill="#8a94a8">dados e cache da cotação</text>
+
+  <rect x="640" y="592" width="248" height="56" rx="12" fill="#ffffff" stroke="#d7dce6"/>
+  <text x="764" y="616" text-anchor="middle" font-size="15" font-weight="700" fill="#12264f">fetch → APIs de cotação</text>
+  <text x="764" y="636" text-anchor="middle" font-size="12" fill="#8a94a8">AwesomeAPI · Frankfurter</text>
+
+  <!-- infrastructure usa o navegador por interfaces injetadas -->
+  <path d="M764 472 L764 588" stroke="#8a94a8" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#arrow-muted)"/>
+  <path d="M700 472 L700 520 L480 520 L480 588" stroke="#8a94a8" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#arrow-muted)"/>
+  <rect x="774" y="508" width="132" height="24" rx="12" fill="#ffffff" stroke="#d7dce6"/>
+  <text x="840" y="525" text-anchor="middle" font-size="12" fill="#5b6780">por interfaces</text>
+
+  <!-- Telas usam a IA (por fora, pela borda esquerda) -->
+  <path d="M72 226 L56 226 L56 620 L68 620" stroke="#8a94a8" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#arrow-muted)"/>
+</svg>
