@@ -15,12 +15,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy to GitHub Pages
+  # Gera o site e envia o pacote para o Pages
+  build:
+    name: Build
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v7
@@ -33,5 +31,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: frontend/dist
+
+  # Publica em outro job: no mesmo job, o deploy procurava o pacote logo depois do envio e às vezes
+  # não achava (actions/deploy-pages#451). Entre dois jobs o pacote já aparece na busca.
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
