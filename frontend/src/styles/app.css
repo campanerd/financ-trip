@@ -1372,8 +1372,21 @@ textarea {
 }
 
 .goal-row .ring-label {
-  font-size: 12px;
+  font-size: 16px;
   letter-spacing: -0.03em;
+}
+
+/* Tela de Metas: nome e valor acompanham o anel maior */
+.goal-row-lg {
+  gap: 14px;
+}
+
+.goal-row-lg .row-title {
+  font-size: 18px;
+}
+
+.goal-row-lg .row-sub {
+  font-size: 14px;
 }
 
 .goal-star {
@@ -1621,6 +1634,7 @@ textarea {
   flex: 1;
   gap: 2px;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .summary-trip-name {
@@ -1639,11 +1653,12 @@ textarea {
 }
 
 .summary-trip-value {
-  font-size: 28px;
+  /* Uma linha só: a fonte encolhe com a largura do cartão em vez de quebrar o valor */
+  font-size: min(28px, 14cqw);
   font-weight: 750;
   letter-spacing: -0.03em;
   line-height: 1.15;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .summary-trip-sub {

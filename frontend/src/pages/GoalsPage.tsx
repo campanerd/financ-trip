@@ -71,12 +71,12 @@ function GoalList() {
             <button
               key={goal.id}
               type="button"
-              class="row goal-row"
+              class="row goal-row goal-row-lg"
               onClick={() => openGoal(goal.id)}
             >
               <ProgressRing
-                size={48}
-                stroke={5}
+                size={64}
+                stroke={6}
                 progress={hasGoal ? status.progress : 0}
                 label={percent !== undefined ? `${percent}%` : '—'}
               />
