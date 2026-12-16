@@ -13,7 +13,7 @@
     "@financ-trip/backend": "*",
     "@mlc-ai/web-llm": "^0.2.89",
     "@preact/signals": "^2.12.0",
-    "preact": "^11.2.0"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
