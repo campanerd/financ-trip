@@ -178,17 +178,16 @@ das informações.
 
 ## Stack
 
-| Área                                                                  | Tecnologia                                                                                      |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Linguagem                                                             | [TypeScript](https://www.typescriptlang.org/) 7, em modo estrito                                |
-| Interface                                                             | [Preact](https://preactjs.com/) 11 + [@preact/signals](https://preactjs.com/guide/v10/signals/) |
-| Build                                                                 | [Vite](https://vite.dev/) 8 + [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (Workbox)    |
-| Testes                                                                | [Vitest](https://vitest.dev/) 5, [Testing Library](https://testing-library.com/) e jsdom        |
-| IA no aparelho                                                        | [Banco Central](https://dadosabertos.bcb.gov.br/)                                               | CDI (série 4389) | Pública, sem chave |
-| [WebLLM](https://webllm.mlc.ai/) (opcional, experimental, via WebGPU) |
-| Formatação                                                            | [Prettier](https://prettier.io/)                                                                |
-| Monorepo                                                              | npm workspaces (`backend` e `frontend`)                                                         |
-| Hospedagem                                                            | GitHub Pages, publicado pelo GitHub Actions                                                     |
+| Área           | Tecnologia                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| Linguagem      | [TypeScript](https://www.typescriptlang.org/) 7, em modo estrito                                |
+| Interface      | [Preact](https://preactjs.com/) 11 + [@preact/signals](https://preactjs.com/guide/v10/signals/) |
+| Build          | [Vite](https://vite.dev/) 8 + [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (Workbox)    |
+| Testes         | [Vitest](https://vitest.dev/) 5, [Testing Library](https://testing-library.com/) e jsdom        |
+| IA no aparelho | [WebLLM](https://webllm.mlc.ai/) (opcional, experimental, via WebGPU)                           |
+| Formatação     | [Prettier](https://prettier.io/)                                                                |
+| Monorepo       | npm workspaces (`backend` e `frontend`)                                                         |
+| Hospedagem     | GitHub Pages, publicado pelo GitHub Actions                                                     |
 
 ## Arquitetura
 
@@ -283,6 +282,7 @@ AppData
 | ---------------------------------------------------------- | --------------------------------------- | ---------------------------------- |
 | [AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas) | Cotação principal (preço de venda)      | Pública, sem chave                 |
 | [Frankfurter](https://frankfurter.dev/)                    | Cotação reserva (Banco Central Europeu) | Pública, sem chave                 |
+| [Banco Central](https://dadosabertos.bcb.gov.br/)          | CDI (série 4389)                        | Pública, sem chave                 |
 | [WebLLM](https://webllm.mlc.ai/)                           | Modelo de linguagem no próprio aparelho | Opcional; baixado só quando ligado |
 
 Cada requisição tem limite de 8 segundos. A última cotação e o CDI ficam em cache e são usados quando as APIs estão fora do ar.
