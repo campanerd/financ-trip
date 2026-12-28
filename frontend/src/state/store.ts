@@ -1,9 +1,12 @@
 import {
+  adjustGoalBalance,
   type AppData,
   type AssetPlan,
   assetGoal,
   averageSaving,
   canConvert,
+  type CdiHistory,
+  changeGoalYield,
   combineTotals,
   confirmDue,
   confirmPlan,
@@ -27,13 +30,16 @@ import {
   createGoal,
   defaultTripPlan,
   findGoal,
+  type FundGrowth,
   type Goal,
-  goalFund,
+  goalBalance,
+  type GoalBalance,
   type GoalType,
+  type GoalYield,
   isAssetGoal,
   mainGoalOf,
   money,
-  moveGoalFund,
+  monthlyGrowth,
   movesGoalFund,
   type NewGoal,
   removeGoal,
@@ -58,6 +64,7 @@ import {
   type Totals,
   ratesFrom,
   totalsIn,
+  transferGoalFund,
   type TransactionInput,
   type TripCost,
   tripGoal,
@@ -73,7 +80,7 @@ import {
 import { computed, type Signal, signal } from '@preact/signals';
 import { newId } from '../id';
 import { openGoalId, route } from '../router';
-import { rateCache, rateService, repository } from './services';
+import { cdiCache, cdiService, rateCache, rateService, repository } from './services';
 
 // Estado do app em signals: quem lê `.value` numa tela é redesenhado quando o valor muda
 
@@ -288,34 +295,57 @@ function withdrawalsOf(fund: Totals, goalId: string, date: IsoDate) {
 // Exclui a meta. Com dinheiro na caixinha, `destination` diz para onde ele vai.
 export function deleteGoal(id: string, destination?: FundDestination): void {
   updateData((data) => {
-    let transactions = data.transactions;
+    let { goals, transactions } = data as {
+      goals: readonly Goal[];
+      transactions: typeof data.transactions;
+    };
     if (destination?.kind === 'goal') {
-      transactions = moveGoalFund(transactions, id, destination.goalId);
+      ({ goals, transactions } = transferGoalFund(
+        goals,
+        transactions,
+        id,
+        destination.goalId,
+        today(),
+        cdiHistory.value,
+      ));
     } else if (destination?.kind === 'balance') {
-      transactions = [
-        ...transactions,
-        ...withdrawalsOf(goalFund(transactions, id), id, destination.date),
-      ];
+      transactions = [...transactions, ...withdrawalsOf(fundOf(id), id, destination.date)];
     }
     const { mainGoalId, ...rest } = data;
     return {
       ...rest,
       ...(mainGoalId !== id && mainGoalId !== undefined ? { mainGoalId } : {}),
       transactions,
-      goals: removeGoal(data.goals, id),
+      goals: removeGoal(goals, id),
       // O plano da viagem é um só: excluída a viagem, ele volta a ficar vazio
       ...(findGoal(data.goals, id)?.type === 'trip' ? { trip: defaultTripPlan } : {}),
     };
   });
 }
 
+// O que há na caixinha de uma meta hoje, com o rendimento estimado
+function balanceOf(data: AppData, goalId: string | undefined, exceptId?: string): GoalBalance {
+  const goal = findGoal(data.goals, goalId);
+  if (!goal) {
+    return {
+      saved: emptyTotals,
+      withdrawn: emptyTotals,
+      earned: emptyTotals,
+      balance: emptyTotals,
+    };
+  }
+  return goalBalance(
+    goal,
+    data.transactions.filter((item) => item.id !== exceptId),
+    today(),
+    cdiHistory.value,
+  );
+}
+
 // Quanto há na caixinha de uma meta. `exceptId`: deixa um lançamento de fora (o que está sendo
 // editado), para conferir um resgate contra o que sobraria sem ele.
 export function fundOf(goalId: string, exceptId?: string): Totals {
-  return goalFund(
-    appData.value.transactions.filter((item) => item.id !== exceptId),
-    goalId,
-  );
+  return balanceOf(appData.value, goalId, exceptId).balance;
 }
 
 // O resgate cabe na caixinha? Sem cotação para converter a caixinha, não dá para conferir e passa.
@@ -374,6 +404,88 @@ export function confirmGoalPlan(): void {
     updateAsset(confirmPlan);
   }
 }
+
+// ---- Rendimento ----
+
+export type CdiState = {
+  readonly loading: boolean;
+  readonly history?: CdiHistory;
+  readonly error?: string;
+};
+
+// Começa com o último CDI guardado, para o rendimento aparecer mesmo sem internet
+export const cdiState = signal<CdiState>({ loading: false, history: cdiCache.load() });
+
+export const cdiHistory = computed(() => cdiState.value.history);
+
+// Desde quando o CDI é preciso: o primeiro dinheiro guardado numa meta que rende pelo CDI, ou o dia
+// em que o rendimento dela foi apurado. Sem nenhuma meta assim, não há por que buscar.
+export const cdiNeededSince = computed<IsoDate | undefined>(() => {
+  const { goals, transactions } = appData.value;
+  const starts = goals
+    .filter((goal) => goal.yield?.kind === 'cdi')
+    .map((goal) => {
+      const first = transactions
+        .filter((item) => item.goalId === goal.id)
+        .reduce((oldest, item) => (item.date < oldest ? item.date : oldest), today());
+      return goal.settled && goal.settled.date > first ? goal.settled.date : first;
+    });
+  return starts.length > 0 ? starts.reduce((a, b) => (a < b ? a : b)) : undefined;
+});
+
+export async function refreshCdi(): Promise<void> {
+  const since = cdiNeededSince.value;
+  if (!since || cdiState.value.loading) {
+    return;
+  }
+  const { history } = cdiState.value;
+  cdiState.value = { loading: true, history };
+  try {
+    cdiState.value = { loading: false, history: await cdiService.getSince(since) };
+  } catch (error) {
+    cdiState.value = {
+      loading: false,
+      history,
+      error: error instanceof Error ? error.message : 'Não foi possível buscar o CDI.',
+    };
+  }
+}
+
+function changeGoal(id: string, change: (goal: Goal, data: AppData) => Goal): void {
+  updateData((data) => ({
+    ...data,
+    goals: data.goals.map((goal) => (goal.id === id ? change(goal, data) : goal)),
+  }));
+}
+
+// Informa, muda ou tira a taxa da caixinha, valendo de hoje em diante ou desde o primeiro depósito
+export function saveGoalYield(
+  goalId: string,
+  next: GoalYield | undefined,
+  since: 'today' | 'start',
+): void {
+  changeGoal(goalId, (goal, data) =>
+    changeGoalYield(goal, next, since, data.transactions, today(), cdiHistory.value),
+  );
+}
+
+// O saldo de hoje passa a ser o do extrato do banco
+export function adjustFund(goalId: string, actual: Money): void {
+  changeGoal(goalId, (goal, data) =>
+    adjustGoalBalance(goal, data.transactions, today(), actual, cdiHistory.value),
+  );
+}
+
+// O que foi colocado, resgatado e rendido na meta em foco
+export const activeBalance = computed(() => balanceOf(appData.value, activeGoal.value?.id));
+
+// O saldo da meta em foco e quanto ele cresce por mês, para as contas do futuro
+export const activeGrowth = computed<FundGrowth | undefined>(() => {
+  const { status } = goalOverview.value;
+  return status
+    ? { saved: status.saved, monthly: monthlyGrowth(activeGoal.value?.yield, cdiHistory.value) }
+    : undefined;
+});
 
 // ---- Cotação ----
 
@@ -538,7 +650,7 @@ export function formatTotals(totals: Totals): string {
 // Sem meta, a caixinha fica vazia.
 function statusOf(total: Totals, goalId: string | undefined) {
   const data = appData.value;
-  const fund = goalId ? goalFund(data.transactions, goalId) : emptyTotals;
+  const fund = balanceOf(data, goalId).balance;
   return {
     fund,
     status: tripStatus(

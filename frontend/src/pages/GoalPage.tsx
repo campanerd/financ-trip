@@ -21,6 +21,7 @@ import { ProgressRing } from '../components/ProgressRing';
 import { TransactionSheet } from '../components/TransactionSheet';
 import { TripCostSheet } from '../components/TripCostSheet';
 import { TripPlanCard } from '../components/TripPlanCard';
+import { YieldCard } from '../components/YieldCard';
 import { formatPercent, formatShortMonth } from '../format';
 import { goalLabels, goalNameOf } from '../goalLabels';
 import { messageOf } from '../id';
@@ -57,6 +58,7 @@ export function GoalPage() {
     <>
       <GoalHero goal={goal} />
       <GoalPlanner />
+      <YieldCard goal={goal} />
       {goal.type === 'trip' ? <TripSections /> : <AssetSections type={goal.type} />}
       <GoalSettingsCard goal={goal} />
     </>

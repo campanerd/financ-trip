@@ -12,7 +12,14 @@ import {
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { formatShortMonth } from '../format';
-import { displayCurrency, goalDeadline, goalOverview, savingAverage, today } from '../state/store';
+import {
+  activeGrowth,
+  displayCurrency,
+  goalDeadline,
+  goalOverview,
+  savingAverage,
+  today,
+} from '../state/store';
 
 // Projeção: guardando um valor por mês (a média dos meses ou o que a pessoa digitar para simular),
 // em que mês a meta é batida. O valor digitado fica só na tela: ao reabrir, volta para a média.
@@ -71,7 +78,7 @@ export function GoalProjection() {
 
   const perMonth = typed === '' ? average : typedAmount(typed);
   const projection = perMonth
-    ? projectGoal(status.missing, perMonth, yearMonthOf(today()), deadline)
+    ? projectGoal(status.missing, perMonth, yearMonthOf(today()), deadline, activeGrowth.value)
     : undefined;
 
   return (
@@ -116,7 +123,10 @@ export function GoalProjection() {
         )}
       </div>
       {perMonth && projection && (
-        <p class="card-note projection-result">{outcome(projection, perMonth, deadline)}</p>
+        <p class="card-note projection-result">
+          {outcome(projection, perMonth, deadline)}
+          {(activeGrowth.value?.monthly ?? 1) > 1 && ' Contando o rendimento de hoje.'}
+        </p>
       )}
     </>
   );

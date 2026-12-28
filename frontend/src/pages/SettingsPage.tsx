@@ -38,6 +38,8 @@ export function SettingsPage() {
         MetaTrip · seus dados ficam só neste aparelho
         <br />
         Cotação: AwesomeAPI, com a Frankfurter (BCE) de reserva
+        <br />
+        CDI: Banco Central do Brasil
       </p>
     </>
   );

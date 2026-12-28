@@ -12,9 +12,11 @@ import { navigate, openGoalId, route, type Route } from './router';
 import { type GoalLabels, goalLabels, goalNameOf, journeyOf } from './goalLabels';
 import {
   appData,
+  cdiNeededSince,
   extraCurrency,
   foreignCurrency,
   goalType,
+  refreshCdi,
   refreshExtraRate,
   refreshRate,
 } from './state/store';
@@ -74,12 +76,19 @@ export function App() {
     void refreshExtraRate();
   }, [extra]);
 
-  // ...e sempre que o app volta para a tela
+  // ...o CDI, quando alguma meta rende por ele
+  const cdiSince = cdiNeededSince.value;
+  useEffect(() => {
+    void refreshCdi();
+  }, [cdiSince]);
+
+  // ...e tudo de novo sempre que o app volta para a tela
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         void refreshRate();
         void refreshExtraRate();
+        void refreshCdi();
       }
     };
     document.addEventListener('visibilitychange', onVisible);
