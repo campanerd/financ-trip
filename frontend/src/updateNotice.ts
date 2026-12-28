@@ -19,6 +19,26 @@ export type UpdateNotice = {
 
 export const UPDATE_NOTICES: readonly UpdateNotice[] = [
   {
+    version: '2.3.0',
+    date: 'Dezembro de 2026',
+    title: 'Comunicado aos Usuários Pioneiros',
+    greeting: 'Prezado(a) usuário(a),',
+    opening: [
+      'É com orgulho que apresentamos a versão 2.3 do MetaTrip, a última desta série: os dados de Vossa Senhoria agora viajam também em planilha.',
+    ],
+    listIntro: 'Eis as novidades desta edição:',
+    novelties: [
+      'Exportação para Excel, uma aba por assunto.',
+      'Planilha editada volta para o app.',
+      'Importação com cópia de segurança e desfazer.',
+      '% da meta principal no ícone do app.',
+      'No iPhone, ative o número em Ajustes.',
+    ],
+    farewell: 'Atenciosamente,',
+    signature: 'Mrs. Campanerd',
+    role: 'CEO do MetaTrip',
+  },
+  {
     version: '2.2.0',
     date: 'Dezembro de 2026',
     title: 'Comunicado aos Usuários Pioneiros',

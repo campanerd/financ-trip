@@ -136,6 +136,9 @@ por linguagem natural, com uma [IA que roda no próprio aparelho](#ia-no-aparelh
 <summary><strong>Dados e app</strong></summary>
 
 - Backup e restauração em arquivo JSON, com lembrete quando o último backup tem mais de 30 dias.
+- **Excel**: exporta tudo em uma planilha com uma aba por assunto e importa de volta depois de editada, com cópia dos dados
+  atuais para desfazer.
+- **% da meta principal no ícone** do app instalado.
 - Migração automática entre versões do formato dos dados, guardando uma cópia da versão anterior.
 - Atualização automática do PWA e uma carta com as novidades de cada versão.
 
@@ -216,6 +219,7 @@ financ-trip/
 │   │   │   └── trip/                # plano e simulação da viagem
 │   │   ├── infrastructure/          # implementações concretas
 │   │   │   ├── rates/               # AwesomeAPI, Frankfurter e CDI do Banco Central
+│   │   │   ├── spreadsheet/         # leitura e gravação de arquivos .xlsx
 │   │   │   └── storage/             # repositório dos dados, cache de cotação e do CDI
 │   │   └── shared/                  # dinheiro, datas ISO, relógio, erros e parsing
 │   └── tests/                       # espelha a estrutura de src/
