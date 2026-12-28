@@ -19,6 +19,27 @@ export type UpdateNotice = {
 
 export const UPDATE_NOTICES: readonly UpdateNotice[] = [
   {
+    version: '2.2.0',
+    date: 'Dezembro de 2026',
+    title: 'Comunicado aos Usuários Pioneiros',
+    greeting: 'Prezado(a) usuário(a),',
+    opening: [
+      'É com a mala quase pronta que apresentamos a versão 2.2 do MetaTrip: chegado o grande dia, o plano da viagem de Vossa Senhoria passa a ser o controle do mês.',
+    ],
+    listIntro: 'Eis as novidades desta edição:',
+    novelties: [
+      'Aviso no Resumo quando chega o mês da ida.',
+      'Revisão de tudo que muda, antes de confirmar.',
+      'A caixinha da viagem volta para o saldo.',
+      'Gastos do plano viram contas fixas.',
+      'Contas de casa terminam no mês anterior.',
+      'Viagem em andamento, mês a mês.',
+    ],
+    farewell: 'Atenciosamente,',
+    signature: 'Mrs. Campanerd',
+    role: 'CEO do MetaTrip',
+  },
+  {
     version: '2.1.0',
     date: 'Dezembro de 2026',
     title: 'Comunicado aos Usuários Pioneiros',
