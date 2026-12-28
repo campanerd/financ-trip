@@ -6,9 +6,9 @@ import { Icon } from '../components/Icon';
 import { NewGoalForm } from '../components/NewGoalForm';
 import { ProgressRing } from '../components/ProgressRing';
 import { formatShortMonth } from '../format';
-import { goalNameOf } from '../goalLabels';
+import { goalNameOf, tripStageOf } from '../goalLabels';
 import { navigate, openGoalId, route } from '../router';
-import { appData, goalOverviews, mainGoal } from '../state/store';
+import { appData, currentTripProgress, goalOverviews, mainGoal } from '../state/store';
 import { GoalPage } from './GoalPage';
 
 // A meta aberta na aba Metas (#/metas/<id>), se ela existe
@@ -59,14 +59,17 @@ function GoalList() {
         </div>
         {overviews.map(({ goal, status, deadline }) => {
           const name = goalNameOf(goal, destination);
-          const hasGoal = !!status && status.goal.cents > 0;
+          const started = goal.type === 'trip' ? currentTripProgress() : undefined;
+          const hasGoal = !started && !!status && status.goal.cents > 0;
           const reached = hasGoal && status.missing.cents === 0;
           const percent = hasGoal ? Math.round(status.progress * 100) : undefined;
-          const state = !hasGoal
-            ? 'Monte o plano'
-            : reached
-              ? 'Meta batida!'
-              : `Falta ${format(status.missing)}`;
+          const state = started
+            ? tripStageOf(started)
+            : !hasGoal
+              ? 'Monte o plano'
+              : reached
+                ? 'Meta batida!'
+                : `Falta ${format(status.missing)}`;
           return (
             <button
               key={goal.id}
@@ -77,8 +80,15 @@ function GoalList() {
               <ProgressRing
                 size={64}
                 stroke={6}
-                progress={hasGoal ? status.progress : 0}
-                label={percent !== undefined ? `${percent}%` : '—'}
+                description={started && tripStageOf(started)}
+                progress={started ? started.month / started.months : hasGoal ? status.progress : 0}
+                label={
+                  started
+                    ? `${started.month}/${started.months}`
+                    : percent !== undefined
+                      ? `${percent}%`
+                      : '—'
+                }
               />
               <span class="row-main">
                 <span class="row-title">

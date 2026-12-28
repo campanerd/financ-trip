@@ -6,6 +6,8 @@ type Props = {
   progress: number;
   label: string;
   caption?: string;
+  // O que o leitor de tela diz; sem isso, "<label> da meta"
+  description?: string;
   size?: number;
   // Espessura do anel; um anel pequeno (lista de metas) pede um traço mais fino
   stroke?: number;
@@ -13,7 +15,14 @@ type Props = {
 
 // Anel de progresso da meta, o mesmo desenho do ícone do app. Anima ao mudar (sem animação com "reduzir movimento").
 // A cor acompanha o progresso: vermelho no começo, amarelo no meio e verde ao bater a meta.
-export function ProgressRing({ progress, label, caption, size = 132, stroke = 12 }: Props) {
+export function ProgressRing({
+  progress,
+  label,
+  caption,
+  description,
+  size = 132,
+  stroke = 12,
+}: Props) {
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.min(1, Math.max(0, progress));
@@ -26,7 +35,7 @@ export function ProgressRing({ progress, label, caption, size = 132, stroke = 12
       class="ring"
       style={{ width: `${size}px`, height: `${size}px` }}
       role="img"
-      aria-label={`${label} da meta`}
+      aria-label={description ?? `${label} da meta`}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <defs>

@@ -8,7 +8,6 @@ import {
   MAX_GOAL_NAME_LENGTH,
   type OneOffCost,
   type TripCost,
-  tripSchedule,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
 import { AssetPlanCard } from '../components/AssetPlanCard';
@@ -18,11 +17,14 @@ import { Icon } from '../components/Icon';
 import { OneOffSheet } from '../components/OneOffSheet';
 import type { PlanCardProps } from '../components/PlanCardProps';
 import { ProgressRing } from '../components/ProgressRing';
+import { ScheduleCard } from '../components/ScheduleCard';
+import { StartedTrip } from '../components/StartedTrip';
 import { TransactionSheet } from '../components/TransactionSheet';
 import { TripCostSheet } from '../components/TripCostSheet';
 import { TripPlanCard } from '../components/TripPlanCard';
+import { StartTripCard } from '../components/StartTripCard';
 import { YieldCard } from '../components/YieldCard';
-import { formatPercent, formatShortMonth } from '../format';
+import { formatPercent } from '../format';
 import { goalLabels, goalNameOf } from '../goalLabels';
 import { messageOf } from '../id';
 import { navigate } from '../router';
@@ -43,7 +45,6 @@ import {
   goalPlanConfirmed,
   goalType,
   today,
-  totalsToDisplay,
   tripOverview,
 } from '../state/store';
 
@@ -53,6 +54,14 @@ export function GoalPage() {
   const goal = activeGoal.value;
   if (!goal) {
     return null;
+  }
+  if (goal.type === 'trip' && appData.value.trip.startedAt) {
+    return (
+      <>
+        <StartedTrip />
+        <GoalSettingsCard goal={goal} />
+      </>
+    );
   }
   return (
     <>
@@ -235,6 +244,8 @@ function TripSections() {
         </dl>
       </section>
 
+      <StartTripCard />
+
       {planAtEnd && planCard}
 
       {editingCost && (
@@ -349,37 +360,6 @@ function OneOffCard({
         />
       )}
     </>
-  );
-}
-
-// Barras do mês a mês: mostra onde o gasto muda ao longo da estadia
-function ScheduleCard() {
-  const schedule = tripSchedule(appData.value.trip).map((item) => ({
-    ...item,
-    value: totalsToDisplay(item.totals),
-  }));
-  const max = Math.max(1, ...schedule.map((item) => item.value?.cents ?? 0));
-
-  return (
-    <section class="card rise" aria-label="Mês a mês">
-      <h2 class="card-title">Mês a mês</h2>
-      <ol class="bars">
-        {schedule.map((item) => (
-          <li key={item.month} class="bar-row">
-            <span class="bar-label">
-              {item.calendarMonth ? formatShortMonth(item.calendarMonth) : `Mês ${item.month}`}
-            </span>
-            <span class="bar-track">
-              <span
-                class="bar-fill"
-                style={{ width: `${((item.value?.cents ?? 0) / max) * 100}%` }}
-              />
-            </span>
-            <span class="bar-value num">{item.value ? format(item.value) : '—'}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
 

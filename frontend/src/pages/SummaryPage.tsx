@@ -4,6 +4,7 @@ import {
   money,
   summarizeMonth,
   type TransactionKind,
+  type TripProgress,
   yearMonthOf,
 } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
@@ -14,10 +15,12 @@ import { PendingCard } from '../components/PendingCard';
 import { ProgressRing } from '../components/ProgressRing';
 import { RateCard } from '../components/RateCard';
 import { TransactionSheet } from '../components/TransactionSheet';
-import { goalLabels, goalNameOf } from '../goalLabels';
+import { TripStartNotice } from '../components/TripStartNotice';
+import { goalLabels, goalNameOf, tripStageOf } from '../goalLabels';
 import { navigate } from '../router';
 import {
   appData,
+  currentTripProgress,
   goalOverview,
   goalOverviews,
   goalType,
@@ -48,6 +51,8 @@ export function SummaryPage() {
 
   const hasGoal = !!status && status.goal.cents > 0;
   const reached = hasGoal && status.missing.cents === 0;
+  // Com a viagem principal já começada, o cartão mostra em que mês dela a pessoa está
+  const started = goalType.value === 'trip' ? currentTripProgress() : undefined;
   // "Falta X; com o que ainda vai receber, falta Y"
   const afterUpcoming =
     hasGoal &&
@@ -60,6 +65,7 @@ export function SummaryPage() {
 
   return (
     <>
+      <TripStartNotice />
       <PendingCard />
       <BackupReminder />
 
@@ -71,8 +77,15 @@ export function SummaryPage() {
       >
         <ProgressRing
           size={96}
-          progress={status?.progress ?? 0}
-          label={status ? `${Math.round(status.progress * 100)}%` : '—'}
+          description={started && tripStageOf(started)}
+          progress={started ? started.month / started.months : (status?.progress ?? 0)}
+          label={
+            started
+              ? `${started.month}/${started.months}`
+              : status
+                ? `${Math.round(status.progress * 100)}%`
+                : '—'
+          }
         />
         <span class="summary-trip-text">
           {mainGoal.value && data.goals.length > 1 && (
@@ -82,20 +95,27 @@ export function SummaryPage() {
             </span>
           )}
           <span class="summary-trip-label">
-            {!hasGoal ? labels.setup : reached ? 'Meta batida!' : labels.missing}
+            {started
+              ? tripStageOf(started)
+              : !hasGoal
+                ? labels.setup
+                : reached
+                  ? 'Meta batida!'
+                  : labels.missing}
           </span>
-          {hasGoal && (
+          {started && <span class="summary-trip-value">{startedTitle(started.stage)}</span>}
+          {!started && hasGoal && (
             <AnimatedMoney
               class="summary-trip-value num"
               value={reached ? status.surplus : status.missing}
             />
           )}
-          {afterUpcoming && (
+          {!started && afterUpcoming && (
             <span class="summary-trip-sub">
               Guardando o que ainda vai receber: falta {format(afterUpcoming)}
             </span>
           )}
-          {!hasGoal && <span class="summary-trip-sub">{labels.setupHint}</span>}
+          {!started && !hasGoal && <span class="summary-trip-sub">{labels.setupHint}</span>}
         </span>
         <Icon name="chevron-right" size={22} />
       </button>
@@ -156,6 +176,10 @@ export function SummaryPage() {
   );
 }
 
+function startedTitle(stage: TripProgress['stage']): string {
+  return stage === 'ongoing' ? 'Viagem em andamento' : 'Viagem no mês';
+}
+
 // As metas que não são a principal: uma linha para cada, com o quanto já foi juntado
 function OtherGoals() {
   const mainId = mainGoal.value?.id;
@@ -164,10 +188,12 @@ function OtherGoals() {
     return null;
   }
   const destination = appData.value.trip.destination;
+  const trip = currentTripProgress();
   return (
     <section class="card list-card rise" aria-label="Outras metas">
       {others.map(({ goal, status }) => {
-        const hasGoal = !!status && status.goal.cents > 0;
+        const started = goal.type === 'trip' ? trip : undefined;
+        const hasGoal = !started && !!status && status.goal.cents > 0;
         const reached = hasGoal && status.missing.cents === 0;
         const percent = hasGoal ? Math.round(status.progress * 100) : undefined;
         return (
@@ -183,11 +209,13 @@ function OtherGoals() {
             <span class="row-main">
               <span class="row-title">{goalNameOf(goal, destination)}</span>
               <span class="row-sub">
-                {!hasGoal
-                  ? 'Monte o plano'
-                  : reached
-                    ? 'Meta batida!'
-                    : `Falta ${format(status.missing)}`}
+                {started
+                  ? tripStageOf(started)
+                  : !hasGoal
+                    ? 'Monte o plano'
+                    : reached
+                      ? 'Meta batida!'
+                      : `Falta ${format(status.missing)}`}
               </span>
             </span>
             {percent !== undefined && <span class="row-amount num">{percent}%</span>}

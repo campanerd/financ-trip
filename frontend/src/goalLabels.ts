@@ -1,5 +1,5 @@
 import type { IconName } from './components/Icon';
-import type { Goal } from '@financ-trip/backend';
+import type { Goal, TripProgress } from '@financ-trip/backend';
 import type { GoalChoice } from './state/store';
 
 // Textos e ícone de cada tipo de meta: o app inteiro (aba, Resumo, botões) segue o tipo escolhido
@@ -123,7 +123,26 @@ export function goalNameOf(goal: Goal, destination: string | undefined): string 
   return goalLabels[goal.type].option;
 }
 
-// Subtítulo do Resumo: numa viagem com destino, "Rumo a Bragança"
-export function journeyOf(type: GoalChoice, destination: string | undefined): string {
+// Como a viagem está depois de começada: "Mês 2 de 6"
+export function tripStageOf(progress: TripProgress): string {
+  switch (progress.stage) {
+    case 'upcoming':
+      return 'Tudo pronto para a ida';
+    case 'ongoing':
+      return `Mês ${progress.month} de ${progress.months}`;
+    case 'finished':
+      return 'Viagem concluída';
+  }
+}
+
+// Subtítulo do Resumo: numa viagem com destino, "Rumo a Bragança"; depois de começada, "Bragança"
+export function journeyOf(
+  type: GoalChoice,
+  destination: string | undefined,
+  started = false,
+): string {
+  if (type === 'trip' && started) {
+    return destination ?? 'Viagem em andamento';
+  }
   return type === 'trip' && destination ? `Rumo a ${destination}` : goalLabels[type].journey;
 }
