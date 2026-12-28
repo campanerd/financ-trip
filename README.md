@@ -118,6 +118,8 @@ por linguagem natural, com uma [IA que roda no próprio aparelho](#ia-no-aparelh
 - **Rendimento** da caixinha por meta (% do CDI ou taxa fixa ao ano), estimado desde a data de cada valor guardado, com ajuste
   pelo saldo que o banco mostra.
 - **Simulação da viagem**: quantos meses da estadia um valor cobre, quanto falta e quanto sobra.
+- **Começo da viagem**: no mês da ida, a caixinha volta para o saldo e os gastos do plano viram as contas fixas do mês, com
+  revisão antes de confirmar.
 
 </details>
 
@@ -255,7 +257,7 @@ financ-trip/
 
 ### Modelo de dados
 
-Os dados ficam num único documento JSON versionado (`AppData`, versão 11), guardado na chave `metatrip:data` do `localStorage`.
+Os dados ficam num único documento JSON versionado (`AppData`, versão 12), guardado na chave `metatrip:data` do `localStorage`.
 
 ```text
 AppData
