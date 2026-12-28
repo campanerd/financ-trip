@@ -8,6 +8,7 @@ import {
 import { useState } from 'preact/hooks';
 import { AboutCard } from '../components/AboutCard';
 import { Icon } from '../components/Icon';
+import { IconBadgeCard } from '../components/IconBadgeCard';
 import { PhraseTestCard } from '../components/PhraseTestCard';
 import { exportBackupFile } from '../backup';
 import { currencyInfo } from '../currencies';
@@ -31,6 +32,7 @@ export function SettingsPage() {
       <FeeCard />
       <BackupCard />
       <InstallCard />
+      <IconBadgeCard />
       <PhraseTestCard />
       <DangerCard />
       <AboutCard />
