@@ -1,6 +1,8 @@
 import { DomainError } from '../../shared/domain-error';
 import { isRecord, readArray, readString } from '../../shared/parse';
 import { type AssetPlan, defaultAssetPlan, parseAssetPlan } from './asset-plan';
+import { parseSettledYield, type SettledYield } from './goal-balance';
+import { type GoalYield, parseGoalYield } from './goal-yield';
 
 // Tipos de meta que são um bem (com valor, entrada e custos extras): todos menos a viagem
 export const ASSET_GOAL_TYPES = ['car', 'property', 'other'] as const;
@@ -17,15 +19,22 @@ export const SINGLE_GOAL_TYPES: readonly GoalType[] = ['trip', 'car', 'property'
 
 export const MAX_GOAL_NAME_LENGTH = 40;
 
-// A viagem usa o plano da viagem (`AppData.trip`), que é um só
-export type TripGoalItem = {
+// O que toda caixinha pode ter, seja qual for o tipo da meta
+type GoalFund = {
   readonly id: string;
+  // Quanto rende; sem ela, o dinheiro fica parado
+  readonly yield?: GoalYield;
+  // O rendimento já apurado: por um ajuste de saldo ou por uma mudança de taxa
+  readonly settled?: SettledYield;
+};
+
+// A viagem usa o plano da viagem (`AppData.trip`), que é um só
+export type TripGoalItem = GoalFund & {
   readonly type: 'trip';
 };
 
 // Carro, imóvel e meta livre levam o próprio plano. Só a meta livre tem nome.
-export type AssetGoalItem = {
-  readonly id: string;
+export type AssetGoalItem = GoalFund & {
   readonly type: AssetGoalType;
   readonly name?: string;
   readonly plan: AssetPlan;
@@ -133,7 +142,7 @@ export function parseGoal(raw: unknown): Goal {
   if (!isGoalType(type)) {
     throw new DomainError('Tipo de meta inválido.');
   }
-  return createGoal(
+  const goal = createGoal(
     {
       id: readString(raw.id, 'id'),
       type,
@@ -141,6 +150,13 @@ export function parseGoal(raw: unknown): Goal {
     },
     type === 'trip' ? undefined : parseAssetPlan(raw.plan),
   );
+  const goalYield = parseGoalYield(raw.yield);
+  const settled = parseSettledYield(raw.settled);
+  return {
+    ...goal,
+    ...(goalYield ? { yield: goalYield } : {}),
+    ...(settled ? { settled } : {}),
+  };
 }
 
 // Lê a lista, recusando tipos repetidos (duas viagens, por exemplo)
