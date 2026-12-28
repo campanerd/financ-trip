@@ -31,6 +31,9 @@ export type { ExchangeRate, Rates, RateSource } from './features/rates/exchange-
 export { RateService } from './features/rates/rate-service';
 export type { RateResult } from './features/rates/rate-service';
 export type { FetchJson, RateCache, RateProvider } from './features/rates/rate-provider';
+export { cdiPeriods, latestCdi } from './features/rates/cdi';
+export type { CdiCache, CdiHistory, CdiPoint, CdiProvider } from './features/rates/cdi';
+export { CdiService } from './features/rates/cdi-service';
 export {
   addToTotals,
   amountIn,
@@ -202,9 +205,11 @@ export {
 } from './features/data/backup';
 
 export { AwesomeApiRateProvider } from './infrastructure/rates/awesome-api-rate-provider';
+export { BcbCdiProvider } from './infrastructure/rates/bcb-cdi-provider';
 export { FallbackRateProvider } from './infrastructure/rates/fallback-rate-provider';
 export { FrankfurterRateProvider } from './infrastructure/rates/frankfurter-rate-provider';
 export { AppDataRepository } from './infrastructure/storage/app-data-repository';
+export { KeyValueCdiCache } from './infrastructure/storage/key-value-cdi-cache';
 export { KeyValueRateCache } from './infrastructure/storage/key-value-rate-cache';
 export { MemoryStore } from './infrastructure/storage/key-value-store';
 export type { KeyValueStore } from './infrastructure/storage/key-value-store';
