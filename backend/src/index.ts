@@ -187,10 +187,11 @@ export type { MonthlySaving } from './features/goal/monthly-saving';
 export {
   averageSaving,
   MAX_PROJECTED_MONTHS,
+  projectBalance,
   projectGoal,
   savingHistory,
 } from './features/goal/projection';
-export type { Projection, SavingHistory } from './features/goal/projection';
+export type { FundGrowth, Projection, SavingHistory } from './features/goal/projection';
 export { confirmPlan, unconfirmPlan } from './features/goal/plan-confirmation';
 export type { ConfirmablePlan } from './features/goal/plan-confirmation';
 export type { AssetGoal, AssetPlan, AssetPlans, Payment } from './features/goal/asset-plan';
