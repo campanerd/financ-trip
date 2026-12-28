@@ -28,9 +28,10 @@ import {
   fundCovers,
   fundOf,
   inputCurrency,
-  mainGoal,
+  openGoals,
   saveInstallmentPurchase,
   saveTransaction,
+  savingGoal,
 } from '../state/store';
 import { BottomSheet } from './BottomSheet';
 import { CategoryField, categoryFor, typedDescription } from './CategoryField';
@@ -127,8 +128,13 @@ export function TransactionSheet({
     purchase?.firstDate ?? transaction?.date ?? defaultDate,
   );
   const [external, setExternal] = useState(transaction?.external ?? false);
-  const goals = appData.value.goals;
-  const [goalId, setGoalId] = useState(transaction?.goalId ?? defaultGoalId ?? mainGoal.value?.id);
+  // A viagem que já começou não recebe mais dinheiro; só aparece ao editar um lançamento dela
+  const goals = appData.value.goals.filter(
+    (goal) => openGoals.value.includes(goal) || goal.id === transaction?.goalId,
+  );
+  const [goalId, setGoalId] = useState(
+    transaction?.goalId ?? defaultGoalId ?? savingGoal.value?.id,
+  );
   // Parcelar só vale para uma saída nova ou para a compra parcelada que está sendo editada
   const [payment, setPayment] = useState<Payment>(purchase ? 'installments' : 'once');
   const [count, setCount] = useState(String(purchase?.count ?? MIN_INSTALLMENTS));

@@ -34,7 +34,12 @@ const pages: Record<
 > = {
   summary: {
     title: () => 'Resumo',
-    subtitle: () => journeyOf(goalType.value, appData.value.trip.destination),
+    subtitle: () =>
+      journeyOf(
+        goalType.value,
+        appData.value.trip.destination,
+        appData.value.trip.startedAt !== undefined,
+      ),
     render: () => <SummaryPage />,
   },
   month: {

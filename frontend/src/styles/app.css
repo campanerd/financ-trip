@@ -1997,3 +1997,48 @@ textarea {
 .yield-adjust + .field-hint {
   margin-top: 10px;
 }
+
+/* Começo da viagem */
+.trip-start-button {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.trip-start-button + .field-hint {
+  margin-top: 10px;
+}
+
+.review-group {
+  display: grid;
+  gap: 8px;
+}
+
+.review-line,
+.review-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.review-line > :first-child,
+.review-option > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.review-line small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.review-option {
+  min-height: 44px;
+}
+
+.started-plan {
+  margin-top: 14px;
+}
