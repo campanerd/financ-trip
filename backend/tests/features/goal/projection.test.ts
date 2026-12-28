@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { averageSaving, projectGoal, savingHistory } from '../../../src/features/goal/projection';
+import {
+  averageSaving,
+  projectBalance,
+  projectGoal,
+  savingHistory,
+} from '../../../src/features/goal/projection';
 import { createTransaction } from '../../../src/features/ledger/transaction';
 import { money } from '../../../src/shared/money';
 
@@ -166,5 +171,45 @@ describe('goal projection', () => {
     expect(projectGoal(money(60000, 'BRL'), money(100, 'BRL'), '2026-12')).toMatchObject({
       months: 600,
     });
+  });
+});
+
+describe('projection with yield', () => {
+  const brl = (cents: number) => money(cents, 'BRL');
+
+  it('gets there sooner because the fund earns', () => {
+    // 1.000 + 100 no 1º mês; 1.100 x 1,01 + 100 = 1.211; 1.211 x 1,01 + 100 = 1.323,11
+    const growth = { saved: brl(100000), monthly: 1.01 };
+    expect(projectGoal(brl(21100), brl(10000), '2026-12', undefined, growth)).toMatchObject({
+      months: 2,
+      month: '2027-01',
+    });
+    expect(projectGoal(brl(21100), brl(10000), '2026-12')).toMatchObject({ months: 3 });
+  });
+
+  it('may get there only with what the fund earns', () => {
+    const growth = { saved: brl(100000), monthly: 1.01 };
+    // 1.000 x 1,01 ^ 10 = 1.104,62: 10 meses rendendo depois do atual
+    expect(projectGoal(brl(10400), brl(0), '2026-12', undefined, growth)).toMatchObject({
+      kind: 'on',
+      months: 11,
+    });
+    expect(
+      projectGoal(brl(10400), brl(0), '2026-12', undefined, { ...growth, saved: brl(0) }),
+    ).toEqual({ kind: 'stalled' });
+  });
+
+  it('gives the same answer as without yield when the fund does not earn', () => {
+    const still = { saved: brl(5000), monthly: 1 };
+    expect(projectGoal(brl(10000), brl(3000), '2026-12', '2027-06', still)).toEqual(
+      projectGoal(brl(10000), brl(3000), '2026-12', '2027-06'),
+    );
+  });
+
+  it('tells how much the fund should have in a month', () => {
+    const growth = { saved: brl(100000), monthly: 1.01 };
+    expect(projectBalance(growth, brl(0), '2026-12', '2027-02')).toEqual(brl(102010));
+    expect(projectBalance(growth, brl(10000), '2026-12', '2027-02')).toEqual(brl(132311));
+    expect(projectBalance(growth, brl(10000), '2026-12', '2026-12')).toEqual(brl(110000));
   });
 });

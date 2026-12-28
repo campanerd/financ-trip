@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { monthlySaving } from '../../../src/features/goal/monthly-saving';
+import { projectBalance } from '../../../src/features/goal/projection';
 import { money } from '../../../src/shared/money';
 
 describe('monthly saving', () => {
@@ -49,5 +50,30 @@ describe('monthly saving', () => {
   it('gives nothing when nothing is missing, even after the deadline', () => {
     expect(monthlySaving(money(0, 'BRL'), '2026-12', '2027-03')).toBeUndefined();
     expect(monthlySaving(money(0, 'BRL'), '2026-12', '2026-01')).toBeUndefined();
+  });
+});
+
+describe('monthly saving with yield', () => {
+  const growth = { saved: money(100000, 'BRL'), monthly: 1.01 };
+
+  it('asks for less, just enough to reach the goal by the deadline', () => {
+    const result = monthlySaving(money(400000, 'BRL'), '2026-12', '2027-11', growth);
+    if (result?.kind !== 'save') {
+      throw new Error('esperava um valor por mês');
+    }
+    expect(result.months).toBe(12);
+    expect(result.perMonth.cents).toBeLessThan(Math.ceil(400000 / 12));
+
+    const reached = projectBalance(growth, result.perMonth, '2026-12', '2027-11').cents;
+    const oneCentLess = money(result.perMonth.cents - 1, 'BRL');
+    expect(reached).toBeGreaterThanOrEqual(500000);
+    expect(projectBalance(growth, oneCentLess, '2026-12', '2027-11').cents).toBeLessThan(500000);
+  });
+
+  it('asks for nothing when the yield is enough', () => {
+    expect(monthlySaving(money(5000, 'BRL'), '2026-12', '2027-11', growth)).toEqual({
+      kind: 'covered',
+      months: 12,
+    });
   });
 });
