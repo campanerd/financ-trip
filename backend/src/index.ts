@@ -166,6 +166,22 @@ export {
   withAssetValue,
   withPayment,
 } from './features/goal/asset-plan';
+export {
+  annualPercent,
+  createGoalYield,
+  growthBetween,
+  MAX_ANNUAL_PERCENT,
+  MAX_CDI_PERCENT,
+  monthlyGrowth,
+} from './features/goal/goal-yield';
+export type { GoalYield } from './features/goal/goal-yield';
+export {
+  adjustGoalBalance,
+  changeGoalYield,
+  goalBalance,
+  transferGoalFund,
+} from './features/goal/goal-balance';
+export type { GoalBalance, SettledYield } from './features/goal/goal-balance';
 export { monthlySaving } from './features/goal/monthly-saving';
 export type { MonthlySaving } from './features/goal/monthly-saving';
 export {
