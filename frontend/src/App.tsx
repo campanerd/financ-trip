@@ -9,6 +9,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { SummaryPage } from './pages/SummaryPage';
 import { GoalsPage, openedGoal } from './pages/GoalsPage';
 import { navigate, openGoalId, route, type Route } from './router';
+import { badgeValue, updateIconBadge } from './iconBadge';
 import { type GoalLabels, goalLabels, goalNameOf, journeyOf } from './goalLabels';
 import {
   appData,
@@ -99,6 +100,12 @@ export function App() {
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
+
+  // O número no ícone do app acompanha a meta principal
+  const badge = badgeValue.value;
+  useEffect(() => {
+    void updateIconBadge(badge);
+  }, [badge]);
 
   return (
     <>
