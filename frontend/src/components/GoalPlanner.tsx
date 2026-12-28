@@ -1,7 +1,7 @@
 import { format, monthlySaving, yearMonthOf } from '@financ-trip/backend';
 import { useId, useState } from 'preact/hooks';
 import { formatShortMonth } from '../format';
-import { goalDeadline, goalOverview, goalType, today } from '../state/store';
+import { activeGrowth, goalDeadline, goalOverview, goalType, today } from '../state/store';
 import { GoalProjection } from './GoalProjection';
 import { TripSimulationCard } from './TripSimulationCard';
 
@@ -86,17 +86,26 @@ function SavingAdvice() {
   const { status } = goalOverview.value;
   const deadline = goalDeadline.value;
   const advice =
-    status && deadline ? monthlySaving(status.missing, yearMonthOf(today()), deadline) : undefined;
+    status && deadline
+      ? monthlySaving(status.missing, yearMonthOf(today()), deadline, activeGrowth.value)
+      : undefined;
   if (!advice || !deadline) {
     return null;
   }
+  const earns = (activeGrowth.value?.monthly ?? 1) > 1;
   return (
     <p class="saving-advice">
       {advice.kind === 'save' ? (
         <>
           Para bater a meta até <strong>{formatShortMonth(deadline)}</strong>, guarde{' '}
           <strong class="num">{format(advice.perMonth)}</strong> por mês ({advice.months}{' '}
-          {advice.months === 1 ? 'mês' : 'meses'}).
+          {advice.months === 1 ? 'mês' : 'meses'}
+          {earns ? ', contando o rendimento' : ''}).
+        </>
+      ) : advice.kind === 'covered' ? (
+        <>
+          Só com o rendimento da caixinha, a meta bate até{' '}
+          <strong>{formatShortMonth(deadline)}</strong>, sem guardar mais nada.
         </>
       ) : (
         <>

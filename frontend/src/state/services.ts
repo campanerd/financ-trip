@@ -1,10 +1,13 @@
 import {
   AppDataRepository,
   AwesomeApiRateProvider,
+  BcbCdiProvider,
+  CdiService,
   FallbackRateProvider,
   type FetchJson,
   FrankfurterRateProvider,
   type KeyValueStore,
+  KeyValueCdiCache,
   KeyValueRateCache,
   MemoryStore,
   RateService,
@@ -54,5 +57,11 @@ export const rateService = new RateService(
     new FrankfurterRateProvider(fetchJson, systemClock),
   ]),
   rateCache,
+  systemClock,
+);
+export const cdiCache = new KeyValueCdiCache(store);
+export const cdiService = new CdiService(
+  new BcbCdiProvider(fetchJson, systemClock),
+  cdiCache,
   systemClock,
 );
