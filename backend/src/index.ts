@@ -167,6 +167,19 @@ export {
   withPayment,
 } from './features/goal/asset-plan';
 export {
+  isOpenGoal,
+  reviewTripStart,
+  startTrip,
+  tripProgress,
+  tripStartDue,
+} from './features/data/trip-start';
+export type {
+  TripBill,
+  TripProgress,
+  TripStartChoices,
+  TripStartReview,
+} from './features/data/trip-start';
+export {
   annualPercent,
   createGoalYield,
   growthBetween,
@@ -180,6 +193,7 @@ export {
   changeGoalYield,
   goalBalance,
   transferGoalFund,
+  withdrawalsOf,
 } from './features/goal/goal-balance';
 export type { GoalBalance, SettledYield } from './features/goal/goal-balance';
 export { monthlySaving } from './features/goal/monthly-saving';

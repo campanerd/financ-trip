@@ -3,7 +3,7 @@ import { type IsoDate, isIsoDate } from '../../shared/iso-date';
 import { type Currency, type Money, money } from '../../shared/money';
 import { isRecord, readArray, readMoney } from '../../shared/parse';
 import { moveGoalFund } from '../ledger/month-summary';
-import { movesGoalFund, type Transaction } from '../ledger/transaction';
+import { createTransaction, movesGoalFund, type Transaction } from '../ledger/transaction';
 import type { CdiHistory } from '../rates/cdi';
 import { addToTotals, amountIn, combineTotals, emptyTotals, type Totals } from '../rates/totals';
 import type { Goal } from './goal';
@@ -209,6 +209,26 @@ export function transferGoalFund(
   );
   const merged = settle(to, transactions, today, together);
   return { goals: goals.map((goal) => (goal.id === toId ? merged : goal)), transactions };
+}
+
+// Um resgate por moeda que está na caixinha: o saldo recebe exatamente o que estava guardado
+export function withdrawalsOf(
+  fund: Totals,
+  goalId: string,
+  date: IsoDate,
+  createId: () => string,
+): Transaction[] {
+  return (Object.keys(fund) as Currency[])
+    .filter((currency) => amountIn(fund, currency) > 0)
+    .map((currency) =>
+      createTransaction({
+        id: createId(),
+        kind: 'withdrawal',
+        amount: money(amountIn(fund, currency), currency),
+        date,
+        goalId,
+      }),
+    );
 }
 
 export function parseSettledYield(raw: unknown): SettledYield | undefined {
