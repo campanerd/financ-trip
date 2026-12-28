@@ -1,19 +1,14 @@
-import {
-  type AppData,
-  effectiveRate,
-  emptyAppData,
-  importBackup,
-  withFeePercent,
-} from '@financ-trip/backend';
+import { effectiveRate, emptyAppData, withFeePercent } from '@financ-trip/backend';
 import { useState } from 'preact/hooks';
+import { discardImportCopy } from '../backup';
 import { AboutCard } from '../components/AboutCard';
+import { BackupCard } from '../components/BackupCard';
 import { Icon } from '../components/Icon';
 import { IconBadgeCard } from '../components/IconBadgeCard';
 import { PhraseTestCard } from '../components/PhraseTestCard';
-import { exportBackupFile } from '../backup';
 import { currencyInfo } from '../currencies';
 import { isInstalled } from '../device';
-import { formatRate, formatShortDate } from '../format';
+import { formatRate } from '../format';
 import { messageOf } from '../id';
 import { storageIsPersistent } from '../state/services';
 import { appData, currentRate, foreignCurrency, updateData } from '../state/store';
@@ -99,112 +94,6 @@ function FeeCard() {
   );
 }
 
-function describe(data: AppData): string {
-  const assetCosts = data.goals.reduce(
-    (count, goal) => count + (goal.type === 'trip' ? 0 : goal.plan.extraCosts.length),
-    0,
-  );
-  const parts = [
-    `${data.goals.length} metas`,
-    `${data.transactions.length} lançamentos`,
-    `${data.installmentPurchases.length} compras parceladas`,
-    `${data.plannedEntries.length} previsões`,
-    `${data.recurringItems.length} fixos`,
-    `${data.trip.monthlyCosts.length + data.trip.oneOffCosts.length + assetCosts} gastos nos planos`,
-  ];
-  return parts.join(', ');
-}
-
-// Exportar e importar: o seguro contra trocar de celular ou apagar o app sem querer
-function BackupCard() {
-  const lastBackup = appData.value.settings.lastBackupAt;
-  const [message, setMessage] = useState<string>();
-  const [error, setError] = useState<string>();
-  const [incoming, setIncoming] = useState<AppData>();
-
-  const exportData = async () => {
-    setError(undefined);
-    const result = await exportBackupFile();
-    setMessage(
-      result === 'cancelled'
-        ? undefined
-        : 'Backup pronto. Guarde o arquivo em um lugar seguro, como o app Arquivos ou o iCloud.',
-    );
-  };
-
-  const pickFile = async (event: Event) => {
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) {
-      return;
-    }
-    setMessage(undefined);
-    try {
-      setIncoming(importBackup(await file.text()));
-      setError(undefined);
-    } catch (failure) {
-      setIncoming(undefined);
-      setError(messageOf(failure));
-    }
-  };
-
-  const replace = () => {
-    if (incoming) {
-      updateData(() => incoming);
-      setIncoming(undefined);
-      setMessage('Backup restaurado.');
-    }
-  };
-
-  return (
-    <section class="card rise" aria-label="Backup">
-      <h2 class="card-title">Backup</h2>
-      <p class="card-note">
-        Os dados ficam só neste iPhone. Exporte de vez em quando e guarde o arquivo.
-        {lastBackup
-          ? ` Último backup: ${formatShortDate(lastBackup)}.`
-          : ' Nenhum backup feito ainda.'}
-      </p>
-      <div class="button-stack">
-        <button type="button" class="button button-primary" onClick={exportData}>
-          Exportar backup
-        </button>
-        <label class="button button-secondary file-button">
-          Importar backup
-          <input type="file" accept="application/json,.json" onChange={pickFile} />
-        </label>
-      </div>
-      {incoming && (
-        <div class="confirm-box" role="alert">
-          <p>
-            O arquivo tem {describe(incoming)}. Importar <strong>substitui</strong> tudo o que está
-            no app agora ({describe(appData.value)}).
-          </p>
-          <div class="button-stack">
-            <button type="button" class="button button-danger" onClick={replace}>
-              Substituir meus dados
-            </button>
-            <button
-              type="button"
-              class="button button-secondary"
-              onClick={() => setIncoming(undefined)}
-            >
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
-      {message && <p class="success-note">{message}</p>}
-      {error && (
-        <p class="form-error" role="alert">
-          {error}
-        </p>
-      )}
-    </section>
-  );
-}
-
 // Como colocar o app na tela inicial do iPhone (some quando já está instalado)
 function InstallCard() {
   if (isInstalled()) {
@@ -247,6 +136,8 @@ function DangerCard() {
       return;
     }
     updateData(() => emptyAppData());
+    // Apagar tudo inclui a cópia de antes da última importação
+    discardImportCopy();
     setConfirming(false);
   };
 

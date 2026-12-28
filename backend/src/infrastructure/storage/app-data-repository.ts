@@ -1,4 +1,5 @@
 import type { Clock } from '../../shared/clock';
+import { DomainError } from '../../shared/domain-error';
 import {
   type AppData,
   emptyAppData,
@@ -8,6 +9,8 @@ import {
 import type { KeyValueStore } from './key-value-store';
 
 const DATA_KEY = 'metatrip:data';
+// Como os dados estavam antes da última importação, para dar para desfazer
+const BEFORE_IMPORT_KEY = 'metatrip:data:before-import';
 
 export class AppDataRepository {
   private readonly store: KeyValueStore;
@@ -52,6 +55,35 @@ export class AppDataRepository {
   // quem acabou de instalar ainda não tem nada guardado
   hasSavedData(): boolean {
     return this.store.getItem(DATA_KEY) !== null;
+  }
+
+  // Guarda uma cópia antes de uma importação. Só a última: é ela que o "desfazer" traz de volta.
+  // Sem espaço para a cópia, dá erro, e quem chama não troca os dados.
+  keepBeforeImport(data: AppData): void {
+    try {
+      this.store.setItem(BEFORE_IMPORT_KEY, JSON.stringify(data));
+    } catch {
+      throw new DomainError(
+        'Não há espaço para guardar uma cópia dos dados atuais, então nada foi importado.',
+      );
+    }
+  }
+
+  // A cópia de antes da última importação; undefined quando não há, ou se ela não dá para ler
+  loadBeforeImport(): AppData | undefined {
+    const text = this.store.getItem(BEFORE_IMPORT_KEY);
+    if (text === null) {
+      return undefined;
+    }
+    try {
+      return parseAppData(JSON.parse(text));
+    } catch {
+      return undefined;
+    }
+  }
+
+  discardBeforeImport(): void {
+    this.store.removeItem(BEFORE_IMPORT_KEY);
   }
 
   // Guarda uma cópia dos dados antigos (só a primeira, que é a original) e então grava os atualizados.

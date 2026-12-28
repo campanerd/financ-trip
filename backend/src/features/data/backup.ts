@@ -1,6 +1,6 @@
 import type { Clock } from '../../shared/clock';
 import { DomainError } from '../../shared/domain-error';
-import { daysBetween, type IsoDate } from '../../shared/iso-date';
+import { daysBetween, type IsoDate, todayIso } from '../../shared/iso-date';
 import { isRecord } from '../../shared/parse';
 import { type AppData, parseAppData } from './app-data';
 
@@ -26,10 +26,12 @@ export function importBackup(text: string): AppData {
 
 // Ex.: metatrip-backup-2026-12-01.json (data local, não UTC)
 export function backupFileName(clock: Clock): string {
-  const now = clock();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  return `metatrip-backup-${date}.json`;
+  return `metatrip-backup-${todayIso(clock)}.json`;
+}
+
+// Ex.: metatrip-planilha-2026-12-01.xlsx
+export function spreadsheetFileName(clock: Clock): string {
+  return `metatrip-planilha-${todayIso(clock)}.xlsx`;
 }
 
 // Depois de quantos dias sem backup o Resumo lembra de exportar

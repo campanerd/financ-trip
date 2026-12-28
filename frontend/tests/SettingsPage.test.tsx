@@ -69,7 +69,9 @@ describe('SettingsPage', () => {
     const file = new File([exportBackup(backup, clock)], 'backup.json', {
       type: 'application/json',
     });
-    fireEvent.change(screen.getByLabelText('Importar backup'), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText('Importar backup ou planilha'), {
+      target: { files: [file] },
+    });
     fireEvent.click(await screen.findByRole('button', { name: 'Substituir meus dados' }));
 
     expect(appData.value.transactions.map((item) => item.description)).toEqual(['Do backup']);
@@ -79,7 +81,9 @@ describe('SettingsPage', () => {
     render(<SettingsPage />);
 
     const file = new File(['oi'], 'nota.txt', { type: 'text/plain' });
-    fireEvent.change(screen.getByLabelText('Importar backup'), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText('Importar backup ou planilha'), {
+      target: { files: [file] },
+    });
 
     expect((await screen.findByRole('alert')).textContent).toContain('não é um backup válido');
   });

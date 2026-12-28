@@ -235,6 +235,7 @@ export {
   daysWithoutBackup,
   exportBackup,
   importBackup,
+  spreadsheetFileName,
 } from './features/data/backup';
 
 export { AwesomeApiRateProvider } from './infrastructure/rates/awesome-api-rate-provider';

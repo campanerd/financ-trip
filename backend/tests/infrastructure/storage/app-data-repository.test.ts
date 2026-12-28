@@ -122,3 +122,30 @@ describe('AppDataRepository', () => {
     expect(store.getItem('metatrip:corrupt:2026-12-01T12:00:00.000Z')).toBe('{quebrado');
   });
 });
+
+describe('copy from before an import', () => {
+  const clock = () => new Date(2026, 11, 28);
+
+  it('keeps only the last one, until it is discarded', () => {
+    const repository = new AppDataRepository(new MemoryStore(), clock);
+    expect(repository.loadBeforeImport()).toBeUndefined();
+
+    const trip = { ...emptyAppData(), goals: [{ id: 'g1', type: 'trip' as const }] };
+    repository.keepBeforeImport(emptyAppData());
+    repository.keepBeforeImport(trip);
+    expect(repository.loadBeforeImport()).toEqual(trip);
+
+    repository.discardBeforeImport();
+    expect(repository.loadBeforeImport()).toBeUndefined();
+  });
+
+  it('fails when there is no room for the copy', () => {
+    const store = new MemoryStore();
+    store.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    expect(() => new AppDataRepository(store, clock).keepBeforeImport(emptyAppData())).toThrow(
+      'nada foi importado',
+    );
+  });
+});

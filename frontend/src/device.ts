@@ -4,11 +4,15 @@ export type SaveResult = 'shared' | 'downloaded' | 'cancelled';
 
 // No iPhone abre a folha de compartilhar ("Salvar em Arquivos", AirDrop, WhatsApp...).
 // Onde não houver, baixa o arquivo.
-export async function saveFile(fileName: string, text: string): Promise<SaveResult> {
-  const file = new File([text], fileName, { type: 'application/json' });
+export async function saveFile(
+  fileName: string,
+  content: string | Uint8Array<ArrayBuffer>,
+  type = 'application/json',
+): Promise<SaveResult> {
+  const file = new File([content], fileName, { type });
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Backup do MetaTrip' });
+      await navigator.share({ files: [file], title: 'Dados do MetaTrip' });
       return 'shared';
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
