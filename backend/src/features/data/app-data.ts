@@ -29,7 +29,8 @@ import { defaultTripPlan, parseTripPlan, type TripPlan } from '../trip/trip-plan
 //   (`mainGoalId`), no lugar de `goal` e `assets`. Cada "guardar" diz a meta (`goalId`) e há
 //   resgates (`withdrawal`).
 // - 11: rendimento da caixinha (`goals[].yield`) e o que já foi apurado dele (`goals[].settled`).
-export const APP_DATA_VERSION = 11;
+// - 12: viagem levada para o controle do mês (`trip.startedAt`).
+export const APP_DATA_VERSION = 12;
 
 // Primeira versão com várias metas
 const GOALS_VERSION = 10;

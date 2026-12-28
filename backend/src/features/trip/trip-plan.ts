@@ -1,5 +1,5 @@
 import { DomainError } from '../../shared/domain-error';
-import { isYearMonth, type YearMonth } from '../../shared/iso-date';
+import { type IsoDate, isIsoDate, isYearMonth, type YearMonth } from '../../shared/iso-date';
 import type { Money } from '../../shared/money';
 import { isRecord, readArray, readMoney, readNumber, readString } from '../../shared/parse';
 import { readConfirmed } from '../goal/plan-confirmation';
@@ -47,6 +47,8 @@ export type TripPlan = {
   readonly reserve: Reserve;
   // A pessoa já tocou em Confirmar no plano
   readonly confirmed: boolean;
+  // Dia em que a viagem foi levada para o controle do mês; daí em diante o plano é só para leitura
+  readonly startedAt?: IsoDate;
 };
 
 export const defaultTripPlan: TripPlan = {
@@ -230,7 +232,11 @@ export function parseTripPlan(raw: unknown): TripPlan {
     plan = withDestination(plan, raw.destination.slice(0, MAX_DESTINATION_LENGTH));
   }
   plan = withReserve(plan, parseReserve(raw.reserve));
-  return { ...plan, confirmed: readConfirmed(raw.confirmed, tripPlanFilled(plan)) };
+  return {
+    ...plan,
+    confirmed: readConfirmed(raw.confirmed, tripPlanFilled(plan)),
+    ...(isIsoDate(raw.startedAt) ? { startedAt: raw.startedAt } : {}),
+  };
 }
 
 export function parseOneOffCost(raw: unknown): OneOffCost {
