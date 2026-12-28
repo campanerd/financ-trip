@@ -166,6 +166,8 @@ export {
   withAssetValue,
   withPayment,
 } from './features/goal/asset-plan';
+export { buildWorkbook } from './features/data/workbook-export';
+export { importWorkbook } from './features/data/workbook-import';
 export {
   isOpenGoal,
   reviewTripStart,
