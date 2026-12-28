@@ -80,6 +80,7 @@ function GoalList() {
               <ProgressRing
                 size={64}
                 stroke={6}
+                description={started && tripStageOf(started)}
                 progress={started ? started.month / started.months : hasGoal ? status.progress : 0}
                 label={
                   started

@@ -34,6 +34,7 @@ export function StartedTrip() {
           <ProgressRing
             progress={progress.month / progress.months}
             label={`${progress.month}/${progress.months}`}
+            description={tripStageOf(progress)}
             caption={progress.months === 1 ? 'mês' : 'meses'}
           />
           <div class="trip-hero-text">

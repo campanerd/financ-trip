@@ -135,6 +135,7 @@ describe('starting the trip', () => {
     beginTrip({ keptIncomeIds: ['job'], oneOffIds: [] });
     render(<GoalPage />);
 
+    expect(screen.getByRole('img', { name: 'Mês 1 de 3' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Plano da viagem' }).textContent).toContain('Quarto');
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();

@@ -77,6 +77,7 @@ export function SummaryPage() {
       >
         <ProgressRing
           size={96}
+          description={started && tripStageOf(started)}
           progress={started ? started.month / started.months : (status?.progress ?? 0)}
           label={
             started
