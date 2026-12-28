@@ -19,6 +19,26 @@ export type UpdateNotice = {
 
 export const UPDATE_NOTICES: readonly UpdateNotice[] = [
   {
+    version: '2.1.0',
+    date: 'Dezembro de 2026',
+    title: 'Comunicado aos Usuários Pioneiros',
+    greeting: 'Prezado(a) usuário(a),',
+    opening: [
+      'É com renovada alegria que apresentamos a versão 2.1 do MetaTrip, na qual o dinheiro de Vossa Senhoria passa a trabalhar também dentro do aplicativo.',
+    ],
+    listIntro: 'Eis as novidades desta edição:',
+    novelties: [
+      'Rendimento por meta: % do CDI ou taxa ao ano.',
+      'CDI do Banco Central, atualizado sozinho.',
+      'Quanto já rendeu e quanto deve haver no prazo.',
+      'Ajuste do saldo pelo que o banco mostra.',
+      'Projeção e “quanto guardar” contando os juros.',
+    ],
+    farewell: 'Atenciosamente,',
+    signature: 'Mrs. Campanerd',
+    role: 'CEO do MetaTrip',
+  },
+  {
     version: '2.0.0',
     date: 'Dezembro de 2026',
     title: 'Comunicado aos Usuários Pioneiros',

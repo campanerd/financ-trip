@@ -115,6 +115,8 @@ por linguagem natural, com uma [IA que roda no próprio aparelho](#ia-no-aparelh
 
 - **Quanto guardar por mês** para bater a meta no prazo.
 - **Projeção** do mês em que a meta é batida, pela média dos meses ou por um valor digitado.
+- **Rendimento** da caixinha por meta (% do CDI ou taxa fixa ao ano), estimado desde a data de cada valor guardado, com ajuste
+  pelo saldo que o banco mostra.
 - **Simulação da viagem**: quantos meses da estadia um valor cobre, quanto falta e quanto sobra.
 
 </details>
@@ -210,8 +212,8 @@ financ-trip/
 │   │   │   ├── settings/            # preferências (moedas, taxa)
 │   │   │   └── trip/                # plano e simulação da viagem
 │   │   ├── infrastructure/          # implementações concretas
-│   │   │   ├── rates/               # AwesomeAPI, Frankfurter e fallback entre elas
-│   │   │   └── storage/             # repositório dos dados e cache de cotação
+│   │   │   ├── rates/               # AwesomeAPI, Frankfurter e CDI do Banco Central
+│   │   │   └── storage/             # repositório dos dados, cache de cotação e do CDI
 │   │   └── shared/                  # dinheiro, datas ISO, relógio, erros e parsing
 │   └── tests/                       # espelha a estrutura de src/
 ├── frontend/                        # PWA em Preact
@@ -253,7 +255,7 @@ financ-trip/
 
 ### Modelo de dados
 
-Os dados ficam num único documento JSON versionado (`AppData`, versão 10), guardado na chave `metatrip:data` do `localStorage`.
+Os dados ficam num único documento JSON versionado (`AppData`, versão 11), guardado na chave `metatrip:data` do `localStorage`.
 
 ```text
 AppData
@@ -264,7 +266,7 @@ AppData
 ├── plannedEntries[]     # entradas previstas
 ├── recurringItems[]     # contas fixas e gastos fixos da viagem
 ├── recurringOverrides   # mudanças de valor a partir de um mês
-├── goals[]              # metas: trip | car | property | other (com plano próprio)
+├── goals[]              # metas: trip | car | property | other (com plano próprio e rendimento)
 ├── mainGoalId?          # meta principal
 └── trip                 # plano da viagem
 ```
@@ -280,9 +282,10 @@ AppData
 | ---------------------------------------------------------- | --------------------------------------- | ---------------------------------- |
 | [AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas) | Cotação principal (preço de venda)      | Pública, sem chave                 |
 | [Frankfurter](https://frankfurter.dev/)                    | Cotação reserva (Banco Central Europeu) | Pública, sem chave                 |
+| [Banco Central](https://dadosabertos.bcb.gov.br/)          | CDI (série 4389)                        | Pública, sem chave                 |
 | [WebLLM](https://webllm.mlc.ai/)                           | Modelo de linguagem no próprio aparelho | Opcional; baixado só quando ligado |
 
-Cada requisição tem limite de 8 segundos. A última cotação fica em cache e é usada quando as APIs estão fora do ar.
+Cada requisição tem limite de 8 segundos. A última cotação e o CDI ficam em cache e são usados quando as APIs estão fora do ar.
 
 ## Primeiros passos
 
