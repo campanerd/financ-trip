@@ -2046,3 +2046,79 @@ textarea {
 .undo-import {
   margin-top: 18px;
 }
+
+/* Festa de ano novo: no topo, o azulejo dá lugar a um céu em que as estrelas piscam alternadas */
+:root[data-season='new-year'] .app-header::before,
+:root[data-season='new-year'] .app-header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.85;
+  mask-image: none;
+  pointer-events: none;
+  animation: twinkle 3.6s ease-in-out infinite alternate;
+}
+
+:root[data-season='new-year'] .app-header::before {
+  background-image:
+    radial-gradient(circle at 6% 30%, #fff 0 1.2px, transparent 2px),
+    radial-gradient(circle at 46% 74%, #f4d58a 0 1.6px, transparent 2.4000000000000004px),
+    radial-gradient(circle at 47% 10%, #fff 0 1px, transparent 1.8px),
+    radial-gradient(circle at 44% 48%, #f4d58a 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 58% 18%, #fff 0 1.2px, transparent 2px),
+    radial-gradient(circle at 69% 66%, #f4d58a 0 1.7px, transparent 2.5px),
+    radial-gradient(circle at 83% 38%, #fff 0 1.1px, transparent 1.9000000000000001px),
+    radial-gradient(circle at 94% 58%, #f4d58a 0 1.3px, transparent 2.1px);
+}
+
+:root[data-season='new-year'] .app-header::after {
+  background-image:
+    radial-gradient(circle at 11% 46%, #f4d58a 0 1px, transparent 1.8px),
+    radial-gradient(circle at 24% 38%, #fff 0 1.3px, transparent 2.1px),
+    radial-gradient(circle at 38% 70%, #fff 0 1.1px, transparent 1.9000000000000001px),
+    radial-gradient(circle at 51% 32%, #f4d58a 0 1.7px, transparent 2.5px),
+    radial-gradient(circle at 63% 44%, #fff 0 1px, transparent 1.8px),
+    radial-gradient(circle at 76% 24%, #f4d58a 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 88% 70%, #fff 0 1.2px, transparent 2px),
+    radial-gradient(circle at 97% 28%, #f4d58a 0 1px, transparent 1.8px);
+  animation-delay: -3.6s;
+}
+
+:root[data-season='new-year'] .brand-mark {
+  box-shadow: 0 0 0 1.5px var(--gold);
+}
+
+@keyframes twinkle {
+  to {
+    opacity: 0.2;
+  }
+}
+
+.new-year-card {
+  color: var(--gold-ink);
+  text-align: center;
+  background:
+    radial-gradient(90% 120% at 20% 0%, rgb(255 255 255 / 0.55), transparent 60%),
+    linear-gradient(150deg, var(--gold-light), var(--gold));
+  border: 0;
+}
+
+.new-year-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.new-year-title strong {
+  font-weight: 800;
+}
+
+.new-year-note {
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.new-year-hint {
+  margin-top: 10px;
+}

@@ -11,6 +11,7 @@ import { useState } from 'preact/hooks';
 import { AnimatedMoney } from '../components/AnimatedMoney';
 import { BackupReminder } from '../components/BackupReminder';
 import { Icon, type IconName } from '../components/Icon';
+import { NewYearCard } from '../components/NewYearCard';
 import { PendingCard } from '../components/PendingCard';
 import { ProgressRing } from '../components/ProgressRing';
 import { RateCard } from '../components/RateCard';
@@ -68,6 +69,7 @@ export function SummaryPage() {
       <TripStartNotice />
       <PendingCard />
       <BackupReminder />
+      <NewYearCard />
 
       <button
         type="button"

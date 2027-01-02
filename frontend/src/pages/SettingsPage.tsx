@@ -5,6 +5,7 @@ import { AboutCard } from '../components/AboutCard';
 import { BackupCard } from '../components/BackupCard';
 import { Icon } from '../components/Icon';
 import { IconBadgeCard } from '../components/IconBadgeCard';
+import { NewYearThemeCard } from '../components/NewYearThemeCard';
 import { PhraseTestCard } from '../components/PhraseTestCard';
 import { currencyInfo } from '../currencies';
 import { isInstalled } from '../device';
@@ -24,6 +25,7 @@ export function SettingsPage() {
           </p>
         </section>
       )}
+      <NewYearThemeCard />
       <FeeCard />
       <BackupCard />
       <InstallCard />
