@@ -5,7 +5,7 @@ import { App } from '../src/App';
 import { APP_VERSION } from '../src/appInfo';
 import { UpdateNotice } from '../src/components/UpdateNotice';
 import { navigate } from '../src/router';
-import { repository } from '../src/state/services';
+import { deviceStore, repository } from '../src/state/services';
 import {
   compareVersions,
   markNoticeSeen,
@@ -14,7 +14,11 @@ import {
   type UpdateNotice as Notice,
 } from '../src/updateNotice';
 
-const letter = (version: string): Notice => ({ ...UPDATE_NOTICES[0]!, version });
+const letter = (version: string, lasting = false): Notice => ({
+  ...UPDATE_NOTICES.find((notice) => notice.novelties)!,
+  version,
+  lasting,
+});
 const notices = [letter('1.1.0'), letter('1.2.0'), letter('2.0.0')];
 
 describe('which letter opens with the app', () => {
@@ -61,6 +65,28 @@ describe('which letter opens with the app', () => {
     expect(noticeOnOpen(store, '1.2.1', true, notices)?.version).toBe('1.2.0');
   });
 
+  it('keeps a lasting letter waiting, before the letter of a newer version', () => {
+    const store = new MemoryStore();
+    const withWishes = [letter('2.4.0', true), letter('2.3.0'), letter('2.5.0'), letter('2.6.0')];
+    markNoticeSeen(store, '2.3.0');
+
+    expect(noticeOnOpen(store, '2.6.0', true, withWishes)?.version).toBe('2.4.0');
+    markNoticeSeen(store, '2.4.0');
+    expect(noticeOnOpen(store, '2.6.0', true, withWishes)?.version).toBe('2.6.0');
+    markNoticeSeen(store, '2.6.0');
+    expect(noticeOnOpen(store, '2.6.0', true, withWishes)).toBeUndefined();
+  });
+
+  it('shows the news not seen yet before the wishes that came after them', () => {
+    const store = new MemoryStore();
+    markNoticeSeen(store, '2.0.0');
+    const withWishes = [letter('2.3.0'), letter('2.4.0', true)];
+
+    expect(noticeOnOpen(store, '2.4.0', true, withWishes)?.version).toBe('2.3.0');
+    markNoticeSeen(store, '2.3.0');
+    expect(noticeOnOpen(store, '2.4.0', true, withWishes)?.version).toBe('2.4.0');
+  });
+
   it('treats an unreadable remembered version as never seen', () => {
     const store = new MemoryStore();
     markNoticeSeen(store, 'nova');
@@ -96,6 +122,16 @@ describe('the letter of version 1.2', () => {
   });
 });
 
+describe('the new year letter', () => {
+  it('has no deadline and no list of news', () => {
+    const notice = UPDATE_NOTICES.find((item) => item.version === '2.4.0');
+
+    expect(notice?.title).toBe('Votos de Ano Novo');
+    expect(notice?.lasting).toBe(true);
+    expect(notice?.novelties).toBeUndefined();
+  });
+});
+
 describe('update notice on screen', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -109,7 +145,12 @@ describe('update notice on screen', () => {
     vi.unstubAllGlobals();
   });
 
-  const pioneer = () => repository.save(emptyAppData());
+  // Já usava o app e fechou a carta da versão 2.0
+  const pioneer = () => {
+    repository.save(emptyAppData());
+    markNoticeSeen(deviceStore, '2.0.0');
+  };
+  const wishes = () => screen.queryByRole('dialog', { name: 'Votos de Ano Novo' });
 
   it('opens the letter for whoever already used the app, and Ciente closes it for good', () => {
     pioneer();
@@ -117,11 +158,16 @@ describe('update notice on screen', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Comunicado aos Usuários Pioneiros' });
     expect(dialog.textContent).toContain('Mrs. Campanerd');
-    expect(dialog.querySelectorAll('li')).toHaveLength(UPDATE_NOTICES[0]!.novelties.length);
+    expect(dialog.querySelectorAll('li')).toHaveLength(7);
     expect(document.body.style.overflow).toBe('hidden');
 
+    // Fechada a carta das novidades, abre a dos votos, que não tem lista
     fireEvent.click(screen.getByRole('button', { name: 'Ciente' }));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(wishes()?.textContent).toContain('Que 2027 traga saúde');
+    expect(wishes()?.querySelector('li')).toBeNull();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Ciente' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.body.style.overflow).toBe('');
     act(() => first.unmount());
@@ -133,15 +179,10 @@ describe('update notice on screen', () => {
     pioneer();
     const first = render(<UpdateNotice />);
     fireEvent.click(document.querySelector('.sheet-backdrop')!);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    act(() => first.unmount());
-
-    localStorage.clear();
-    pioneer();
-    const second = render(<UpdateNotice />);
+    expect(wishes()).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
-    act(() => second.unmount());
+    act(() => first.unmount());
 
     render(<UpdateNotice />);
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -10,14 +10,31 @@ export type UpdateNotice = {
   readonly title: string;
   readonly greeting: string;
   readonly opening: readonly string[];
-  readonly listIntro: string;
-  readonly novelties: readonly string[];
+  // Uma carta de votos não traz lista de novidades
+  readonly listIntro?: string;
+  readonly novelties?: readonly string[];
   readonly farewell: string;
   readonly signature: string;
   readonly role: string;
+  // Espera a pessoa abrir o app, mesmo que até lá saia a carta de outra versão
+  readonly lasting?: boolean;
 };
 
 export const UPDATE_NOTICES: readonly UpdateNotice[] = [
+  {
+    version: '2.4.0',
+    date: 'Virada de 2026 para 2027',
+    title: 'Votos de Ano Novo',
+    greeting: 'Prezado(a) usuário(a),',
+    opening: [
+      'Encerramos 2026 com gratidão a quem confiou seus planos ao MetaTrip desde o começo.',
+      'Que 2027 traga saúde, boas viagens e metas batidas. Feliz ano novo!',
+    ],
+    farewell: 'Com carinho,',
+    signature: 'Mrs. Campanerd',
+    role: 'CEO do MetaTrip',
+    lasting: true,
+  },
   {
     version: '2.3.0',
     date: 'Dezembro de 2026',
@@ -88,7 +105,7 @@ export const UPDATE_NOTICES: readonly UpdateNotice[] = [
   },
 ];
 
-// Guarda a versão instalada quando a pessoa fechou a última carta (ou quando começou a usar o app)
+// Guarda a versão da última carta que a pessoa fechou (ou a instalada quando começou a usar o app)
 const SEEN_KEY = 'metatrip:notice-seen';
 
 // Versão no formato 1.2.0, número a número; qualquer outra coisa não é versão
@@ -123,8 +140,9 @@ function rememberVersion(store: KeyValueStore, version: string): void {
   }
 }
 
-// Carta a mostrar ao abrir o app: a da versão mais nova, até a instalada, que a pessoa ainda não
-// viu. Na primeira abertura (sem dados guardados e sem carta vista) não há carta: só fica anotado
+// Carta a mostrar agora: entre as que a pessoa ainda não viu, até a versão instalada, valem a mais
+// nova das comuns e todas as que esperam (`lasting`), uma de cada vez, da mais antiga para a mais
+// nova. Na primeira abertura (sem dados guardados e sem carta vista) não há carta: só fica anotado
 // que a pessoa começou nesta versão, para as cartas das versões anteriores nunca aparecerem.
 export function noticeOnOpen(
   store: KeyValueStore,
@@ -138,22 +156,18 @@ export function noticeOnOpen(
     return undefined;
   }
 
-  return notices
+  const unseen = notices
     .filter(
       (notice) =>
         compareVersions(notice.version, installed) <= 0 &&
         (seen === undefined || compareVersions(notice.version, seen) > 0),
     )
-    .reduce<UpdateNotice | undefined>(
-      (latest, notice) =>
-        latest === undefined || compareVersions(notice.version, latest.version) > 0
-          ? notice
-          : latest,
-      undefined,
-    );
+    .sort((a, b) => compareVersions(a.version, b.version));
+  const newest = unseen.filter((notice) => !notice.lasting).at(-1);
+  return unseen.find((notice) => notice.lasting || notice === newest);
 }
 
-// Ao fechar a carta: anota a versão instalada, e a carta não volta mais
-export function markNoticeSeen(store: KeyValueStore, installed: string): void {
-  rememberVersion(store, installed);
+// Ao fechar a carta: ela e as anteriores não voltam mais
+export function markNoticeSeen(store: KeyValueStore, version: string): void {
+  rememberVersion(store, version);
 }
