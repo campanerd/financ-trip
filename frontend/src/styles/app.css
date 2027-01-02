@@ -2122,3 +2122,114 @@ textarea {
 .new-year-hint {
   margin-top: 10px;
 }
+
+/* A virada do ano: tela cheia, sempre de noite, no claro e no escuro */
+.new-year-show {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+  padding: calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  overflow: hidden;
+  color: #fff;
+  text-align: center;
+  background: radial-gradient(90% 60% at 50% 45%, #1b2447, #060913 75%);
+  animation: fade-in 400ms ease both;
+}
+
+.new-year-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.new-year-skip {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: 12px;
+  min-width: 64px;
+  min-height: 44px;
+  border: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.75);
+  background: none;
+  cursor: pointer;
+}
+
+/* Janela de uma linha: os dois anos ficam empilhados e a pilha sobe na virada */
+.new-year-year {
+  position: relative;
+  align-self: end;
+  height: 1.15em;
+  overflow: hidden;
+  font-size: clamp(64px, 22vw, 92px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: #f4d58a;
+}
+
+.new-year-roll {
+  display: grid;
+  transition: transform 1100ms var(--ease);
+}
+
+.new-year-show:not([data-act='ring']) .new-year-roll {
+  transform: translateY(-50%);
+}
+
+.new-year-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 236px;
+}
+
+.new-year-ring {
+  transition:
+    transform 700ms var(--ease),
+    opacity 600ms ease;
+}
+
+/* Aqui quem anima o anel é o código, quadro a quadro */
+.new-year-ring .ring-value,
+.new-year-ring .ring stop {
+  transition: none;
+}
+
+.new-year-ring .ring-label {
+  font-size: 40px;
+}
+
+.new-year-show[data-act='fireworks'] .new-year-ring {
+  opacity: 0;
+  transform: scale(1.9);
+}
+
+.new-year-greeting {
+  display: grid;
+  gap: 28px;
+  width: 100%;
+  max-width: 360px;
+  animation: rise 600ms var(--ease) both;
+}
+
+.new-year-greeting p {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.new-year-start {
+  width: 100%;
+  color: #2c1f04;
+  background: linear-gradient(150deg, #f8e3a8, #e9bd4f);
+}

@@ -37,3 +37,9 @@ export function isInstalled(): boolean {
   const standaloneIos = (navigator as Navigator & { standalone?: boolean }).standalone === true;
   return standaloneIos || (window.matchMedia?.('(display-mode: standalone)').matches ?? false);
 }
+
+// "Reduzir movimento" ligado no aparelho: o CSS já corta as animações dele; as feitas em código
+// perguntam aqui
+export function prefersReducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
