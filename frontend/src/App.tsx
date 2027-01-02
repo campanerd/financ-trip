@@ -10,6 +10,7 @@ import { SummaryPage } from './pages/SummaryPage';
 import { GoalsPage, openedGoal } from './pages/GoalsPage';
 import { navigate, openGoalId, route, type Route } from './router';
 import { badgeValue, updateIconBadge } from './iconBadge';
+import { refreshNewYearDay } from './newYear';
 import { type GoalLabels, goalLabels, goalNameOf, journeyOf } from './goalLabels';
 import {
   appData,
@@ -92,6 +93,7 @@ export function App() {
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
+        refreshNewYearDay();
         void refreshRate();
         void refreshExtraRate();
         void refreshCdi();

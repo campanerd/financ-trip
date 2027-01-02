@@ -140,3 +140,31 @@
     --shadow-strong: 0 18px 40px rgb(0 0 0 / 0.45);
   }
 }
+
+/* ---- Festa de ano novo (29/12 a 6/1) ----
+   Vem depois das cores das metas para valer sobre qualquer uma: noite no topo, dourado no destaque. */
+:root[data-season='new-year'] {
+  --primary: #85600f;
+  --primary-strong: #4f3804;
+  --primary-soft: #f9f0d9;
+  --header-from: #1b2447;
+  --header-to: #060913;
+  --header-ink: #141b38;
+  --hero-from: #202b56;
+  --hero-to: #070b18;
+  --hero-glow: rgb(244 213 138 / 0.34);
+  --gold-light: #f8e3a8;
+  --gold: #e9bd4f;
+  --gold-ink: #2c1f04;
+  --shadow-strong: 0 18px 40px rgb(6 9 19 / 0.3);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-season='new-year'] {
+    --primary: #f0c95a;
+    --primary-strong: #f8e3a8;
+    --primary-soft: rgb(240 201 90 / 0.14);
+    --header-from: #171f3f;
+    --shadow-strong: 0 18px 40px rgb(0 0 0 / 0.45);
+  }
+}

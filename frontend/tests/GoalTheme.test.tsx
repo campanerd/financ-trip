@@ -1,5 +1,6 @@
 import { GOAL_TYPES } from '@financ-trip/backend';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { newYearDay } from '../src/newYear';
 import { createNewGoal, setMainGoal } from '../src/state/store';
 import { followGoalTheme, statusBarColors } from '../src/theme';
 import { startWithGoal } from './goals';
@@ -18,6 +19,8 @@ describe('color of each goal type', () => {
   let dark: HTMLMetaElement;
 
   beforeEach(() => {
+    // Um dia fora da festa de ano novo, que tem cores próprias
+    newYearDay.value = '2026-06-15';
     startWithGoal('trip');
     light = meta('(prefers-color-scheme: light)');
     dark = meta('(prefers-color-scheme: dark)');
