@@ -6,22 +6,22 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { deviceStore, repository } from '../state/services';
 import { markNoticeSeen, noticeOnOpen, type UpdateNotice as Notice } from '../updateNotice';
 
-// Ao abrir o app, mostra a carta de novidades da versão, se houver uma que a pessoa ainda não viu.
+// Ao abrir o app, mostra a carta que a pessoa ainda não viu, se houver. Com mais de uma à espera, a
+// próxima abre quando a anterior fecha.
 // A carta conta como vista ao fechar, seja no Ciente, no fundo escuro ou no Esc.
 export function UpdateNotice() {
-  const [notice, setNotice] = useState(() =>
-    noticeOnOpen(deviceStore, APP_VERSION, repository.hasSavedData()),
-  );
+  const waiting = () => noticeOnOpen(deviceStore, APP_VERSION, repository.hasSavedData());
+  const [notice, setNotice] = useState(waiting);
 
   if (!notice) {
     return null;
   }
 
   const close = () => {
-    markNoticeSeen(deviceStore, APP_VERSION);
-    setNotice(undefined);
+    markNoticeSeen(deviceStore, notice.version);
+    setNotice(waiting());
   };
-  return <NoticeLetter notice={notice} onClose={close} />;
+  return <NoticeLetter key={notice.version} notice={notice} onClose={close} />;
 }
 
 // Folha de baixo em forma de carta antiga: papel envelhecido, letra de livro, assinatura à mão e
@@ -50,12 +50,16 @@ function NoticeLetter({ notice, onClose }: { notice: Notice; onClose: () => void
               {paragraph}
             </p>
           ))}
-          <p class="letter-text">{notice.listIntro}</p>
-          <ul class="letter-list">
-            {notice.novelties.map((novelty) => (
-              <li key={novelty}>{novelty}</li>
-            ))}
-          </ul>
+          {notice.novelties && (
+            <>
+              <p class="letter-text">{notice.listIntro}</p>
+              <ul class="letter-list">
+                {notice.novelties.map((novelty) => (
+                  <li key={novelty}>{novelty}</li>
+                ))}
+              </ul>
+            </>
+          )}
           <p class="letter-signature">
             {notice.farewell}
             <span class="letter-name">{notice.signature}</span>

@@ -141,6 +141,8 @@ por linguagem natural, com uma [IA que roda no próprio aparelho](#ia-no-aparelh
 - **% da meta principal no ícone** do app instalado.
 - Migração automática entre versões do formato dos dados, guardando uma cópia da versão anterior.
 - Atualização automática do PWA e uma carta com as novidades de cada versão.
+- **Virada do ano**: tema de festa de 29/12 a 6/1 (com opção de desligar) e, na primeira abertura de janeiro, uma animação com
+  o % da meta principal.
 
 </details>
 
