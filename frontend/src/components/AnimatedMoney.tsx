@@ -1,11 +1,8 @@
 import { format, type Money, money } from '@financ-trip/backend';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { prefersReducedMotion } from '../device';
 
 const DURATION = 700;
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
 
 // Valor que "conta" até o número novo, como nos apps de banco. Sem animação com "reduzir movimento".
 export function AnimatedMoney({ value, class: className }: { value?: Money; class?: string }) {
